@@ -21,12 +21,15 @@
 // for Pip); rights under India's DPDP Act, grievance redressal and the breach process; what "Download my
 // data" holds. People who accepted an older version are asked again (components/auth/PolicyUpdateSheet).
 // 2026-10-25: Q4 (audit OPS-06; owner decision D9, 20 Oct 2026) — error reports go to Sentry in the EU, scrubbed.
-export const POLICY_VERSION = '2026-10-25';
+// 2026-12-08: v10.146.0 (owner, 3 Nov 2026) — bank messages in the Android app: read on the phone, the message text
+// never leaves it; if you turn it on, the ones left unfinished go to Vyact (what was read, never the text) to finish
+// on WhatsApp, and are deleted within 8 days.
+export const POLICY_VERSION = '2026-12-08';
 
 /** What changed in POLICY_VERSION, one sentence each: the re-consent sheet lists them. */
 export const POLICY_CHANGES: readonly string[] = [
-  'When Vyact hits an unexpected error, a report goes to Sentry in the European Union (Germany) so we can fix it: what failed and where, with emails, ids and numbers taken out.',
-  'An error report never holds your entries, figures, name or email, and never a recording of your screen.',
+  'In the Vyact Android app you can turn on bank message detection: new payment messages are read on your phone, and the message itself never leaves it.',
+  'If you also choose to finish them on WhatsApp, what the app read from the ones you have not finished (amount, merchant, date, account digits) is sent to Vyact and deleted within 8 days.',
 ];
 
 /** POLICY_VERSION (an ISO date) as people read it: "Oct 19, 2026". */

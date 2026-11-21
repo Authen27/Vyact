@@ -51,6 +51,12 @@ import {
   isNameTrigger, isUpdateTrigger, isStopWord, nameListReply, parseNamePicks, nameResultReply, statedAmount, isSame, isSkip,
   balancePrompt, UPDATE_HOW, updateStartReply, reconcileLine, updateSummary, type UnnamedEntry, type NameOutcome, type NamePick,
 } from '../_shared/whatsapp-followups.ts';
+import {
+  isReviewTrigger, isDone, isSkipItem, isIgnore, isEdit, fillFromHints, nextStep, optionsFor, questionFor, typeOf,
+  parseCategoryAnswer, parseAccountAnswer, parseModeAnswer, parseNoteAnswer, looksLikeNewEntry, confirmAnswer, modeForAccount,
+  startReply, endReply, savedLine, REVIEW_HOW, NOTHING_WAITING, REVIEW_EXPIRED, LOAN_EMI_HINT, NOT_UNDERSTOOD, REVIEW_KINDS,
+  type ReviewItem, type ReviewAccount, type ReviewState,
+} from '../_shared/sms-review.ts';
 import { serverModelCall } from '../_shared/agent/assistantCore.ts';
 import { parseDailyCallCap } from '../_shared/agent/router.ts';
 import { isServiceCaller } from '../_shared/service-auth.ts';
@@ -510,6 +516,8 @@ async function handleTemplateButton(
   // v10.47.0 (W6) — the nudges' conversation buttons start the conversation here.
   if (def.name === 'reengagement_nudge' && label === 'Name them here') return startNaming(supabase, message, fromPhone, profile);
   if (def.name === 'balance_stale_nudge' && label === 'Update here') return startUpdate(supabase, fromPhone, profile);
+  // v10.146.0 — the evening prompt about bank messages (in the manifest once Meta approves it).
+  if (def.name === 'sms_review_prompt') return startSmsReview(supabase, fromPhone, profile);
 
   // v10.47.0 (W6b) — the buttons of the templates that got senders.
   if (def.name === 'recurring_auto_logged') return recurringButton(supabase, message, fromPhone, profile, label, m[3] ?? '', sentAt);
@@ -684,9 +692,14 @@ async function processInboundTurn(
       const outcome = await continueEmiChoice(supabase, message, fromPhone, profile, pending, text, expired, priorAttempts);
       if (outcome) return outcome;
     }
+    // v10.146.0 — the bank messages from the phone, one question at a time.
+    if (pending.kind === 'sms_review') {
+      const outcome = await continueSmsReview(supabase, message, fromPhone, profile, pending, text, expired, priorAttempts);
+      if (outcome) return outcome;
+    }
     // A chips list takes only its numbers; anything else is a new message.
     const answer = pending.kind === 'chips' || pending.kind === 'reads_offer' || pending.kind === 'emi_loan_choice'
-      || pending.kind === 'name_entries' || pending.kind === 'balance_update' ? null
+      || pending.kind === 'name_entries' || pending.kind === 'balance_update' || pending.kind === 'sms_review' ? null
       : pending.kind === 'missing_amount' ? bareAmount(text) : yesNo(text);
     if (answer !== null && expired) return { status: 'done', note: await reply(fromPhone, EXPIRED) };
     if (answer !== null && pending.kind === 'missing_amount') {
@@ -707,6 +720,8 @@ async function processInboundTurn(
   // v10.47.0 (W6) — "Name them here" and "Reply UPDATE", typed.
   if (isNameTrigger(text)) return startNaming(supabase, message, fromPhone, profile);
   if (isUpdateTrigger(text)) return startUpdate(supabase, fromPhone, profile);
+  // v10.146.0 — "REVIEW": the bank messages the phone could not finish.
+  if (isReviewTrigger(text)) return startSmsReview(supabase, fromPhone, profile);
 
   // v10.43.0 (W2b) — "paid Rent" answering a bill reminder approves that bill.
   // Only when a reminder with that name was sent to this person in the last week;
@@ -1367,6 +1382,202 @@ async function continueUpdate(
   await askPending(supabase, profile.id, householdId, 'balance_update', st as unknown as Record<string, unknown>);
   const prompt = balancePrompt(next, st.index, st.total, st.currency, now.getTime());
   return { status: 'done', note: await reply(fromPhone, [line, prompt].filter(Boolean).join('\n\n')) };
+}
+
+// ── v10.146.0 — bank messages from the Android app, finished here ──────────────────────────────────────────────
+
+const SMS_ITEM_COLUMNS = 'id, direction, amount, currency, merchant, detected_at, account_hint, mode_hint, category, account_id, payment_mode, note, status';
+
+interface SmsContext { accounts: ReviewAccount[]; recent: Record<'expense' | 'income', string[]>; tz: string }
+
+/** The household's spendable accounts, its most used categories (90 days) and its zone: what the questions offer. */
+async function smsContext(supabase: SupabaseClient, profile: Profile): Promise<SmsContext> {
+  const householdId = profile.whatsapp_household_id!;
+  const { data: accts } = must(await supabase.from('accounts')
+    .select('id, name, kind, payment_modes').eq('household_id', householdId).eq('is_archived', false)
+    .is('deleted_at', null).in('kind', [...REVIEW_KINDS]).order('name'), 'sms accounts');
+  const since = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+  const { data: recentRows } = await supabase.from('transactions').select('type, category')
+    .eq('household_id', householdId).gte('date', since).is('deleted_at', null).in('type', ['expense', 'income']).limit(500);
+  const tally: Record<string, number> = {};
+  for (const r of (recentRows ?? []) as { type: string; category: string | null }[]) {
+    if (r.category) tally[`${r.type}:${r.category}`] = (tally[`${r.type}:${r.category}`] ?? 0) + 1;
+  }
+  const top = (type: string) => Object.entries(tally).filter(([k]) => k.startsWith(`${type}:`))
+    .sort((a, b) => b[1] - a[1]).map(([k]) => k.slice(type.length + 1));
+  return {
+    accounts: ((accts ?? []) as ReviewAccount[]).map((a) => ({ ...a, payment_modes: a.payment_modes ?? [] })),
+    recent: { expense: top('expense'), income: top('income') },
+    tz: profile.timezone ?? 'Asia/Kolkata',
+  };
+}
+
+async function openSmsItems(supabase: SupabaseClient, profile: Profile): Promise<(ReviewItem & { status: string })[]> {
+  const since = new Date(Date.now() - 8 * 86_400_000).toISOString();
+  const { data, error } = await supabase.from('sms_review_items').select(SMS_ITEM_COLUMNS)
+    .eq('profile_id', profile.id).eq('household_id', profile.whatsapp_household_id!)
+    .in('status', ['awaiting', 'asked']).gte('detected_at', since).order('detected_at').limit(20);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as (ReviewItem & { status: string })[]).map((i) => ({ ...i, amount: Number(i.amount) }));
+}
+
+async function saveSmsItem(supabase: SupabaseClient, item: ReviewItem, fields: Partial<ReviewItem> & { status?: string; closed_at?: string }): Promise<void> {
+  must(await supabase.from('sms_review_items').update({ ...fields, updated_at: new Date().toISOString() }).eq('id', item.id), 'sms item');
+}
+
+/** Ask the next question for the item at `st.index`, or move on past items finished meanwhile; null when none is left. */
+async function askNextSms(
+  supabase: SupabaseClient, profile: Profile, st: ReviewState, ctx: SmsContext,
+): Promise<string | null> {
+  const open = await openSmsItems(supabase, profile);
+  for (; st.index < st.queue.length; st.index++) {
+    const found = open.find((i) => i.id === st.queue[st.index]);
+    if (!found) continue;   // saved or ignored in the app meanwhile
+    const item = fillFromHints(found, ctx.accounts);
+    if (item.account_id !== found.account_id || item.payment_mode !== found.payment_mode || found.status !== 'asked') {
+      await saveSmsItem(supabase, item, { account_id: item.account_id, payment_mode: item.payment_mode, status: 'asked' });
+    }
+    st.step = nextStep(item, ctx.accounts);
+    st.options = optionsFor(st.step, item, ctx.accounts, ctx.recent[typeOf(item)]);
+    await askPending(supabase, profile.id, profile.whatsapp_household_id!, 'sms_review', st as unknown as Record<string, unknown>);
+    return questionFor(st.step, item, st.options, ctx.accounts, { n: st.index + 1, of: st.queue.length }, ctx.tz);
+  }
+  return null;
+}
+
+/** "REVIEW" (or the evening template's button): the bank messages still waiting, oldest first, one at a time. */
+async function startSmsReview(supabase: SupabaseClient, fromPhone: string, profile: Profile): Promise<InboundOutcome> {
+  const blocked = await writeBlocked(supabase, profile);
+  if (blocked) return { status: 'done', note: await reply(fromPhone, blocked) };
+  let items: ReviewItem[]; let ctx: SmsContext;
+  try {
+    items = await openSmsItems(supabase, profile);
+    ctx = await smsContext(supabase, profile);
+  } catch (e) {
+    console.error('[whatsapp-webhook] sms review list failed', (e as Error)?.message);
+    return { status: 'done', note: await reply(fromPhone, "I couldn't reach your bank messages just now. Please try again in a minute.") };
+  }
+  if (!items.length) return { status: 'done', note: await reply(fromPhone, NOTHING_WAITING) };
+  const st: ReviewState = { queue: items.map((i) => i.id), index: 0, step: 'category', options: [], saved: 0, later: 0 };
+  const question = await askNextSms(supabase, profile, st, ctx);
+  if (!question) return { status: 'done', note: await reply(fromPhone, NOTHING_WAITING) };
+  return { status: 'done', note: await reply(fromPhone, `${startReply(items.length)}\n\n${question}\n\n${REVIEW_HOW}`) };
+}
+
+/**
+ * An answer to the bank-message question being asked. A list answer that is not one ("450 lunch") is read as a
+ * new message (null), as in the other conversations; anything else unclear asks again. Nothing is saved until YES.
+ */
+async function continueSmsReview(
+  supabase: SupabaseClient, message: any, fromPhone: string, profile: Profile, pending: PendingTurn,
+  text: string, expired: boolean, priorAttempts: number,
+): Promise<InboundOutcome | null> {
+  const st = pending.payload as ReviewState;
+  const control = isDone(text) || isSkipItem(text) || isIgnore(text) || isEdit(text);
+  const listStep = st.step === 'category' || st.step === 'account' || st.step === 'mode';
+  if (listStep && !control && looksLikeNewEntry(text)) return null;
+  if (st.step === 'confirm' && !control && confirmAnswer(text) === null && looksLikeNewEntry(text)) return null;
+  if (expired) return { status: 'done', note: await reply(fromPhone, REVIEW_EXPIRED) };
+
+  let ctx: SmsContext; let open: (ReviewItem & { status: string })[];
+  try {
+    ctx = await smsContext(supabase, profile);
+    open = await openSmsItems(supabase, profile);
+  } catch (e) {
+    return retryOrGiveUp(fromPhone, priorAttempts, `sms review: ${(e as Error)?.message}`);
+  }
+  const current = open.find((i) => i.id === st.queue[st.index]);
+  const lines: string[] = [];
+  let item: ReviewItem | undefined;
+  const moveOn = async (): Promise<InboundOutcome> => {
+    st.index += 1;
+    const question = await askNextSms(supabase, profile, st, ctx);
+    if (!question) return { status: 'done', note: await reply(fromPhone, [...lines, endReply(st.saved, st.later)].join('\n\n')) };
+    return { status: 'done', note: await reply(fromPhone, [...lines, question].join('\n\n')) };
+  };
+
+  try {
+    if (isDone(text)) {
+      st.later += st.queue.length - st.index;
+      return { status: 'done', note: await reply(fromPhone, endReply(st.saved, st.later)) };
+    }
+    if (!current) { lines.push('That one was finished in the app.'); return await moveOn(); }
+    item = fillFromHints(current, ctx.accounts);
+    const type = typeOf(item);
+
+    if (isSkipItem(text) || (st.step === 'confirm' && confirmAnswer(text) === 'no')) {
+      await saveSmsItem(supabase, item, { status: 'awaiting' });
+      st.later += 1;
+      return await moveOn();
+    }
+    if (isIgnore(text)) {
+      await saveSmsItem(supabase, item, { status: 'ignored', closed_at: new Date().toISOString() });
+      lines.push("Ignored. It won't be asked about again.");
+      return await moveOn();
+    }
+    if (isEdit(text)) {
+      item = { ...item, category: null, account_id: null, payment_mode: null, note: null };
+      await saveSmsItem(supabase, item, { category: null, account_id: null, payment_mode: null, note: null });
+    } else if (st.step === 'category') {
+      const ans = parseCategoryAnswer(text, type, st.options);
+      if (ans && 'refused' in ans) lines.push(LOAN_EMI_HINT);
+      else if (ans) { item = { ...item, category: ans.category }; await saveSmsItem(supabase, item, { category: ans.category }); }
+      else lines.push(NOT_UNDERSTOOD);
+    } else if (st.step === 'account') {
+      const id = parseAccountAnswer(text, ctx.accounts, st.options);
+      if (id) {
+        const acct = ctx.accounts.find((a) => a.id === id)!;
+        item = { ...item, account_id: id, payment_mode: modeForAccount(item.mode_hint, acct) };
+        await saveSmsItem(supabase, item, { account_id: id, payment_mode: item.payment_mode });
+      } else lines.push(NOT_UNDERSTOOD);
+    } else if (st.step === 'mode') {
+      const accountId = item.account_id;
+      const acct = ctx.accounts.find((a) => a.id === accountId);
+      const mode = acct ? parseModeAnswer(text, acct, st.options) : null;
+      if (mode) { item = { ...item, payment_mode: mode }; await saveSmsItem(supabase, item, { payment_mode: mode }); }
+      else lines.push(NOT_UNDERSTOOD);
+    } else if (st.step === 'note') {
+      const note = parseNoteAnswer(text);
+      if (note) { item = { ...item, note }; await saveSmsItem(supabase, item, { note }); }
+      else lines.push(NOT_UNDERSTOOD);
+    } else if (st.step === 'confirm' && confirmAnswer(text) === 'yes') {
+      const { data, error } = await supabase.rpc('sms_review_save', {
+        p_profile_id: profile.id, p_item_id: item.id, p_wa_message_id: message.id,
+      });
+      if (error) return retryOrGiveUp(fromPhone, priorAttempts, `sms save: ${error.message}`);
+      const r = (data ?? {}) as { status?: string; reason?: string };
+      if (r.status === 'duplicate') return { status: 'done' };
+      const blocked = blockedReply(r.reason);
+      if (blocked) return { status: 'done', note: await reply(fromPhone, blocked) };
+      if (r.status === 'saved' || r.status === 'already_saved') {
+        st.saved += r.status === 'saved' ? 1 : 0;
+        lines.push(r.status === 'saved' ? savedLine(item, ctx.accounts) : 'That one was already saved.');
+        return await moveOn();
+      }
+      if (r.reason === 'currency_mismatch') {
+        lines.push(`This one is in ${item.currency}, which isn't your household's currency, so add it in the app.`);
+        st.later += 1;
+        return await moveOn();
+      }
+      if (r.reason === 'account_unavailable') {
+        item = { ...item, account_id: null, payment_mode: null };
+        await saveSmsItem(supabase, item, { account_id: null, payment_mode: null });
+        lines.push("That account isn't available any more.");
+      }
+    } else {
+      lines.push(NOT_UNDERSTOOD);
+    }
+  } catch (e) {
+    return retryOrGiveUp(fromPhone, priorAttempts, `sms review: ${(e as Error)?.message}`);
+  }
+
+  // The same item again, at whatever it is missing now.
+  if (!item) return { status: 'done', note: await reply(fromPhone, endReply(st.saved, st.later)) };
+  st.step = nextStep(item, ctx.accounts);
+  st.options = optionsFor(st.step, item, ctx.accounts, ctx.recent[typeOf(item)]);
+  await askPending(supabase, profile.id, profile.whatsapp_household_id!, 'sms_review', st as unknown as Record<string, unknown>);
+  lines.push(questionFor(st.step, item, st.options, ctx.accounts, { n: st.index + 1, of: st.queue.length }, ctx.tz));
+  return { status: 'done', note: await reply(fromPhone, lines.join('\n\n')) };
 }
 
 /** v10.45.0 (W4) — the menu's Check rows, asked of Ask Vyact when answers are on. */

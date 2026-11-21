@@ -49,6 +49,8 @@ export const TOPICS = {
   balances: { label: 'balance check reminders', mutable: true, consent: 'marketing' },
   weekly: { label: 'weekly summaries', mutable: true, consent: 'insights' },
   tips: { label: 'tips', mutable: true, consent: 'marketing' },
+  // v10.146.0 — bank messages from the Android app that still need details; the person turned this on in the app.
+  sms: { label: 'bank-message reviews', mutable: true, consent: 'service' },
 } as const satisfies Record<string, TopicDef>;
 
 export type TopicId = keyof typeof TOPICS;
@@ -76,6 +78,7 @@ export const TEMPLATE_TOPIC: Record<string, TopicId> = {
   reengagement_nudge_quiet: 'tips',
   runway_recovered_alert: 'runway',
   daily_nothing_logged: 'digest',
+  sms_review_prompt: 'sms',   // v10.146.0; joins the manifest once Meta approves it
 };
 
 /** The words after STOP / START that name a topic. Footers promise the first six. */
@@ -83,6 +86,7 @@ const STOP_WORDS: Record<string, TopicId> = {
   payday: 'payday', digest: 'digest', runway: 'runway', summary: 'summary', setup: 'setup',
   balances: 'balances', balance: 'balances', budgets: 'budgets', budget: 'budgets',
   splits: 'splits', split: 'splits', weekly: 'weekly', tips: 'tips', recurring: 'recurring',
+  sms: 'sms',
 };
 
 /** A person's WhatsApp preferences, as stored in `whatsapp_preferences`. */
