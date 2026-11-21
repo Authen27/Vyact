@@ -33,7 +33,7 @@ import { baselineLabel, spendBaseline } from './spendBaseline';
 import { expandRRule } from './rrule';
 import { ruleOf, policyOf, isLoanEmiSchedule } from './recurring';
 import type { IntentResult, AssistantBucket } from './askVyactIntents';
-import { normaliseChips, type AssistantChip, type ResolveResult, type RecurringSeed, type LoanSeed } from './askVyactResponses';
+import { normaliseChips, type AssistantChip, type ResolveResult, type RecurringSeed, type LoanSeed, type ProposedAction } from './askVyactResponses';
 import {
   classifyIntentViaModel, phraseViaModel, phraseData,
   InventedFigureError, ModelLimitError, ModelUnavailableError, OffScopeReplyError, LOW_CONFIDENCE, type ModelCall,
@@ -66,7 +66,7 @@ export interface AssistantContext {
    * comes from the summary's canonical projection). Optional: callers that never
    * capture can omit it.
    */
-  accounts?: { id: string; name: string; kind?: string }[];
+  accounts?: { id: string; name: string; kind?: string; isArchived?: boolean; isDefault?: boolean }[];
   /**
    * v10.46.0 — where the answer will be read. WhatsApp answers are shorter, carry no
    * links and are English only; the app mirrors Hinglish. Defaults to the app.
@@ -116,6 +116,8 @@ export interface AssistantTurn {
   recurringSeed?: RecurringSeed;
   /** v10.109.0 (R-1) — an EMI request: opens Add loan, or that loan, with Record automatically on. */
   loanSeed?: LoanSeed;
+  /** v10.141.0 — a change the chat shows as a card; written only when the person taps Confirm. */
+  action?: ProposedAction;
   /**
    * Up to three one-tap follow-ups (#62). Already normalised and capped by
    * `runAssistant` — a renderer may show these verbatim without re-checking.
@@ -1041,6 +1043,71 @@ function loanNameFrom(text: string, merchant?: unknown): string {
     : typeof merchant === 'string' && merchant.trim() ? normalise(merchant).replace(/\b(loan|emi)\b/g, '').trim() : '';
   return word ? `${word.charAt(0).toUpperCase()}${word.slice(1)} loan` : 'Loan';
 }
+// ── v10.141.0 (owner, 21 Nov 2026) — reading a change Pip will propose ─────────────────────────────────
+type ChatAccount = NonNullable<AssistantContext['accounts']>[number];
+
+/** The account the words name, among live or archived ones; otherwise a "Which account?" turn with chips. */
+function pickAccount(
+  e: IntentResult['entities'], ctx: AssistantContext, pool: 'live' | 'archived',
+): { account: ChatAccount } | { ask: ResolveResult } {
+  const accounts = (ctx.accounts ?? []).filter(a => (pool === 'archived') === Boolean(a.isArchived));
+  const stated = typeof e.account === 'string' && e.account.trim() ? e.account : e.text;
+  const id = matchAccountId(stated, accounts);
+  const account = id ? accounts.find(a => a.id === id) : accounts.length === 1 ? accounts[0] : undefined;
+  if (account) return { account };
+  if (!accounts.length) {
+    return { ask: { kind: 'capture', outcome: 'needs_detail', vars: { question: pool === 'archived' ? 'There are no archived accounts to restore.' : 'Add an account in Accounts first.' } } };
+  }
+  return { ask: {
+    kind: 'capture', outcome: 'needs_detail', vars: { question: 'Which account? Tap one, or name it.' },
+    chips: accounts.slice(0, 3).map(a => ({ label: a.name, prompt: `${e.text} (${a.name})` })),
+  } };
+}
+
+/** rename | default | archive | restore, from the model's entity or the words. */
+function accountChangeOf(e: IntentResult['entities']): 'rename' | 'default' | 'archive' | 'restore' | null {
+  const said = String(e.accountAction ?? '').toLowerCase();
+  if (said === 'rename' || said === 'default' || said === 'archive' || said === 'restore') return said;
+  const t = normalise(e.text);
+  if (/\b(unarchive|restore|bring back)\b/.test(t)) return 'restore';
+  if (/\barchive\b/.test(t)) return 'archive';
+  if (/\bdefault\b/.test(t)) return 'default';
+  if (/\b(rename|call it|call my|name it)\b/.test(t)) return 'rename';
+  return null;
+}
+
+/** "rename HDFC to Salary account" → "Salary account" (the user's own casing, at most 40 characters). */
+function newAccountName(e: IntentResult['entities']): string | null {
+  const given = typeof e.newName === 'string' ? e.newName : /\b(?:to|as|it)\s+["“']?([^"”']+?)["”']?\s*$/i.exec(e.text)?.[1];
+  const name = (given ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return name || null;
+}
+
+/** "owes me" / "lent" → owed to me; everything else ("I owe", "borrowed") → owed by me. */
+function debtDirectionOf(e: IntentResult['entities']): 'owed_by_me' | 'owed_to_me' {
+  if (e.direction === 'owed_to_me' || e.direction === 'owed_by_me') return e.direction;
+  return /\b(owes me|owe me|lent|loaned (him|her|them)|i gave .* (a )?loan)\b/.test(normalise(e.text)) ? 'owed_to_me' : 'owed_by_me';
+}
+
+const titleCase = (s: string) => s.replace(/\b\p{L}/gu, c => c.toUpperCase());
+
+/** The deterministic sentence above a proposal card: what will change, and that nothing has yet. */
+function proposalAcknowledgement(action: ProposedAction, ctx: AssistantContext): string {
+  const tail = ' Check it below and tap Confirm. Nothing changes until you do.';
+  switch (action.kind) {
+    case 'reconcile': return `Here's ${action.accountName} updated to ${money(action.stated, ctx)}.${tail}`;
+    case 'account':
+      return action.change === 'rename' ? `Here's ${action.accountName} renamed to ${action.newName}.${tail}`
+        : action.change === 'default' ? `Here's ${action.accountName} as your default account.${tail}`
+        : action.change === 'archive' ? `Here's ${action.accountName} archived: it leaves your pickers, and its history stays.${tail}`
+        : `Here's ${action.accountName} restored to your accounts.${tail}`;
+    case 'debt':
+      return action.direction === 'owed_to_me'
+        ? `Here's ${money(action.amount, ctx)} owed to you by ${action.name}.${tail}`
+        : `Here's a debt of ${money(action.amount, ctx)}${action.name !== 'Loan' ? ` to ${action.name}` : ''}.${tail}`;
+  }
+}
+
 /** The next date on day `day` of a month, from today (a 31st → the month's last day). */
 function nextOnDay(now: Date, day: number): string {
   const at = (y: number, m: number) => new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()));
@@ -1291,6 +1358,49 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
           ...(seed.dayOfMonth ? { day: ordinal(seed.dayOfMonth) } : {}),
         },
       };
+    }
+
+    // ── v10.141.0 (owner, 21 Nov 2026) — changes proposed here, confirmed by the person in the chat ──────
+    // Nothing is written in resolve(): each returns a ProposedAction the chat shows as a card with Confirm.
+    case 'act.reconcile': {
+      if (e.amount == null) return { kind: 'capture', outcome: 'missing_amount', vars: {} };
+      const picked = pickAccount(e, ctx, 'live');
+      if ('ask' in picked) return picked.ask;
+      const action: ProposedAction = { kind: 'reconcile', accountId: picked.account.id, accountName: picked.account.name, stated: e.amount };
+      return { kind: 'capture', outcome: 'proposed', action, vars: { amount: money(e.amount, ctx), account: picked.account.name } };
+    }
+    case 'act.account': {
+      const change = accountChangeOf(e);
+      if (!change) {
+        return { kind: 'capture', outcome: 'needs_detail', vars: { question: 'What should I change on the account: its name, make it your default, or archive it?' } };
+      }
+      const picked = pickAccount(e, ctx, change === 'restore' ? 'archived' : 'live');
+      if ('ask' in picked) return picked.ask;
+      const { id, name } = picked.account;
+      if (change === 'rename') {
+        const newName = newAccountName(e);
+        if (!newName) return { kind: 'capture', outcome: 'needs_detail', vars: { question: `What should ${name} be called?` } };
+        return { kind: 'capture', outcome: 'proposed', action: { kind: 'account', change, accountId: id, accountName: name, newName }, vars: { account: name } };
+      }
+      if (change === 'default' && picked.account.isDefault) {
+        return { kind: 'capture', outcome: 'needs_detail', vars: { question: `${name} is already your default account.` } };
+      }
+      return { kind: 'capture', outcome: 'proposed', action: { kind: 'account', change, accountId: id, accountName: name }, vars: { account: name } };
+    }
+    case 'capture.debt': {
+      if (e.amount == null) return { kind: 'capture', outcome: 'missing_amount', vars: {} };
+      const direction = debtDirectionOf(e);
+      const who = titleCase(String(e.counterparty ?? '').trim()).slice(0, 40);
+      const name = who || (direction === 'owed_to_me' ? 'Owed to me' : loanNameFrom(e.text, e.merchant));
+      const rateText = /(\d+(?:\.\d+)?)\s*%/.exec(e.text);
+      const rate = Number(e.rate ?? (rateText ? rateText[1] : NaN));
+      const emi = Number(e.emi);
+      const action: ProposedAction = {
+        kind: 'debt', direction, name, amount: e.amount,
+        ...(direction === 'owed_by_me' && Number.isFinite(rate) && rate >= 0 && rate < 100 ? { rate } : {}),
+        ...(direction === 'owed_by_me' && Number.isFinite(emi) && emi > 0 ? { emi } : {}),
+      };
+      return { kind: 'capture', outcome: 'proposed', action, vars: { amount: money(e.amount, ctx) } };
     }
 
     // ── Interpret ───────────────────────────────────────────────────────────────
@@ -2317,6 +2427,9 @@ const INTENT_LABEL: Record<string, string> = {
   'forecast.emergency_fund': 'planning your emergency fund',
   'forecast.surplus': 'planning where spare money goes',
   'forecast.save_for': 'working out how long to save',
+  'act.reconcile': "updating an account's balance",
+  'act.account': 'changing an account',
+  'capture.debt': 'adding a debt',
 };
 
 export async function runAssistant(
@@ -2434,6 +2547,28 @@ export async function runAssistant(
       recurringSeed: result.recurringSeed,
       clarify: false,
       allowedFigures: figuresAllowedBy(result),
+    };
+  }
+  // v10.141.0 (owner, 21 Nov 2026) — a change to confirm in the chat: stated here, with no model call, and
+  // shown as a card. Nothing is written until the person taps Confirm on it.
+  if (result.kind === 'capture' && result.outcome === 'proposed' && result.action) {
+    return {
+      reply: proposalAcknowledgement(result.action, ctx),
+      bucket: effective.bucket,
+      intentId: effective.id,
+      action: result.action,
+      clarify: false,
+      allowedFigures: figuresAllowedBy(result),
+    };
+  }
+  if (result.kind === 'capture' && result.outcome === 'needs_detail') {
+    return {
+      reply: String(result.vars.question),
+      bucket: effective.bucket,
+      intentId: effective.id,
+      chips: normaliseChips(result.chips),
+      clarify: true,
+      allowedFigures: [],
     };
   }
   // 13 Oct 2026 (FE-PIP-07; owner decision) — a capture Pip can't place asks "Which category?" before any

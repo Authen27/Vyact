@@ -2457,7 +2457,7 @@ function resolvePeriod(period, now = /* @__PURE__ */ new Date()) {
 		const key = monthKeyOf(Number(iso[1]), monthIndex);
 		return {
 			monthKey: key,
-			label: `${titleCase(MONTH_NAMES$1[monthIndex])} ${iso[1]}`,
+			label: `${titleCase$1(MONTH_NAMES$1[monthIndex])} ${iso[1]}`,
 			isCurrent: key === currentKey
 		};
 	}
@@ -2469,14 +2469,14 @@ function resolvePeriod(period, now = /* @__PURE__ */ new Date()) {
 			const key = monthKeyOf(year, monthIndex);
 			return {
 				monthKey: key,
-				label: `${titleCase(MONTH_NAMES$1[monthIndex])} ${year}`,
+				label: `${titleCase$1(MONTH_NAMES$1[monthIndex])} ${year}`,
 				isCurrent: key === currentKey
 			};
 		}
 	}
 	return null;
 }
-const titleCase = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const titleCase$1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 /**
 * "today", "yesterday", "this week" (Monday to today), "last week" (the previous
 * Monday–Sunday), "last 7 days" — or null. A month question goes to `resolvePeriod`;
@@ -2906,7 +2906,10 @@ const INTENT_IDS = [
 	"forecast.surplus",
 	"forecast.save_for",
 	"learn.concept",
-	"off_topic"
+	"off_topic",
+	"act.reconcile",
+	"act.account",
+	"capture.debt"
 ];
 const BUCKET_OF = {
 	capture: "capture",
@@ -3025,6 +3028,9 @@ WHAT EACH INTENT MEANS
   forecast.save_for      how long until they can afford X   "when can I afford a 60000 bike?", "how long to save 2 lakh?"
   learn.concept          a general money concept, not THEIR numbers  "what is an SIP?", "how does compound interest work?", "what is a credit score?"
   off_topic              NOT about money or this household   "write a poem", "capital of France", "help with my homework", "write python code"
+  act.reconcile          stating an account's REAL balance   "my HDFC balance is 45,000", "update cash to 2,000", "card outstanding is 12,400"
+  act.account            renaming, defaulting or archiving an account  "rename HDFC to Salary account", "make ICICI my default", "archive my old SBI account"
+  capture.debt           a new debt owed, or money lent      "I owe Ravi 5,000", "borrowed 2 lakh from dad at 8%", "Priya owes me 1,500"
 
 Entities you may extract when the user states them explicitly:
   amount (number), currency (3-letter code: "$150" is USD, "€40" is EUR), category (string),
@@ -3034,6 +3040,11 @@ Entities you may extract when the user states them explicitly:
   frequency ("daily" | "weekly" | "monthly" | "yearly" — capture.recurring only),
   dayOfMonth (number 1-31 — the day a monthly bill falls on, capture.recurring only),
   topic (string, 1-4 words — the money concept asked about, learn.concept only: "SIP", "compound interest")
+  accountAction ("rename" | "default" | "archive" | "restore" — act.account only),
+  newName (string — the new name for the account, act.account rename only),
+  direction ("owed_by_me" | "owed_to_me" — capture.debt only: "I owe" / "borrowed" vs "owes me" / "lent"),
+  counterparty (string — the person or lender, capture.debt only),
+  rate (number, % a year — capture.debt only), emi (number — the monthly instalment, capture.debt only)
 
 RULES
 - Never invent an entity the user did not state. Omit it instead.
@@ -3047,6 +3058,9 @@ RULES
 - A request to carry something out that the app cannot do — pay, send or move real
   money, contact someone, buy or sell investments, change settings, predict markets
   — is unsupported. Asking ABOUT money is never unsupported.
+- Recording something in the app is supported: a balance they state is act.reconcile, renaming /
+  defaulting / archiving / restoring one of their accounts is act.account, a debt they owe or money
+  they lent is capture.debt. "What is my balance?" is a question (interpret.status), never act.reconcile.
 - A phone, account, card or reference number is never the amount. If the only
   number in the message is one of those, omit amount.
 - A request for advice, a strategy, or where to save is forecast.prescriptive (or
@@ -4372,6 +4386,57 @@ function loanNameFrom(text, merchant) {
 	const word = m && !NAME_STOP.has(m[1]) ? m[1] : typeof merchant === "string" && merchant.trim() ? normalise(merchant).replace(/\b(loan|emi)\b/g, "").trim() : "";
 	return word ? `${word.charAt(0).toUpperCase()}${word.slice(1)} loan` : "Loan";
 }
+/** The account the words name, among live or archived ones; otherwise a "Which account?" turn with chips. */
+function pickAccount(e, ctx, pool) {
+	const accounts = (ctx.accounts ?? []).filter((a) => pool === "archived" === Boolean(a.isArchived));
+	const id = matchAccountId(typeof e.account === "string" && e.account.trim() ? e.account : e.text, accounts);
+	const account = id ? accounts.find((a) => a.id === id) : accounts.length === 1 ? accounts[0] : void 0;
+	if (account) return { account };
+	if (!accounts.length) return { ask: {
+		kind: "capture",
+		outcome: "needs_detail",
+		vars: { question: pool === "archived" ? "There are no archived accounts to restore." : "Add an account in Accounts first." }
+	} };
+	return { ask: {
+		kind: "capture",
+		outcome: "needs_detail",
+		vars: { question: "Which account? Tap one, or name it." },
+		chips: accounts.slice(0, 3).map((a) => ({
+			label: a.name,
+			prompt: `${e.text} (${a.name})`
+		}))
+	} };
+}
+/** rename | default | archive | restore, from the model's entity or the words. */
+function accountChangeOf(e) {
+	const said = String(e.accountAction ?? "").toLowerCase();
+	if (said === "rename" || said === "default" || said === "archive" || said === "restore") return said;
+	const t = normalise(e.text);
+	if (/\b(unarchive|restore|bring back)\b/.test(t)) return "restore";
+	if (/\barchive\b/.test(t)) return "archive";
+	if (/\bdefault\b/.test(t)) return "default";
+	if (/\b(rename|call it|call my|name it)\b/.test(t)) return "rename";
+	return null;
+}
+/** "rename HDFC to Salary account" → "Salary account" (the user's own casing, at most 40 characters). */
+function newAccountName(e) {
+	return ((typeof e.newName === "string" ? e.newName : /\b(?:to|as|it)\s+["“']?([^"”']+?)["”']?\s*$/i.exec(e.text)?.[1]) ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || null;
+}
+/** "owes me" / "lent" → owed to me; everything else ("I owe", "borrowed") → owed by me. */
+function debtDirectionOf(e) {
+	if (e.direction === "owed_to_me" || e.direction === "owed_by_me") return e.direction;
+	return /\b(owes me|owe me|lent|loaned (him|her|them)|i gave .* (a )?loan)\b/.test(normalise(e.text)) ? "owed_to_me" : "owed_by_me";
+}
+const titleCase = (s) => s.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+/** The deterministic sentence above a proposal card: what will change, and that nothing has yet. */
+function proposalAcknowledgement(action, ctx) {
+	const tail = " Check it below and tap Confirm. Nothing changes until you do.";
+	switch (action.kind) {
+		case "reconcile": return `Here's ${action.accountName} updated to ${money(action.stated, ctx)}.${tail}`;
+		case "account": return action.change === "rename" ? `Here's ${action.accountName} renamed to ${action.newName}.${tail}` : action.change === "default" ? `Here's ${action.accountName} as your default account.${tail}` : action.change === "archive" ? `Here's ${action.accountName} archived: it leaves your pickers, and its history stays.${tail}` : `Here's ${action.accountName} restored to your accounts.${tail}`;
+		case "debt": return action.direction === "owed_to_me" ? `Here's ${money(action.amount, ctx)} owed to you by ${action.name}.${tail}` : `Here's a debt of ${money(action.amount, ctx)}${action.name !== "Loan" ? ` to ${action.name}` : ""}.${tail}`;
+	}
+}
 /** The next date on day `day` of a month, from today (a 31st → the month's last day). */
 function nextOnDay(now, day) {
 	const at = (y, m) => new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()));
@@ -4631,6 +4696,101 @@ function resolveCore(intent, ctx) {
 					frequency: seed.frequency,
 					...seed.dayOfMonth ? { day: ordinal(seed.dayOfMonth) } : {}
 				}
+			};
+		}
+		case "act.reconcile": {
+			if (e.amount == null) return {
+				kind: "capture",
+				outcome: "missing_amount",
+				vars: {}
+			};
+			const picked = pickAccount(e, ctx, "live");
+			if ("ask" in picked) return picked.ask;
+			return {
+				kind: "capture",
+				outcome: "proposed",
+				action: {
+					kind: "reconcile",
+					accountId: picked.account.id,
+					accountName: picked.account.name,
+					stated: e.amount
+				},
+				vars: {
+					amount: money(e.amount, ctx),
+					account: picked.account.name
+				}
+			};
+		}
+		case "act.account": {
+			const change = accountChangeOf(e);
+			if (!change) return {
+				kind: "capture",
+				outcome: "needs_detail",
+				vars: { question: "What should I change on the account: its name, make it your default, or archive it?" }
+			};
+			const picked = pickAccount(e, ctx, change === "restore" ? "archived" : "live");
+			if ("ask" in picked) return picked.ask;
+			const { id, name } = picked.account;
+			if (change === "rename") {
+				const newName = newAccountName(e);
+				if (!newName) return {
+					kind: "capture",
+					outcome: "needs_detail",
+					vars: { question: `What should ${name} be called?` }
+				};
+				return {
+					kind: "capture",
+					outcome: "proposed",
+					action: {
+						kind: "account",
+						change,
+						accountId: id,
+						accountName: name,
+						newName
+					},
+					vars: { account: name }
+				};
+			}
+			if (change === "default" && picked.account.isDefault) return {
+				kind: "capture",
+				outcome: "needs_detail",
+				vars: { question: `${name} is already your default account.` }
+			};
+			return {
+				kind: "capture",
+				outcome: "proposed",
+				action: {
+					kind: "account",
+					change,
+					accountId: id,
+					accountName: name
+				},
+				vars: { account: name }
+			};
+		}
+		case "capture.debt": {
+			if (e.amount == null) return {
+				kind: "capture",
+				outcome: "missing_amount",
+				vars: {}
+			};
+			const direction = debtDirectionOf(e);
+			const name = titleCase(String(e.counterparty ?? "").trim()).slice(0, 40) || (direction === "owed_to_me" ? "Owed to me" : loanNameFrom(e.text, e.merchant));
+			const rateText = /(\d+(?:\.\d+)?)\s*%/.exec(e.text);
+			const rate = Number(e.rate ?? (rateText ? rateText[1] : NaN));
+			const emi = Number(e.emi);
+			return {
+				kind: "capture",
+				outcome: "proposed",
+				action: {
+					kind: "debt",
+					direction,
+					name,
+					amount: e.amount,
+					...direction === "owed_by_me" && Number.isFinite(rate) && rate >= 0 && rate < 100 ? { rate } : {},
+					...direction === "owed_by_me" && Number.isFinite(emi) && emi > 0 ? { emi } : {}
+				},
+				vars: { amount: money(e.amount, ctx) }
 			};
 		}
 		case "interpret.lookup": {
@@ -5710,7 +5870,10 @@ const INTENT_LABEL = {
 	"interpret.subscriptions": "reviewing your bills and subscriptions",
 	"forecast.emergency_fund": "planning your emergency fund",
 	"forecast.surplus": "planning where spare money goes",
-	"forecast.save_for": "working out how long to save"
+	"forecast.save_for": "working out how long to save",
+	"act.reconcile": "updating an account's balance",
+	"act.account": "changing an account",
+	"capture.debt": "adding a debt"
 };
 async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), seed = Date.now(), onProgress, prevAllowed = []) {
 	const quick = quickReply(utterance, ctx);
@@ -5784,6 +5947,22 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 		recurringSeed: result.recurringSeed,
 		clarify: false,
 		allowedFigures: figuresAllowedBy(result)
+	};
+	if (result.kind === "capture" && result.outcome === "proposed" && result.action) return {
+		reply: proposalAcknowledgement(result.action, ctx),
+		bucket: effective.bucket,
+		intentId: effective.id,
+		action: result.action,
+		clarify: false,
+		allowedFigures: figuresAllowedBy(result)
+	};
+	if (result.kind === "capture" && result.outcome === "needs_detail") return {
+		reply: String(result.vars.question),
+		bucket: effective.bucket,
+		intentId: effective.id,
+		chips: normaliseChips(result.chips),
+		clarify: true,
+		allowedFigures: []
 	};
 	if (result.kind === "capture" && result.outcome === "needs_category") return {
 		reply: "Which category is this? Tap one, or tell me in your own words.",
@@ -6472,7 +6651,9 @@ function contextFromRows(rows) {
 		accounts: accounts.map((a) => ({
 			id: a.id,
 			name: a.name,
-			kind: a.kind
+			kind: a.kind,
+			isArchived: a.isArchived,
+			isDefault: a.isDefault
 		})),
 		channel: "whatsapp",
 		tz
@@ -6713,6 +6894,10 @@ function renderForWhatsApp(turn, appUrl) {
 	};
 	if (turn.seed) return {
 		text: "To record it here, send it as one line, like 450 lunch hdfc.",
+		chipPrompts: []
+	};
+	if (turn.action) return {
+		text: `That change is made in the app, where you can check it before it's saved. Ask Pip there: ${appUrl}/chat`,
 		chipPrompts: []
 	};
 	const plain = turn.reply.replace(/\*\*(.+?)\*\*/g, "$1").replace(/__(.+?)__/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/^#{1,6}\s+/gm, "").replace(/^\s*[-*]\s+/gm, "• ").trim();

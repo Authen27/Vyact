@@ -2087,6 +2087,24 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipConfirmedActions.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 7,
+      "tests": [
+        "Pip proposes a change (v10.141.0) PIP-ACT-001 · the words reach the right intent; asking about a balance stays a question",
+        "Pip proposes a change (v10.141.0) PIP-ACT-002 · a stated balance becomes a reconcile proposal for the named account; none is written",
+        "Pip proposes a change (v10.141.0) PIP-ACT-003 · account changes: rename needs its new name, default skips the current one, restore looks at archived",
+        "Pip proposes a change (v10.141.0) PIP-ACT-004 · a debt: who, how much, and which way; a stated rate is read, an EMI only for a debt you owe",
+        "Pip proposes a change (v10.141.0) PIP-ACT-005 · the proposal is stated with no phrase call; WhatsApp points to the app instead",
+        "the builders the forms and Pip share (v10.141.0) PIP-ACT-006 · buildDebt: money owed to you is who and how much; a loan needs its EMI and a valid rate",
+        "the builders the forms and Pip share (v10.141.0) PIP-ACT-007 · buildSplitTxn: even shares add up, a split you paid debits it all, and never shares with yourself"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipCorrectness.test.ts",
       "feature": "Pip correctness",
       "availability": "conditional",

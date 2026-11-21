@@ -122,6 +122,18 @@ export type LoanSeed =
   | { mode: 'new'; name: string; emi?: number; nextEmiDate?: string; autoRecord: true }
   | { mode: 'edit'; debtId: string; autoRecord: true };
 
+/**
+ * v10.141.0 (owner, 21 Nov 2026) — a change Pip proposes and the person approves in the chat. Nothing is
+ * written until they tap Confirm on the card (components/chat/ActionCard), which writes through the same
+ * store actions and builders the app's own forms use. A balance change or an archive asks a second time.
+ * In-app only: on WhatsApp the reply points to the app (serverEngine.renderForWhatsApp).
+ */
+export type ProposedAction =
+  | { kind: 'reconcile'; accountId: string; accountName: string; stated: number }
+  | { kind: 'account'; change: 'rename'; accountId: string; accountName: string; newName: string }
+  | { kind: 'account'; change: 'default' | 'archive' | 'restore'; accountId: string; accountName: string }
+  | { kind: 'debt'; direction: 'owed_by_me' | 'owed_to_me'; name: string; amount: number; rate?: number; emi?: number };
+
 export interface RecurringSeed {
   name: string;
   type: 'expense' | 'income';
@@ -149,6 +161,8 @@ export interface ResolveResult {
   recurringSeed?: RecurringSeed;
   /** v10.109.0 — an EMI is set up on its LOAN: opens Add loan, or that loan, with auto-record on. */
   loanSeed?: LoanSeed;
+  /** v10.141.0 — a change to confirm in the chat (outcome 'proposed'). Never written here. */
+  action?: ProposedAction;
   /** True when any figure leans on onboarding estimates (provenance, §5). */
   usesEstimate?: boolean;
   /**

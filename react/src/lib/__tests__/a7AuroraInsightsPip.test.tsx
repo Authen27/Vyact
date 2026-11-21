@@ -84,8 +84,16 @@ describe('A7 · PIP2 — one build-and-check for the form and Pip', () => {
     expect(card).toMatch(/await runExclusive\(slot,/);
     expect(card).toMatch(/payLoan\(\{ operationId: loanOperation\.current, kind: 'emi', \.\.\.built\.loan \}\)/);
     const chat = read('pages/Chat.tsx');
-    expect(chat).toMatch(/if \(turn\.seed\.split\) openAddTxn\(turn\.seed\);\n\s*else patchTurn\(\{ capture: \{ seed: turn\.seed \} \}\);/);
+    // v10.141.0 (owner, 21 Nov 2026): a split is confirmed in the chat too (SplitCaptureCard), and a change Pip
+    // proposes gets its own card (ActionCard). Neither opens a form unless asked.
+    expect(chat).toMatch(/if \(turn\.seed\) patchTurn\(\{ capture: \{ seed: turn\.seed \} \}\);/);
+    expect(chat).toMatch(/if \(turn\.action\) patchTurn\(\{ action: \{ proposal: turn\.action \} \}\);/);
     expect(chat).toMatch(/<CaptureCard seed=\{m\.capture\.seed\}/);
+    expect(chat).toMatch(/<SplitCaptureCard seed=\{m\.capture\.seed\}/);
+    expect(read('components/chat/SplitCaptureCard.tsx')).toMatch(/const built = buildSplitTxn\(draft,/);
+    expect(read('components/splits/SplitFormModal.tsx')).toMatch(/const built = buildSplitTxn\(form,/);
+    expect(read('components/chat/ActionCard.tsx')).toMatch(/const built = buildDebt\(form,/);
+    expect(read('components/debts/DebtFormModal.tsx')).toMatch(/const built = buildDebt\(form,/);
   });
 });
 

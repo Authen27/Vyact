@@ -46,6 +46,8 @@ export const INTENT_IDS = [
   // v10.107.0 — not about money. "Choose the closest meaning" used to force a poem or a
   // homework question into a finance intent, and the phrase model then answered it in full.
   'off_topic',
+  // v10.141.0 (owner, 21 Nov 2026) — changes Pip proposes and the person confirms in the chat.
+  'act.reconcile', 'act.account', 'capture.debt',
 ] as const;
 export type KnownIntentId = typeof INTENT_IDS[number];
 
@@ -219,6 +221,9 @@ WHAT EACH INTENT MEANS
   forecast.save_for      how long until they can afford X   "when can I afford a 60000 bike?", "how long to save 2 lakh?"
   learn.concept          a general money concept, not THEIR numbers  "what is an SIP?", "how does compound interest work?", "what is a credit score?"
   off_topic              NOT about money or this household   "write a poem", "capital of France", "help with my homework", "write python code"
+  act.reconcile          stating an account's REAL balance   "my HDFC balance is 45,000", "update cash to 2,000", "card outstanding is 12,400"
+  act.account            renaming, defaulting or archiving an account  "rename HDFC to Salary account", "make ICICI my default", "archive my old SBI account"
+  capture.debt           a new debt owed, or money lent      "I owe Ravi 5,000", "borrowed 2 lakh from dad at 8%", "Priya owes me 1,500"
 
 Entities you may extract when the user states them explicitly:
   amount (number), currency (3-letter code: "$150" is USD, "€40" is EUR), category (string),
@@ -228,6 +233,11 @@ Entities you may extract when the user states them explicitly:
   frequency ("daily" | "weekly" | "monthly" | "yearly" — capture.recurring only),
   dayOfMonth (number 1-31 — the day a monthly bill falls on, capture.recurring only),
   topic (string, 1-4 words — the money concept asked about, learn.concept only: "SIP", "compound interest")
+  accountAction ("rename" | "default" | "archive" | "restore" — act.account only),
+  newName (string — the new name for the account, act.account rename only),
+  direction ("owed_by_me" | "owed_to_me" — capture.debt only: "I owe" / "borrowed" vs "owes me" / "lent"),
+  counterparty (string — the person or lender, capture.debt only),
+  rate (number, % a year — capture.debt only), emi (number — the monthly instalment, capture.debt only)
 
 RULES
 - Never invent an entity the user did not state. Omit it instead.
@@ -241,6 +251,9 @@ RULES
 - A request to carry something out that the app cannot do — pay, send or move real
   money, contact someone, buy or sell investments, change settings, predict markets
   — is unsupported. Asking ABOUT money is never unsupported.
+- Recording something in the app is supported: a balance they state is act.reconcile, renaming /
+  defaulting / archiving / restoring one of their accounts is act.account, a debt they owe or money
+  they lent is capture.debt. "What is my balance?" is a question (interpret.status), never act.reconcile.
 - A phone, account, card or reference number is never the amount. If the only
   number in the message is one of those, omit amount.
 - A request for advice, a strategy, or where to save is forecast.prescriptive (or

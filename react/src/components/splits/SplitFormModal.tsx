@@ -33,9 +33,9 @@ import { confirmSheet } from '../../lib/confirmSheet';
 import { deleteSplitRequest } from '../../lib/confirmCopy';
 import { CURRENCIES } from '../../constants';
 import { buildAccountsFromStore, ACCOUNT_REQUIRED_TYPES, notInvestment } from '../../lib/accounts';
-import { resolveParticipantNames, shareIntentForTxn } from '../../lib/sharedSplits';
-import { participantEmailProblem, needsConfirmation, confirmQuestion, paidOnFor, splitSavedNotice, type ConfirmItem } from '../../lib/splitParticipants';
-import { editPatch } from '../../lib/txnEdit';
+import { resolveParticipantNames } from '../../lib/sharedSplits';
+import { participantEmailProblem, needsConfirmation, confirmQuestion, splitSavedNotice, type ConfirmItem } from '../../lib/splitParticipants';
+import { buildSplitTxn, commitSplit, evenShares } from '../../lib/splitBuild';
 import Modal from '../ui/Modal';
 import type { Transaction } from '../../types';
 
@@ -92,16 +92,6 @@ const blank = (currency: string): FormState => ({
   participants: defaultParticipants(),
   auto: true,
 });
-
-// Even split of `bill` across `n`; rounding remainder goes to the first.
-function evenShares(bill: number, n: number): string[] {
-  if (n < 1) return [];
-  const base = Math.floor((bill / n) * 100) / 100;
-  const shares = Array(n).fill(base);
-  const remainder = Math.round((bill - base * n) * 100) / 100;
-  shares[0] = Math.round((shares[0] + remainder) * 100) / 100;
-  return shares.map(s => (bill > 0 ? s.toFixed(2) : ''));
-}
 
 export default function SplitFormModal(props: Props) {
   const profile           = useStore(s => s.profile);
@@ -245,7 +235,6 @@ export default function SplitFormModal(props: Props) {
   const splitLocked = editing && anyPaid;
   const currencySymbol = CURRENCIES[form.currency]?.symbol ?? '$';
   const accountRequired = ACCOUNT_REQUIRED_TYPES.includes(form.type as (typeof ACCOUNT_REQUIRED_TYPES)[number]);
-  const idOf = (p: PForm) => (cloudActive ? (p.email ?? '').trim() : p.name.trim());
 
   function setType(type: SplitType) {
     if (splitLocked) return;
@@ -293,37 +282,22 @@ export default function SplitFormModal(props: Props) {
   }
 
   async function save(confirmed = false) {
-    const amount = parseAmount(form.amount);
-    if (isNaN(amount) || amount <= 0) { toast('Enter a valid total greater than 0', 'error'); return; }
-    if (!form.category) { setCatMissing(true); toast('Choose a category', 'error'); return; }
-    if (accountRequired && !form.paymentMethod) {
-      toast(`Choose an account this was ${isIncome ? 'paid into' : 'paid with'}`, 'error'); return;
-    }
-    const parts = form.participants
-      .map(p => ({ ...p, shareNum: parseAmount(p.share) }))
-      .filter(p => (p.isYou || idOf(p)) && !isNaN(p.shareNum) && p.shareNum >= 0);
-    const you = parts.find(p => p.isYou);
-    if (!you) { toast('A split needs your share', 'error'); return; }
-    if (parts.length < 2) { toast('Add at least one other participant', 'error'); return; }
-    if (parts.some(p => !p.isYou && !idOf(p))) {
-      toast(cloudActive ? 'Every participant needs an email' : 'All participants must have a name', 'error'); return;
-    }
-    const sum = parts.reduce((s, p) => s + p.shareNum, 0);
-    if (Math.abs(sum - amount) > 0.01) {
-      toast(`Shares (${sum.toFixed(2)}) must add up to the total (${amount.toFixed(2)})`, 'error'); return;
+    // v10.141.0 — built, checked and written in lib/splitBuild.ts, the one place Pip's split card uses too.
+    const built = buildSplitTxn(form, {
+      initial, cloudActive, ownEmail, resolvedNames, accountRequired,
+      memberId: defaultMemberId, time: nowTime(), today: today(), newId: uid,
+    });
+    if (!built.ok) {
+      if (built.field === 'category') setCatMissing(true);
+      toast(built.error, 'error');
+      return;
     }
 
-    // v10.59.0 (owner, items 1–3) — shared by email only, never with yourself, and each new
-    // person confirmed before anything is saved.
-    if (cloudActive) {
-      const others = parts.filter(p => !p.isYou).map(p => (p.email ?? '').trim().toLowerCase());
-      for (let i = 0; i < others.length; i++) {
-        const problem = participantEmailProblem(others[i], ownEmail, others.slice(0, i));
-        if (problem) { toast(`${others[i] || 'A participant'}: ${problem}`, 'error'); return; }
-      }
+    // v10.59.0 (owner, items 1–3) — each new person is confirmed before anything is saved.
+    if (cloudActive && !confirmed) {
       const before = (initial?.split?.participants ?? []).map(p => p.email ?? '').filter(Boolean);
-      const toConfirm = needsConfirmation(others, before);
-      if (toConfirm.length && !confirmed) {
+      const toConfirm = needsConfirmation(built.others, before);
+      if (toConfirm.length) {
         let names: Record<string, string> = {};
         try { names = await resolveParticipantNames(toConfirm); }
         catch { names = Object.fromEntries(toConfirm.filter(e => resolvedNames[e]).map(e => [e, resolvedNames[e]])); }
@@ -333,70 +307,12 @@ export default function SplitFormModal(props: Props) {
       }
     }
 
-    const fullDebit = form.type === 'expense' && (initial ? initial.split?.fullDebit === true : true);
-    const split: Transaction['split'] = {
-      isSplit: true,
-      totalAmount: amount,
-      yourShare: you.shareNum,
-      paidBy: 'me',
-      ...(fullDebit ? { fullDebit: true } : {}),
-      participants: parts.map(p => {
-        const email = (p.email ?? '').trim().toLowerCase();
-        const displayName = p.isYou ? 'You'
-          : (cloudActive ? (resolvedNames[email] || p.name.trim() || email) : p.name.trim());
-        const before = initial?.split?.participants.find(x => (email && x.email === email) || x.name === displayName);
-        const paidInto = fullDebit && !p.isYou && p.paid ? (before?.paidInto ?? form.paymentMethod) : undefined;
-        return {
-          ...(paidInto ? { paidInto } : {}),
-          name: displayName,
-          isYou: p.isYou || undefined,
-          share: p.shareNum,
-          paid: Boolean(p.isYou || p.paid),
-          // W4c (D18) — someone who had already paid keeps the day they paid; only a new payment is today.
-          paidOn: p.isYou ? null : paidOnFor(initial?.split?.participants, { email, name: displayName }, Boolean(p.paid), today()),
-          email: (!p.isYou && email) ? email : undefined,
-        };
-      }),
-    };
-
     setSaving(true);
     try {
-      // W4c (D18) — a patch over the opened row: its note, payment mode, schedule link and the
-      // version the store sends as the edit's precondition are kept.
-      const txn: Transaction = editPatch(initial, {
-        id: initial?.id ?? uid(),
-        type: form.type,
-        amount,
-        currency: form.currency,
-        date: form.date,
-        time: initial?.time ?? nowTime(),
-        description: form.description.trim(),
-        category: form.category,
-        memberId: initial?.memberId ?? defaultMemberId,
-        paymentMethod: form.paymentMethod || undefined,
-        split,
+      const { sharedOnceOnline, shareError } = await commitSplit(built.txn, {
+        editing, cloudActive, upsertTransaction, createSharedSplitForTxn, updateSharedSplitForTxn,
       });
-      await upsertTransaction(txn);
-
-      let sharedOnceOnline: string[] = [];
-      if (cloudActive) {
-        const emailed = split.participants.filter(p => !p.isYou && p.email);
-        // T5b (v10.121.0) — the same step the Splits page queues, so a person ticked as paid here has
-        // their cloud share settled too (it never reached the cloud before).
-        const cloudInput = shareIntentForTxn(txn)!;
-        // F1c (v10.112.0, INT-TXN-11): sharing is QUEUED behind the transaction and sent by sync,
-        // offline included, retried until it lands. Only the device's own queue can refuse it here.
-        try {
-          if (editing) await updateSharedSplitForTxn(cloudInput);
-          else if (emailed.length) await createSharedSplitForTxn(cloudInput);
-          if (emailed.length && typeof navigator !== 'undefined' && !navigator.onLine) {
-            sharedOnceOnline = emailed.map(p => p.name || p.email!);
-          }
-        } catch (e) {
-          toast(`Split saved, but its sharing couldn't be queued on this device: ${(e as Error).message}`, 'error');
-        }
-      }
-
+      if (shareError) toast(`Split saved, but its sharing couldn't be queued on this device: ${shareError}`, 'error');
       toast(splitSavedNotice(editing, sharedOnceOnline), 'success');
       onClose();
     } catch (e) {

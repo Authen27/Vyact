@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import {
-  MessageCircle, Mic, List, ArrowUpRight, ArrowUp, Square, Plus, Copy, Check, ThumbsUp, ThumbsDown, RotateCcw, BookOpen,
+  MessageCircle, Mic, ArrowUpRight, ArrowUp, Square, Plus, Copy, Check, ThumbsUp, ThumbsDown, RotateCcw, BookOpen,
 } from 'lucide-react';
 import { useStore } from '../store';
 import { Panel } from '../components/ui/Card';
@@ -28,12 +28,17 @@ import {
 } from '../lib/askVyactBackend';
 import PageHead from '../components/ui/PageHead';
 import CaptureCard from '../components/chat/CaptureCard';
+import SplitCaptureCard from '../components/chat/SplitCaptureCard';
+import ActionCard, { type ActionStatus } from '../components/chat/ActionCard';
+import type { ProposedAction } from '../lib/askVyactResponses';
 import type { Transaction } from '../types';
 
 /** A transcript row, plus what A7 keeps per turn on this device: the entry Pip understood (PIP2) and
- *  a failed turn's question (PIP1). Kept local so the shared ChatMessage type is untouched. */
+ *  a failed turn's question (PIP1). Kept local so the shared ChatMessage type is untouched.
+ *  v10.141.0 — and a change Pip proposed (`action`), with what the person did with it. */
 type ChatRow = ChatMessage & {
-  capture?: { seed: Partial<Transaction>; saved?: boolean };
+  capture?: { seed: Partial<Transaction>; saved?: boolean; cancelled?: boolean };
+  action?: { proposal: ProposedAction; status?: ActionStatus };
   failedQuestion?: string;
 };
 
@@ -127,9 +132,6 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
   // by id and can never clobber another turn's row.
   const [activeTurn, setActiveTurn] = useState<{ id: string; cancel: () => void } | null>(null);
   const thinking = activeTurn !== null;
-  // v7.4.5 — when an intent has secondary chips, hold it here so the
-  // empty-state grid swaps to the tap-2 row.
-  const [showExamples, setShowExamples] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   // Skip the very first history-effect run (mount/hydration) so opening Ask
@@ -286,7 +288,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
           profile, rates, baseCurrency: profile.baseCurrency,
           // v10.38 — ids and names only, so a bank message naming a card can seed the
           // paying account on the form.
-          accounts: accounts.map(a => ({ id: a.id, name: a.name, kind: a.kind })),
+          // v10.141.0 — and whether each is archived or the default, so Pip can propose a change to it.
+          accounts: accounts.map(a => ({ id: a.id, name: a.name, kind: a.kind, isArchived: a.isArchived, isDefault: a.isDefault })),
         };
         // A null backend means no model is configured. runAssistant turns that
         // into an explicit "unavailable" turn rather than a fabricated answer.
@@ -328,13 +331,12 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
         // the acknowledgement is on screen. Navigating first replaced the chat with
         // the form before the user could read what had been understood, so the
         // confirmation they expected first arrived last or not at all.
-        // W4c (D18): a split capture carries a split, and the store opens the Split form for it.
-        // Aurora 4.0 PIP2 — any other capture is confirmed IN the chat: a card with Save and Edit in
-        // form (CaptureCard), so the form replaces the chat only when asked.
-        if (turn.seed) {
-          if (turn.seed.split) openAddTxn(turn.seed);
-          else patchTurn({ capture: { seed: turn.seed } });
-        }
+        // Aurora 4.0 PIP2 — a capture is confirmed IN the chat: a card with Save and Edit in form
+        // (CaptureCard), so the form replaces the chat only when asked. v10.141.0 (owner): a split too
+        // (SplitCaptureCard, who and which account picked on the card), and a change Pip proposes
+        // (ActionCard). Nothing is written until the person confirms on the card.
+        if (turn.seed) patchTurn({ capture: { seed: turn.seed } });
+        if (turn.action) patchTurn({ action: { proposal: turn.action } });
         // v10.39.1 (P21) — a recurring draft opens the Recurring section's own sheet,
         // the only place a schedule is authored; the user picks the account and saves.
         if (turn.recurringSeed) appNavigate('/recurring', { state: { recurringSeed: turn.recurringSeed } });
@@ -515,7 +517,6 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     track('ask_new_chat', { count: history.length });
     setHistory([]);
     setInput('');
-    setShowExamples(false);
     ls.removeBoth('chat_history');
     inputRef.current?.focus();
   }
@@ -529,6 +530,11 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     setHistory(h => h
       .filter(m => !(m.role === 'assistant' && !m.content))
       .map(m => (m.pending ? { ...m, pending: false } : m)));
+  }
+
+  /** Update one transcript row in place (a card's Saved / Cancelled is kept with the conversation). */
+  function patchRow(i: number, update: (row: ChatRow) => ChatRow) {
+    setHistory(h => h.map((row, idx) => (idx === i ? update(row) : row)));
   }
 
   /** The question an answer replied to — read only to classify its intent. */
@@ -617,7 +623,9 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
               </div>
             </div>
           )}
-          {(history.length === 0 || showExamples) && (
+          {/* v10.141.0 (owner, 21 Nov 2026) — the examples are the empty state only. Once a chat has started
+              there is no Show / Hide examples toggle; New chat brings them back. */}
+          {history.length === 0 && (
             <div className="py-1">
               {/* v10.52.0 — compact empty state. Each example is ONE chip: tapping
                   it puts the full sentence in the box to edit and Send, so the
@@ -701,10 +709,20 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                   </div>
                 </div>
               )}
-              {m.capture && !streaming && (
-                <CaptureCard seed={m.capture.seed} saved={!!m.capture.saved}
-                  onSaved={() => setHistory(h => h.map((row, idx) => (idx === i && row.capture ? { ...row, capture: { ...row.capture, saved: true } } : row)))}
+              {m.capture && !streaming && (m.capture.seed.split ? (
+                <SplitCaptureCard seed={m.capture.seed} saved={!!m.capture.saved} cancelled={!!m.capture.cancelled}
+                  onSaved={() => patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, saved: true } } : row))}
+                  onCancel={() => patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, cancelled: true } } : row))}
                   onEdit={() => { const seed = m.capture!.seed; if (embedded) closeAsk(); openAddTxn(seed); }} />
+              ) : (
+                <CaptureCard seed={m.capture.seed} saved={!!m.capture.saved}
+                  onSaved={() => patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, saved: true } } : row))}
+                  onEdit={() => { const seed = m.capture!.seed; if (embedded) closeAsk(); openAddTxn(seed); }} />
+              ))}
+              {m.action && !streaming && (
+                <ActionCard action={m.action.proposal} status={m.action.status}
+                  onSettled={status => patchRow(i, row => (row.action ? { ...row, action: { ...row.action, status } } : row))}
+                  onLeave={() => { if (embedded) closeAsk(); }} />
               )}
               {m.failedQuestion && i === history.length - 1 && !thinking && (
                 <button type="button" onClick={() => retry(i)} data-testid="ask-retry"
@@ -764,9 +782,6 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
           })}
         </div>
 
-        {history.length > 0 && <Button variant="ghost" onClick={() => setShowExamples(value => !value)} aria-expanded={showExamples}>
-          <List size={14} aria-hidden /> {showExamples ? 'Hide examples' : 'Show examples'}
-        </Button>}
         <div className="border-t border-line px-3 pt-3 pb-3 flex-shrink-0">
           {/* v10.54.0 (owner design) — one rounded field: the question on top, the
               mic and send beneath it. While Pip answers, send becomes stop; the

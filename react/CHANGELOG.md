@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.139.0`** (consumer)
+> **Current production version: `v10.141.0`** (consumer)
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
 > **Next planned: see Roadmap at the bottom.**
@@ -21,6 +21,27 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.141.0 — Pip makes changes you approve in the chat *(2026-11-21)*
+
+The owner asked for Pip to do more than record expenses: edit accounts, reconcile balances, create transactions, debts
+and splits, always after the person approves (21 Nov 2026). Pip still writes nothing on its own: it shows a card in the
+chat, and the change is made only when the person taps Confirm.
+
+- **New things Pip can propose:**
+  - **An account's real balance** ("my HDFC balance is 45,000"): the card shows Vyact's figure, the stated one and the
+    adjustment, and asks a second time. It posts the Reconcile sheet's adjustment, never a transaction.
+  - **An account change**: rename it, make it the default, archive it (asks a second time) or restore it. Undo is offered.
+  - **A new debt** ("I owe Ravi 5,000", "borrowed 2 lakh from dad at 8%", "Priya owes me 1,500"): name, amount, rate,
+    EMI and next EMI date are editable on the card. Undo is offered.
+- **Saved in the chat instead of opening a form:**
+  - **Splits**: pick who and which account on the card. A cloud split names every person and email before it is shared.
+  - **Transfers**: pick From and To on the card.
+- **One place each:** the Split form and the loan form now build through `lib/splitBuild.ts` and `lib/debtBuild.ts`,
+  the same builders Pip's cards use, so the rules cannot drift.
+- Every card needs the same permission the app asks for, and has Edit in form and Cancel.
+- On WhatsApp, a proposed change is not offered; the reply points to Pip in the app.
+- **Ask Vyact:** the Show / Hide examples button is gone once a chat has started; New chat brings the examples back.
 
 ## v10.139.0 — The redesigned WhatsApp copy goes into the live templates *(2026-10-28)*
 

@@ -30,6 +30,8 @@ export interface EngineTurn {
   allowedFigures?: string[];
   seed?: unknown;
   recurringSeed?: unknown;
+  /** v10.141.0 — a change Pip proposes; confirmed in the app only (renderForWhatsApp points there). */
+  action?: unknown;
   /** v10.47.0 — what resolve() decided (see EngineResolved). */
   resolved?: EngineResolved;
 }

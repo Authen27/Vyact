@@ -1,8 +1,8 @@
 // Aurora 4.0 PIP2 — confirm in the chat. Pip shows the entry it understood as a card: the amount, what
 // and when, the account it moves (picked here), Save, and Edit in form. The full form opens only when
 // asked. Save builds and checks exactly as the transaction form does (lib/txnBuild.ts) and writes the
-// same way: a plain upsert, or payLoan for a Loan / EMI entry. A transfer or investment needs a
-// destination Pip cannot know, so it goes to the form.
+// same way: a plain upsert, or payLoan for a Loan / EMI entry. v10.141.0 (owner, 21 Nov 2026): a transfer is
+// saved here too, with From and To picked on the card; an investment needs its asset, so it goes to the form.
 import { useMemo, useRef, useState } from 'react';
 import { Check, PencilLine } from 'lucide-react';
 import { useStore } from '../../store';
@@ -32,7 +32,7 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
   const toast             = useStore(s => s.toast);
 
   const type = seed.type ?? 'expense';
-  const inline = type === 'expense' || type === 'income';
+  const inline = type === 'expense' || type === 'income' || type === 'transfer';
   const options = useMemo(() => buildAccountsFromStore(accountsState, { filter: notInvestment }), [accountsState]);
   // The account the message named, else the household's default account; always shown and changeable.
   const [account, setAccount] = useState(() => {
@@ -41,6 +41,8 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
     const value = preferred ? accountValueOf(preferred) : '';
     return options.some(o => o.value === value) ? value : '';
   });
+  // A transfer's destination: never the paying account (buildTxn refuses the same account twice).
+  const [toAccount, setToAccount] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const slot = useRef(false);
@@ -48,7 +50,7 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
 
   const currency = profile.baseCurrency;
   const category = seed.category ?? '';
-  const what = seed.description?.trim() || (category ? getCat(category).label : type === 'income' ? 'Income' : 'Expense');
+  const what = seed.description?.trim() || (category ? getCat(category).label : type === 'income' ? 'Income' : type === 'transfer' ? 'Transfer' : 'Expense');
   const date = seed.date ?? today();
 
   async function save() {
@@ -58,7 +60,7 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
       type, amount: String(seed.amount ?? ''), currency, date, time: nowTime(),
       description: seed.description ?? '', category, note: '',
       memberId: defaultMemberIdFor(members, session?.user?.id, profile.name),
-      paymentMethod: account, paymentMethodTo: '',
+      paymentMethod: account, paymentMethodTo: type === 'transfer' ? toAccount : '',
       // As on the form: a new entry takes the paying account's first mode.
       paymentMode: modes[0] ?? '', direction: 'added',
       linkedDebtId: seed.linkedDebtId ?? '', recurring: '', excluded: false,
@@ -114,10 +116,19 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
         <>
           {inline && (
             <label className="block mt-2.5">
-              <span className="ui-label block mb-1">{type === 'income' ? 'Paid into' : 'Paid from'}</span>
-              <Select value={account} onChange={e => { setAccount(e.target.value); setError(null); }} aria-label={type === 'income' ? 'Paid into' : 'Paid from'}>
+              <span className="ui-label block mb-1">{type === 'income' ? 'Paid into' : type === 'transfer' ? 'From' : 'Paid from'}</span>
+              <Select value={account} onChange={e => { setAccount(e.target.value); setError(null); }} aria-label={type === 'income' ? 'Paid into' : type === 'transfer' ? 'From' : 'Paid from'}>
                 <option value="">Choose account</option>
                 {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </Select>
+            </label>
+          )}
+          {type === 'transfer' && (
+            <label className="block mt-2">
+              <span className="ui-label block mb-1">To</span>
+              <Select value={toAccount} onChange={e => { setToAccount(e.target.value); setError(null); }} aria-label="To">
+                <option value="">Choose account</option>
+                {options.filter(o => o.value !== account).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </Select>
             </label>
           )}
