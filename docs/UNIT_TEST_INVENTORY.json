@@ -2208,6 +2208,20 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipTranscript.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 3,
+      "tests": [
+        "the staff Pip transcript (v10.141.0) PIP-TR-001 · kept only when the server says staff and on; the turn goes to record_pip_transcript as asked",
+        "the staff Pip transcript (v10.141.0) PIP-TR-002 · nothing is sent when off, when not staff, for the local household, or when status cannot be read",
+        "the staff Pip transcript (v10.141.0) PIP-TR-003 · the status is asked once; switching updates it; a failed write never throws into the chat"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/postAuth.test.ts",
       "feature": "Marketing funnel and auth landing",
       "availability": "available",

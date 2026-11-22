@@ -42,6 +42,11 @@ chat, and the change is made only when the person taps Confirm.
 - Every card needs the same permission the app asks for, and has Edit in form and Cancel.
 - On WhatsApp, a proposed change is not offered; the reply points to Pip in the app.
 - **Ask Vyact:** the Show / Hide examples button is gone once a chat has started; New chat brings the examples back.
+- **A staff Pip transcript (owner, 22 Nov 2026).** Pip's turns are still never stored, with one exception: a staff
+  account can switch on Settings › Pip's answers › Keep my Pip transcript. Their own questions, Pip's answers and what
+  they did with its cards are kept 30 days (`ai_transcripts`, purged by the nightly retention job) for the owner to
+  review what Pip is asked. The server decides who is kept; switching it off deletes what was kept, and erasing a
+  household's data erases its rows.
 
 ## v10.139.0 — The redesigned WhatsApp copy goes into the live templates *(2026-10-28)*
 

@@ -1339,6 +1339,12 @@ Palette/nav/typography detail: see CLAUDE-1.md § Design System.
   question or answer (the `ai_usage` rule). While Pip answers, the UI shows
   typing dots only (owner rule): don't bring back step narration, "thinking"
   copy or the "Analysed in Ns" line.
+- **The one exception: a staff member's own Pip transcript (v10.141.0; owner, 22 Nov 2026).** A staff
+  account (`admin_roles`) may switch on Settings › Pip's answers › Keep my Pip transcript: their OWN
+  questions, Pip's answers and what they did with its cards go to `ai_transcripts`, kept 30 days
+  (`pip-transcript-retention`), read only by super admins (`admin_pip_transcripts`). The server decides
+  (`record_pip_transcript`: staff, switched on, own household); off deletes what was kept. Never store
+  anyone else's text, and never widen this to non-staff without the owner.
 - 🔴 **The app goes live LAST (v10.128.0, Q1; audit OPS-01, OPS-03, INT-PAR-08; owner decision D8).**
   - `Deploy` runs, in order:
     1. `db-migrations`: `supabase db push`, with no `--include-all`. `scripts/migration-order-check.mjs` (a CI

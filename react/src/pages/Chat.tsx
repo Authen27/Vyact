@@ -11,6 +11,7 @@ import {
 import type { AssistantChip } from '../lib/askVyactResponses';
 import { logAiUsage, classifyIntent, createTurnTimer } from '../lib/aiUsage';
 import { saveFeedback } from '../lib/aiFeedback';
+import { recordPipTurn } from '../lib/pipTranscript';
 import { track } from '../lib/analytics';
 import { isCloudEnabled } from '../lib/supabase';
 import { useCategoryClassifications } from '../lib/categorization';
@@ -306,16 +307,20 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
         const turn = await runAssistant(question, ctx, assistantBackend, Date.now(), addStep, prevAllowed);
         const stopped = cancelledTurns.current.has(turnId);
         if (!stopped) lastAllowedRef.current = turn.allowedFigures ?? [];
+        const outcome = turn.intentId === 'unavailable' ? 'error'
+          : turn.clarify ? 'clarify'
+          : turn.intentId === 'fallback' ? 'fallback' : 'ok';
         void logAiUsage({
           householdId, text: question, surface: 'chat',
           backend: assistantBackend?.id ?? 'llm',
           tier: 't1',
-          outcome: turn.intentId === 'unavailable' ? 'error'
-            : turn.clarify ? 'clarify'
-            : turn.intentId === 'fallback' ? 'fallback' : 'ok',
+          outcome,
           latencyMs: Date.now() - startedAt,
           stageMs: timer.stages(),
         });
+        // v10.141.0 (owner, 22 Nov 2026) — kept only for a staff member who turned the Pip transcript on.
+        void recordPipTurn({ householdId, turnId, question, intent: turn.intentId, outcome,
+          answer: turn.action ? `${turn.reply}\n[proposed: ${JSON.stringify(turn.action)}]` : turn.reply });
         if (stopped) return;
         // The analysis is finished: freeze its duration, then stream the answer
         // into the same row. The turn stays active until the stream resolves, so
@@ -365,6 +370,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
         householdId, text: question, surface: 'chat',
         outcome: 'error', latencyMs: Date.now() - startedAt, stageMs: timer.stages(),
       });
+      void recordPipTurn({ householdId, turnId, question, answer: '', intent: 'error', outcome: 'error' });
       // Aurora 4.0 PIP1 — never the raw error ("Error: Failed to fetch"): say nothing was saved, offer
       // Try again, and keep the question in the box. The technical detail goes to the console only.
       console.warn('Pip turn failed', e);
@@ -535,6 +541,15 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
   /** Update one transcript row in place (a card's Saved / Cancelled is kept with the conversation). */
   function patchRow(i: number, update: (row: ChatRow) => ChatRow) {
     setHistory(h => h.map((row, idx) => (idx === i ? update(row) : row)));
+  }
+
+  /** v10.141.0 — what the person did with a card, on the staff Pip transcript (when it is on). */
+  function noteCardOutcome(i: number, outcome: 'saved' | 'cancelled') {
+    const m = history[i];
+    if (!m?.turnId) return;
+    const what = m.action ? `[proposed: ${JSON.stringify(m.action.proposal)}]` : m.capture ? `[capture: ${JSON.stringify(m.capture.seed)}]` : '';
+    void recordPipTurn({ householdId, turnId: m.turnId, question: questionFor(i), answer: `${m.content}\n${what}`,
+      intent: '', outcome: `card_${outcome}` });
   }
 
   /** The question an answer replied to — read only to classify its intent. */
@@ -711,17 +726,17 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
               )}
               {m.capture && !streaming && (m.capture.seed.split ? (
                 <SplitCaptureCard seed={m.capture.seed} saved={!!m.capture.saved} cancelled={!!m.capture.cancelled}
-                  onSaved={() => patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, saved: true } } : row))}
-                  onCancel={() => patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, cancelled: true } } : row))}
+                  onSaved={() => { noteCardOutcome(i, 'saved'); patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, saved: true } } : row)); }}
+                  onCancel={() => { noteCardOutcome(i, 'cancelled'); patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, cancelled: true } } : row)); }}
                   onEdit={() => { const seed = m.capture!.seed; if (embedded) closeAsk(); openAddTxn(seed); }} />
               ) : (
                 <CaptureCard seed={m.capture.seed} saved={!!m.capture.saved}
-                  onSaved={() => patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, saved: true } } : row))}
+                  onSaved={() => { noteCardOutcome(i, 'saved'); patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, saved: true } } : row)); }}
                   onEdit={() => { const seed = m.capture!.seed; if (embedded) closeAsk(); openAddTxn(seed); }} />
               ))}
               {m.action && !streaming && (
                 <ActionCard action={m.action.proposal} status={m.action.status}
-                  onSettled={status => patchRow(i, row => (row.action ? { ...row, action: { ...row.action, status } } : row))}
+                  onSettled={status => { noteCardOutcome(i, status); patchRow(i, row => (row.action ? { ...row, action: { ...row.action, status } } : row)); }}
                   onLeave={() => { if (embedded) closeAsk(); }} />
               )}
               {m.failedQuestion && i === history.length - 1 && !thinking && (
