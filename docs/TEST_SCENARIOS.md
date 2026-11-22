@@ -25,7 +25,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1531 passing deterministic cases in 189 files. Zero failed, skipped or TODO cases at generation.**
+**1537 passing deterministic cases in 190 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
@@ -40,7 +40,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | react | store-integration | available | 77 |
 | react | store-integration | conditional | 44 |
 | react | unit | available | 503 |
-| react | unit | conditional | 261 |
+| react | unit | conditional | 267 |
 | react | unit | infrastructure | 2 |
 
 ### Executed Files
@@ -163,6 +163,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/pipGatewayOneTrip.test.ts](../react/src/lib/__tests__/pipGatewayOneTrip.test.ts) | Pip answer timings | unit | conditional | 9 |
 | [react/src/lib/__tests__/pipGuard.test.ts](../react/src/lib/__tests__/pipGuard.test.ts) | Pip guard | unit | conditional | 6 |
 | [react/src/lib/__tests__/pipLatency.test.ts](../react/src/lib/__tests__/pipLatency.test.ts) | Pip answer timings | unit | conditional | 8 |
+| [react/src/lib/__tests__/pipMemoryHonesty.test.ts](../react/src/lib/__tests__/pipMemoryHonesty.test.ts) | Pip confirmed actions | unit | conditional | 6 |
 | [react/src/lib/__tests__/pipPlanner.test.ts](../react/src/lib/__tests__/pipPlanner.test.ts) | Ask Vyact | unit | conditional | 14 |
 | [react/src/lib/__tests__/pipTranscript.test.ts](../react/src/lib/__tests__/pipTranscript.test.ts) | Pip confirmed actions | unit | conditional | 3 |
 | [react/src/lib/__tests__/postAuth.test.ts](../react/src/lib/__tests__/postAuth.test.ts) | Marketing funnel and auth landing | unit | available | 3 |

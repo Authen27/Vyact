@@ -13,7 +13,7 @@
 
 Three independently-versioned deliverables:
 - **Consumer (React)** — `react/`. Vite + React 18 + TS + Tailwind + Zustand + Recharts.
-  **v10.142.0**. Live: **https://vyact.app**. Cloud (Supabase) is
+  **v10.143.0**. Live: **https://vyact.app**. Cloud (Supabase) is
   opt-in — **without `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` it runs
   localStorage-only** (single anon household, no auth). Both modes share the
   `DataAdapter` interface.
@@ -1080,6 +1080,12 @@ for what is done vs pending there. Do not start TD work unless explicitly asked.
     second time; a cloud split names every person and email before saving. Each card writes through the
     store actions and builders the app's own forms use, and needs the same permission. An investment opens
     the full form. On WhatsApp a proposed change only points to the app (`renderForWhatsApp`).
+  - **Pip remembers the conversation; "I can't" comes first (v10.143.0; owner, 22 Nov 2026).** The last two
+    finished exchanges (`earlierTurns`, at most 300 characters each) go with a message to classify only, never
+    to the phrase step. An amount must still be one the person typed, now or in `entities.earlier` (their own
+    earlier words, set by the app); never a figure from Pip's own reply. A request Pip can't carry out
+    (`unsupported`) is answered by `unsupportedReply` with no model call: the plain "I can't", then what works.
+    A `period` counts only when it names one (`PERIOD_WORDS`).
   - A popup that must escape a clipping card (`overflow-hidden`) is drawn in a portal at a fixed position,
     as `OverflowMenu` is (v10.106.0); never an absolutely placed menu inside such a card.
   - The Dashboard ends with "Learn in a minute" (`components/dashboard/LearnShelf`, lazy so the lesson JSON

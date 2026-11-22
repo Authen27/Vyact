@@ -2183,6 +2183,23 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipMemoryHonesty.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 6,
+      "tests": [
+        "Pip remembers the conversation (v10.143.0) PIP-MEM-001 · the last two finished exchanges ride with the message; a failed or pending turn is left out",
+        "Pip remembers the conversation (v10.143.0) PIP-MEM-002 · the model gets the earlier turns; `earlier` is the person's own words, never the model's or Pip's",
+        "Pip remembers the conversation (v10.143.0) PIP-MEM-003 · an amount may come from the person's earlier words, never from Pip's reply",
+        "Pip says plainly what it can't do (v10.143.0) PIP-HON-001 · \"interest on the 5th\" is not a period: no \"I cannot answer for the period\"",
+        "Pip says plainly what it can't do (v10.143.0) PIP-HON-002 · \"review all my SMS\" is answered plainly, with what works, and no model writes it",
+        "Pip says plainly what it can't do (v10.143.0) PIP-HON-003 · feedback about an answer gets an apology and a question, not the capability list"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipPlanner.test.ts",
       "feature": "Ask Vyact",
       "availability": "conditional",

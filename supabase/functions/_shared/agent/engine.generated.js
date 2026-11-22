@@ -3047,6 +3047,10 @@ Entities you may extract when the user states them explicitly:
   rate (number, % a year — capture.debt only), emi (number — the monthly instalment, capture.debt only)
 
 RULES
+- The message may start with EARLIER turns of this conversation, then "Last message:". Classify the LAST
+  message only, using the earlier turns to understand it: a follow-up ("it", "that", "the amount is…",
+  "yes", a bare number) continues or corrects the request before it, so give it that request's intent and
+  carry its entities (merchant, account, counterparty) forward.
 - Never invent an entity the user did not state. Omit it instead.
 - Copy \`period\` and \`date\` VERBATIM as the user wrote them. Do not translate a
   month into a number or resolve it yourself — the app resolves them.
@@ -3061,6 +3065,10 @@ RULES
 - Recording something in the app is supported: a balance they state is act.reconcile, renaming /
   defaulting / archiving / restoring one of their accounts is act.account, a debt they owe or money
   they lent is capture.debt. "What is my balance?" is a question (interpret.status), never act.reconcile.
+- A request to ADD, CAPTURE, RECORD or UPDATE something in their records is never interpret.*: a loan,
+  overdraft or credit line they have ("add my Bajaj overdraft, 9 lakh used") is capture.debt.
+- Reading their SMS, emails or bank account, or importing a statement, is unsupported: the app cannot read
+  them. A bank or card message pasted into the chat is itself a capture (capture.expense / capture.income).
 - A phone, account, card or reference number is never the amount. If the only
   number in the message is one of those, omit amount.
 - A request for advice, a strategy, or where to save is forecast.prescriptive (or
@@ -3075,6 +3083,14 @@ RULES
 - Investment picks (which fund, stock or policy to buy) are unsupported, never answered.
 - If genuinely unsure, choose the closest meaning and set confidence below 0.5.
 - Output JSON only. No prose, no markdown, no code fences.`;
+const EARLIER_CHARS = 300;
+/** The classify input: the last message alone, or the earlier exchanges first and then "Last message:". */
+function withEarlierTurns(utterance, earlier) {
+	const recent = earlier.slice(-2).filter((t) => t.question.trim());
+	if (!recent.length) return utterance;
+	const clip = (s) => (s.length > EARLIER_CHARS ? `${s.slice(0, 299)}…` : s).replace(/\s+/g, " ").trim();
+	return `EARLIER in this conversation (context only):\n${recent.flatMap((t) => [`User: ${clip(t.question)}`, ...t.reply.trim() ? [`Pip: ${clip(t.reply)}`] : []]).join("\n")}\n\nLast message: ${utterance}`;
+}
 function stripFences(raw) {
 	return raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
 }
@@ -3082,13 +3098,13 @@ function stripFences(raw) {
 * Ask the model which intent this is. Entities are extracted but NEVER trusted
 * for money: `resolve()` re-derives every figure from the household's own data.
 */
-async function classifyIntentViaModel(utterance, _ctx, call) {
+async function classifyIntentViaModel(utterance, _ctx, call, earlier = []) {
 	let raw;
 	try {
 		raw = await call({
 			op: "classify",
 			system: systemPromptFor("classify"),
-			user: utterance,
+			user: withEarlierTurns(utterance, earlier),
 			json: true,
 			maxTokens: 256
 		});
@@ -3114,9 +3130,11 @@ async function classifyIntentViaModel(utterance, _ctx, call) {
 		entities: { text: utterance },
 		confidence: 0
 	};
+	const earlierWords = earlier.map((t) => t.question).join("\n").trim();
 	const entities = {
 		...parsed.entities && typeof parsed.entities === "object" ? parsed.entities : {},
-		text: utterance
+		text: utterance,
+		earlier: earlierWords || void 0
 	};
 	const confidence = typeof parsed.confidence === "number" ? Math.min(1, Math.max(0, parsed.confidence)) : .5;
 	return {
@@ -3500,7 +3518,11 @@ const currentPeriod = (tz) => ({
 	isCurrent: true
 });
 /** The period the question named, verbatim, or undefined when it named none. */
-const statedPeriod = (e) => typeof e.period === "string" && e.period.trim() ? e.period.trim() : void 0;
+const statedPeriod = (e) => {
+	const p = typeof e.period === "string" ? e.period.trim() : "";
+	return p && PERIOD_WORDS.test(p) ? p : void 0;
+};
+const PERIOD_WORDS = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?|months?|weeks?|years?|today|yesterday|tonight|quarter|fortnight|days?|ytd|\d{4}-\d{2})\b/i;
 /**
 * W5 (P3, audit FE-PIP-05) — the MONTH a question is about: the one it named, this month when it
 * named none, and null when it named one that cannot be placed. Every intent that reads a month
@@ -3910,9 +3932,23 @@ function quickReply(utterance, ctx) {
 */
 function aboutMeReply(text) {
 	const t = normalise(text);
+	if (FEEDBACK_WORDS.test(t)) return "Sorry, that missed the mark. What were you hoping I'd do? Tell me in a line and I'll try again. You can also tap 👎 under an answer, so it gets looked at.";
 	if (/\b(slow|fast|quick|long|wait|lag|delay|taking)\b/.test(t)) return "Each answer takes two steps: I work out your figures from your own records, then a language model writes the reply. The writing step can take several seconds, longer when the service is busy. Greetings and questions about me are answered instantly.";
 	if (/\b(bullet|format|table|shorter|longer|brief|concise|detail|style|tone)\b/.test(t)) return "I can't change how my answers are formatted on request yet. I lead with the figure you asked for and keep the rest short.";
 	return `I'm Pip. Here's what I do:\n${capabilitySummary()}`;
+}
+/** A complaint about an answer (owner, 22 Nov 2026: "this wasn't the response I was expecting"). */
+const FEEDBACK_WORDS = /\b(not what i (expected|asked|wanted|meant)|wasn'?t (the|what) |not (the )?(response|answer) i|wrong answer|not helpful|unhelpful|useless|doesn'?t (make sense|answer|align)|didn'?t (understand|answer|get it)|do not align|don'?t align|humani[sz]ed?|robotic|misunderst|you (got|have) it wrong)/;
+/**
+* v10.143.0 — what Pip says when asked to do something it can't, by topic: the plain "I can't", then the
+* nearest thing that works. Never an answer to a different question.
+*/
+function unsupportedReply(text) {
+	const t = normalise(text);
+	if (/\b(sms|text messages?|messages|inbox|email|e-mail|gmail|bank (account|statement)|statement|net ?banking|upi app)\b/.test(t)) return "I can't read your SMS, emails or bank account from here. Here's what works: paste a bank or card message into this chat and I'll turn it into an entry for you to confirm, one at a time. Or tell me what you spent, like \"450 lunch hdfc yesterday\".";
+	if (/\b(pay|send|transfer|move) .*\b(to|for)\b|\bpay (my|the|off)\b/.test(t)) return "I can't move real money. I can record a payment once you've made it: tell me what you paid and from which account, and confirm the entry.";
+	if (/\b(buy|sell|invest in|which (fund|stock|policy))\b/.test(t)) return "I don't pick or trade investments. I can record an investment you've made, or show where your money goes so you can decide what to put aside.";
+	return `I can't do that from here. Here's what I can do:\n${capabilitySummary()}`;
 }
 /** Not about money: one line, and what Pip does instead (the chips). Never a lecture. */
 const OFF_TOPIC_REPLY = "I only help with your household's money, so I'll leave that one. I can tell you what you spent, check your budgets and bills, or plan your cushion and savings.";
@@ -4563,7 +4599,7 @@ function resolve(intent, ctx) {
 		},
 		analysis: ["The number given looks like a phone or account number, not an amount"]
 	};
-	if (!amountIsStated(text, e.amount)) return resolveCore({
+	if (!amountIsStated(text, e.amount) && !amountIsStated(normalise(String(e.earlier ?? "")), e.amount)) return resolveCore({
 		...intent,
 		entities: {
 			...e,
@@ -5818,8 +5854,8 @@ var LlmBackend = class {
 	constructor(call) {
 		this.call = call;
 	}
-	async classifyIntent(utterance, ctx) {
-		return classifyIntentViaModel(utterance, ctx, this.call);
+	async classifyIntent(utterance, ctx, earlier = []) {
+		return classifyIntentViaModel(utterance, ctx, this.call, earlier);
 	}
 	/** `seed` is accepted for interface conformance; a model does not use a
 	*  variant table, so phrasing variety comes from the model itself. */
@@ -5875,7 +5911,7 @@ const INTENT_LABEL = {
 	"act.account": "changing an account",
 	"capture.debt": "adding a debt"
 };
-async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), seed = Date.now(), onProgress, prevAllowed = []) {
+async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), seed = Date.now(), onProgress, prevAllowed = [], earlier = []) {
 	const quick = quickReply(utterance, ctx);
 	if (quick) return {
 		reply: quick.reply,
@@ -5890,7 +5926,7 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 	onProgress?.("Understanding your question");
 	let intent;
 	try {
-		intent = await backend.classifyIntent(utterance, ctx);
+		intent = await backend.classifyIntent(utterance, ctx, earlier);
 	} catch (err) {
 		if (err instanceof ModelLimitError) return limitTurn(err);
 		if (err instanceof ModelUnavailableError) return unavailableTurn("unreachable");
@@ -5969,6 +6005,14 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 		bucket: effective.bucket,
 		intentId: effective.id,
 		chips: normaliseChips(result.chips),
+		clarify: true,
+		allowedFigures: []
+	};
+	if (effective.id === "unsupported") return {
+		reply: unsupportedReply(utterance),
+		bucket: "none",
+		intentId: effective.id,
+		chips: normaliseChips(QUICK_CHIPS),
 		clarify: true,
 		allowedFigures: []
 	};
