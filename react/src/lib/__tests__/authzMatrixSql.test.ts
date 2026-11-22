@@ -233,7 +233,9 @@ const TABLES: TableCase[] = [
 /** Tables that RLS closes to the API completely (no policy for anon, authenticated or public). */
 const SERVER_ONLY = ['admin_audit', 'ai_limits', 'invite_email_log', 'job_alerts', 'job_runs', 'migration_issues', 'push_deliveries',
   'push_subscriptions', 'split_email_log', 'whatsapp_identities', 'whatsapp_inbound_messages', 'whatsapp_pending_turns', 'whatsapp_preferences',
-  'whatsapp_rule_state', 'whatsapp_verification_otps'];
+  'whatsapp_rule_state', 'whatsapp_verification_otps',
+  // v10.141.0 (owner, 22 Nov 2026): the staff Pip transcript — read and written only through its functions.
+  'ai_transcripts', 'pip_transcript_optins'];
 
 // ── Seeding ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -443,6 +445,9 @@ const SIGNED_IN_CALLABLE: Record<string, 'household' | 'caller' | 'staff' | 'pol
   'admin_list_households(integer,integer,text)': 'staff', 'admin_staff_audit(integer,timestamp with time zone)': 'staff',
   'grant_admin_role(uuid,text)': 'staff', 'revoke_admin_role(uuid)': 'staff', 'admin_people_summary()': 'staff',
   'admin_job_health()': 'staff', 'admin_job_runs(text,integer)': 'staff',
+  // v10.141.0: the staff Pip transcript (a non-staff caller gets status off, a refusal or false).
+  'pip_transcript_status()': 'caller', 'set_pip_transcript(boolean)': 'staff',
+  'record_pip_transcript(uuid,text,text,text,text,text)': 'caller', 'admin_pip_transcripts(integer)': 'staff',
   'is_admin(text)': 'policy helper', 'is_split_participant(uuid)': 'policy helper', 'owns_shared_split(uuid)': 'policy helper',
   'agent_conversation_in_household(uuid,uuid)': 'policy helper',
 };
@@ -499,6 +504,9 @@ const RPCS = (): RpcCase[] => [
   // Q4 (v10.132.0, OPS-06): the admin Health page.
   { name: 'admin_job_health', sql: `select * from admin_job_health()`, expect: { superAdmin: 'ok', rolesAdmin: 'ok' } },
   { name: 'admin_job_runs', sql: `select count(*) from admin_job_runs('recurring-post', 5)`, expect: { superAdmin: 'ok', rolesAdmin: 'ok' } },
+  // v10.141.0 (owner, 22 Nov 2026): the staff Pip transcript. Switching it on is staff only; the review read is super only.
+  { name: 'set_pip_transcript', sql: `select set_pip_transcript(true)`, expect: { superAdmin: 'ok', rolesAdmin: 'ok', contentAdmin: 'ok' } },
+  { name: 'admin_pip_transcripts', sql: `select * from admin_pip_transcripts(10)`, expect: { superAdmin: 'empty' } },
   { name: 'grant_admin_role', sql: `select grant_admin_role('${UID.outsider}', 'content')`, expect: { superAdmin: 'ok' } },
   { name: 'revoke_admin_role', sql: `select revoke_admin_role('${UID.contentAdmin}')`, expect: { superAdmin: 'ok' } },
 ];

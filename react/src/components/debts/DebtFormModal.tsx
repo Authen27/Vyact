@@ -18,9 +18,10 @@ import EstimatedTag from '../ui/EstimatedTag';
 import FormSection from '../ui/FormSection';
 import { Input, Select, Field, FieldRow } from '../ui/Input';
 import { useStore } from '../../store';
-import { uid, fmt, today } from '../../lib/format';
+import { uid, fmt } from '../../lib/format';
 import { DEBT_TYPES } from '../../constants';
-import { loanEmi, loanOutstanding, loanAccountOf, nextInstalmentDate, LoanPaymentRefused, loanErrorMessage } from '../../lib/loanSchedule';
+import { loanEmi, loanOutstanding, loanAccountOf, LoanPaymentRefused, loanErrorMessage } from '../../lib/loanSchedule';
+import { buildDebt, blankDebtInput, type DebtFormInput } from '../../lib/debtBuild';
 import type { Debt } from '../../types';
 import type { LoanSeed } from '../../lib/askVyactResponses';
 import { askSheet } from '../../lib/confirmSheet';
@@ -48,44 +49,12 @@ function loanTypeFor(name: string): string | undefined {
     : undefined;
 }
 
-interface FormState {
-  direction: 'owed_by_me' | 'owed_to_me';
-  counterpartyName: string;
-  type: string;
-  name: string;
-  lender: string;
-  account: string;
-  principal: string;
-  outstanding: string;
-  interestRate: string;
-  rateFrom: string;
-  emi: string;
-  tenureMonths: string;
-  firstEmiDate: string;
-  nextEmiDate: string;
-  /** W4g — the server records each EMI on its date, from this account. */
-  autoRecord: boolean;
-  fundingAccountId: string;
-}
+type FormState = DebtFormInput;
 
 /** Loan types: everything but cards, which are accounts now (D30). */
 const LOAN_TYPES = Object.entries(DEBT_TYPES).filter(([k]) => k !== 'credit_card');
 
-const blank = (): FormState => ({
-  direction: 'owed_by_me', counterpartyName: '', type: 'personal_loan', name: '', lender: '', account: '',
-  principal: '', outstanding: '', interestRate: '', rateFrom: '', emi: '', tenureMonths: '', firstEmiDate: '', nextEmiDate: '',
-  autoRecord: false, fundingAccountId: '',
-});
-
-/** Instalments between the first EMI and the next one (the next is unpaid). */
-function instalmentsBetween(first: string, next: string): number {
-  if (!first || !next || next <= first) return 0;
-  const anchor = Number(first.slice(8, 10));
-  let date = first;
-  let n = 0;
-  while (date < next && n < 600) { date = nextInstalmentDate(date, anchor); n++; }
-  return n;
-}
+const blank = blankDebtInput;
 
 export default function DebtFormModal(props: Props) {
   const profile      = useStore(s => s.profile);
@@ -155,68 +124,13 @@ export default function DebtFormModal(props: Props) {
   }, [form.principal, form.interestRate, form.tenureMonths, currency]);
 
   async function save() {
-    if (!form.name.trim()) { toast('Name is required', 'error'); return; }
+    // v10.141.0 — built and checked in lib/debtBuild.ts, the one place Pip's confirm card builds a debt too.
+    const built = buildDebt(form, { initial, ledgerOwned, currency, newId: uid });
+    if (!built.ok) { toast(built.error, 'error'); return; }
     setSaving(true);
     try {
-      if (!isLoan) {
-        const owed = parseAmount(form.outstanding);
-        if (!(owed >= 0)) { toast('Enter how much is owed', 'error'); return; }
-        await upsertDebt({
-          ...(initial ?? {}), id: initial?.id ?? uid(), direction: 'owed_to_me', type: initial?.type ?? 'family',
-          name: form.name.trim(), counterpartyName: form.counterpartyName.trim() || undefined,
-          principal: initial?.principal ?? owed, currentBalance: owed, interestRate: 0, minimumPayment: 0, currency,
-        });
-        toast(initial ? 'Updated' : 'Added', 'success');
-        onClose();
-        return;
-      }
-      const rate = parseRate(form.interestRate);
-      const emi = parseAmount(form.emi);
-      const tenure = parseInt(form.tenureMonths, 10);
-      const principal = parseAmount(form.principal);
-      const outstanding = ledgerOwned ? initial!.currentBalance : parseAmount(form.outstanding || form.principal);
-      if (!(outstanding >= 0)) { toast('Enter what is still owed', 'error'); return; }
-      if (!(rate >= 0 && rate < 100)) { toast('Enter the interest rate (% a year)', 'error'); return; }
-      if (!(emi > 0)) { toast('Enter the EMI (use the suggested one, or your bank letter)', 'error'); return; }
-      if (form.autoRecord && !form.fundingAccountId) { toast('Choose the account the EMI is paid from', 'error'); return; }
-      if (form.autoRecord && !(form.nextEmiDate || form.firstEmiDate)) { toast('Add the next EMI date so Vyact knows when to record it', 'error'); return; }
-      const next = form.nextEmiDate || form.firstEmiDate || undefined;
-      const first = form.firstEmiDate || next;
-
-      // A rate change applies from a date: the history keeps every instalment's own rate.
-      let rateHistory = initial?.rateHistory ?? [];
-      if (rateChanged) {
-        const from = form.rateFrom || next || today();
-        const base = rateHistory.length ? rateHistory : [{ from: initial!.firstEmiDate ?? '1900-01-01', rate: initial!.interestRate }];
-        rateHistory = [...base.filter(c => c.from < from), { from, rate }];
-      }
-
-      await upsertDebt({
-        // A patch over the loan as it was opened: what the server keeps (instalments paid, paid off)
-        // rides through, and the version guards against a payment made meanwhile.
-        ...(initial ?? {}),
-        id: initial?.id ?? uid(),
-        direction: 'owed_by_me',
-        counterpartyName: undefined,
-        type: form.type,
-        name: form.name.trim(),
-        lender: form.lender.trim() || undefined,
-        account: form.account.trim() || undefined,
-        principal: principal > 0 ? principal : outstanding,
-        currentBalance: outstanding,
-        interestRate: rate,
-        rateHistory,
-        minimumPayment: emi,
-        tenureMonths: tenure > 0 ? tenure : undefined,
-        firstEmiDate: first,
-        dueDate: next,
-        instalmentsPaid: initial ? initial.instalmentsPaid : instalmentsBetween(first ?? '', next ?? ''),
-        termsConfirmed: true,
-        autoRecord: form.autoRecord,
-        fundingAccountId: form.fundingAccountId || undefined,
-        currency,   // W3b: one currency per household
-      });
-      toast(initial ? 'Loan updated' : 'Loan added', 'success');
+      await upsertDebt(built.debt);
+      toast(!isLoan ? (initial ? 'Updated' : 'Added') : initial ? 'Loan updated' : 'Loan added', 'success');
       onClose();
     } catch (e) {
       toast(e instanceof LoanPaymentRefused ? loanErrorMessage(e.code, e.figure, money) : `Save failed: ${(e as Error).message}`, 'error');

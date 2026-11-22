@@ -74,6 +74,18 @@ export interface ExtractedEntities {
   dayOfMonth?: number;
   /** v10.107.0 — the money concept a `learn.concept` question asks about ("SIP"). Model-extracted. */
   topic?: string;
+  /** v10.141.0 (act.account) — the change asked for: 'rename' | 'default' | 'archive' | 'restore'. */
+  accountAction?: string;
+  /** v10.141.0 (act.account, rename) — the new name the user gave the account. */
+  newName?: string;
+  /** v10.141.0 (capture.debt) — 'owed_by_me' (I owe / borrowed) or 'owed_to_me' (owes me / lent). */
+  direction?: string;
+  /** v10.141.0 (capture.debt) — the person or lender named ("Ravi", "HDFC"). */
+  counterparty?: string;
+  /** v10.141.0 (capture.debt) — the interest rate stated, % a year. */
+  rate?: number;
+  /** v10.141.0 (capture.debt) — the monthly instalment stated. */
+  emi?: number;
   /** Raw normalised text, for downstream classification. */
   text: string;
 }

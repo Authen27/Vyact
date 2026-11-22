@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 // erase_household_data, as it stands (20261018120000):
@@ -15,6 +15,11 @@ const MIGRATIONS = new URL('../../../../supabase/migrations/', import.meta.url);
 const ERASE_SQL = readFileSync(new URL('20261018120000_erase_household_complete.sql', MIGRATIONS), 'utf8');
 const W4E_SQL = readFileSync(new URL('20261016120000_w4e_loan_model.sql', MIGRATIONS), 'utf8');
 const SCHEMA_SQL = readFileSync(new URL('../../../../db/schema.sql', import.meta.url), 'utf8');
+/** v10.141.0 — the coverage check reads erase_household_data as the LAST migration defines it (Q7, then the
+ *  Pip transcript added a table); the behaviour tests still run the 20261018120000 definition above. */
+const LATEST_ERASE_SQL = readdirSync(MIGRATIONS).filter(f => f.endsWith('.sql')).sort()
+  .map(f => readFileSync(new URL(f, MIGRATIONS), 'utf8'))
+  .filter(sql => /function public\.erase_household_data/i.test(sql)).at(-1) ?? ERASE_SQL;
 
 /** One `create or replace function public.<name>` statement, verbatim from a migration. */
 function fn(sql: string, name: string): string {
@@ -182,7 +187,9 @@ describe('erase_household_data', () => {
     for (const a of SCHEMA_SQL.matchAll(/alter table (?:if exists )?(?:only )?(?:public\.)?([a-z_]+)\s+add column (?:if not exists )?(?:owner_)?household_id\b/gi)) {
       tables.add(a[1]);
     }
-    const erased = new Set([...ERASE_SQL.matchAll(/delete from ([a-z_]+)\s+where (?:owner_)?household_id = h_id/g)].map(x => x[1]));
+    // …less a table a later migration dropped (ask_vyact_relay, Q7): nothing is left to erase.
+    for (const d of SCHEMA_SQL.matchAll(/drop table (?:if exists )?(?:public\.)?([a-z_]+)\s*;/gi)) tables.delete(d[1]);
+    const erased = new Set([...LATEST_ERASE_SQL.matchAll(/delete from ([a-z_]+)\s+where (?:owner_)?household_id = h_id/g)].map(x => x[1]));
     const unclassified = [...tables].filter(t => !erased.has(t) && !KEEP.includes(t)).sort();
     expect(unclassified, 'classify each new household table: erase it or add it to KEEP').toEqual([]);
     expect([...erased].filter(t => KEEP.includes(t))).toEqual([]);

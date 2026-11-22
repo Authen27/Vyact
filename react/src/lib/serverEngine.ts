@@ -122,7 +122,7 @@ export function contextFromRows(rows: HouseholdRows): AssistantContext {
   return {
     summary, transactions, budgets, budgetAllocations, goals, debts, assets, recurring,
     profile, rates, baseCurrency: profile.baseCurrency,
-    accounts: accounts.map((a) => ({ id: a.id, name: a.name, kind: a.kind })),
+    accounts: accounts.map((a) => ({ id: a.id, name: a.name, kind: a.kind, isArchived: a.isArchived, isDefault: a.isDefault })),
     channel: 'whatsapp',
     tz,
   };
@@ -426,6 +426,10 @@ export function renderForWhatsApp(turn: AssistantTurn, appUrl: string): WhatsApp
   }
   if (turn.seed) {
     return { text: 'To record it here, send it as one line, like 450 lunch hdfc.', chipPrompts: [] };
+  }
+  // v10.141.0 (owner, 21 Nov 2026) — a change Pip proposes is confirmed in the app only, on its card.
+  if (turn.action) {
+    return { text: `That change is made in the app, where you can check it before it's saved. Ask Pip there: ${appUrl}/chat`, chipPrompts: [] };
   }
   const plain = turn.reply
     .replace(/\*\*(.+?)\*\*/g, '$1')

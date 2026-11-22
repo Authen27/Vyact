@@ -45,10 +45,15 @@ describe('amounts read as typed (FE-UIC-10)', () => {
       'components/splits/SplitFormModal.tsx', 'components/transactions/AccountDrawer.tsx', 'pages/Settings.tsx']) {
       expect(src(f), f).not.toMatch(/parseFloat\(/);
     }
+    // v10.141.0: the loan form builds through lib/debtBuild.ts (shared with Pip's confirm card).
     const debt = src('components/debts/DebtFormModal.tsx');
-    expect(debt).toMatch(/const rate = parseRate\(form\.interestRate\);/);
+    const build = src('lib/debtBuild.ts');
+    expect(build).toMatch(/const rate = parseRate\(form\.interestRate\);/);
     expect(debt).toMatch(/r = parseRate\(form\.interestRate\)/);
-    expect(debt).not.toMatch(/Number\(form\.(principal|interestRate|emi|outstanding)\)/);
+    for (const f of [debt, build, src('components/chat/ActionCard.tsx')]) {
+      expect(f).not.toMatch(/Number\(form\.(principal|interestRate|emi|outstanding)\)/);
+      expect(f).not.toMatch(/parseFloat\(/);
+    }
   });
 });
 

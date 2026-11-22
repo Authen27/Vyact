@@ -53,10 +53,12 @@ describe('what a split does to the accounts (FE-MNY-08)', () => {
   });
 
   it('Q6-003 · the Split form makes a new expense split full debit, keeps an older one as it was, and records where a share ticked paid came in', () => {
-    const form = src('components/splits/SplitFormModal.tsx');
-    expect(form).toMatch(/const fullDebit = form\.type === 'expense' && \(initial \? initial\.split\?\.fullDebit === true : true\);/);
+    // v10.141.0: the Split form (and Pip's split card) build through lib/splitBuild.ts.
+    expect(src('components/splits/SplitFormModal.tsx')).toMatch(/const built = buildSplitTxn\(form,/);
+    const form = src('lib/splitBuild.ts');
+    expect(form).toMatch(/const fullDebit = draft\.type === 'expense' && \(initial \? initial\.split\?\.fullDebit === true : true\);/);
     expect(form).toMatch(/\.\.\.\(fullDebit \? \{ fullDebit: true \} : \{\}\),/);
-    expect(form).toMatch(/const paidInto = fullDebit && !p\.isYou && p\.paid \? \(before\?\.paidInto \?\? form\.paymentMethod\) : undefined;/);
+    expect(form).toMatch(/const paidInto = fullDebit && !p\.isYou && p\.paid \? \(before\?\.paidInto \?\? draft\.paymentMethod\) : undefined;/);
     // The store turns a picker value into the account's id, so the server can check the link.
     expect(src('store/slices/dataSlice.ts')).toMatch(/paidInto: resolveUuid\(p\.paidInto\) \?\? p\.paidInto/);
   });

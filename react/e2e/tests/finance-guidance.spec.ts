@@ -105,7 +105,9 @@ test('FIN-FC-002 - Ask examples fill the composer without calling Ask Vyact', as
   expect(modelCalls).toBe(0);
 });
 
-test('FIN-FC-003 - follow-up questions remain editable and examples stay available after a reply', async ({ page }) => {
+// v10.141.0 (owner, 21 Nov 2026): once a chat has started there is no Show / Hide examples toggle; New chat
+// brings the examples back.
+test('FIN-FC-003 - follow-up questions remain editable, and the examples return with New chat', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
   await page.addInitScript(() => localStorage.setItem('vt_chat_history_local', JSON.stringify([
     { role: 'user', content: 'Show my spending' },
@@ -116,9 +118,11 @@ test('FIN-FC-003 - follow-up questions remain editable and examples stay availab
   expect(await followUp.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   await page.getByTestId('ask-vyact-chip-0').click();
   await expect(page.getByRole('textbox', { name: 'Your question or entry', exact: true })).toHaveValue('What are my top spending categories this month?');
-  await page.getByRole('button', { name: 'Show examples', exact: true }).click();
-  await expect(page.getByTestId('ask-intent-add-expense')).toBeVisible();
   await expect(page.getByText('Review the recorded entries.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Show|Hide) examples$/ })).toHaveCount(0);
+  await expect(page.getByTestId('ask-intent-add-expense')).toHaveCount(0);
+  await page.getByRole('button', { name: 'New chat', exact: true }).first().click();
+  await expect(page.getByTestId('ask-intent-add-expense')).toBeVisible();
 });
 
 test('FIN-FC-005 - Ask set-up buttons open the budget, debt and asset forms', async ({ page }) => {

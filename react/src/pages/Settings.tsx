@@ -32,6 +32,7 @@ import PageHead from '../components/ui/PageHead';
 import { askSheet, confirmSheet } from '../lib/confirmSheet';
 import { deactivateRequest, deleteAccountRequest, eraseDataRequest, verificationCodeRequest } from '../lib/confirmCopy';
 import { parseAmount } from '../lib/amountInput';
+import PipTranscriptToggle from '../components/chat/PipTranscriptToggle';
 
 const THEMES: { key: Theme; label: string; desc: string }[] = [
   { key: 'dark',   label: 'Nocturne',   desc: 'Aurora dark — default' },
@@ -597,6 +598,7 @@ export default function Settings() {
                 <p className="text-[0.74rem] text-ink-dim mt-1.5">
                   Yours only, on every device. Pip answers in your language above; WhatsApp answers stay short and in English.
                 </p>
+                <PipTranscriptToggle />
               </div>
             </SettingRow>
           )}

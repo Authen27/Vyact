@@ -13,7 +13,7 @@
 
 Three independently-versioned deliverables:
 - **Consumer (React)** — `react/`. Vite + React 18 + TS + Tailwind + Zustand + Recharts.
-  **v10.139.0**. Live: **https://vyact.app**. Cloud (Supabase) is
+  **v10.141.0**. Live: **https://vyact.app**. Cloud (Supabase) is
   opt-in — **without `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` it runs
   localStorage-only** (single anon household, no auth). Both modes share the
   `DataAdapter` interface.
@@ -1073,8 +1073,15 @@ for what is done vs pending there. Do not start TD work unless explicitly asked.
     form and Pip's inline Save card (`components/chat/CaptureCard`, Aurora 4.0 PIP2) both call it: amount,
     time, category (CAT1), the loan an EMI pays, accounts, the investment matrix, payment modes, and an
     edit as a patch. A NEW Loan / EMI entry comes back as `loan` and is paid through `payLoan`. Never add
-    a second save path that builds a transaction itself. Pip confirms an expense or income in the chat;
-    a split opens the Split form, and a transfer or investment the full form.
+    a second save path that builds a transaction itself. Likewise a split is built and written only by
+    `lib/splitBuild.ts` (`buildSplitTxn`, `commitSplit`) and a debt only by `lib/debtBuild.ts` (`buildDebt`).
+  - **Pip proposes, the person approves (v10.141.0; owner, 21 Nov 2026).** Pip writes nothing itself. In the
+    in-app chat it shows a card and the person confirms there: an expense, income or transfer (CaptureCard),
+    a split (SplitCaptureCard), and a ProposedAction (ActionCard): an account's stated balance (reconcile),
+    an account's rename / default / archive / restore, or a new debt. A balance change and an archive ask a
+    second time; a cloud split names every person and email before saving. Each card writes through the
+    store actions and builders the app's own forms use, and needs the same permission. An investment opens
+    the full form. On WhatsApp a proposed change only points to the app (`renderForWhatsApp`).
   - A popup that must escape a clipping card (`overflow-hidden`) is drawn in a portal at a fixed position,
     as `OverflowMenu` is (v10.106.0); never an absolutely placed menu inside such a card.
   - The Dashboard ends with "Learn in a minute" (`components/dashboard/LearnShelf`, lazy so the lesson JSON
@@ -1332,6 +1339,12 @@ Palette/nav/typography detail: see CLAUDE-1.md § Design System.
   question or answer (the `ai_usage` rule). While Pip answers, the UI shows
   typing dots only (owner rule): don't bring back step narration, "thinking"
   copy or the "Analysed in Ns" line.
+- **The one exception: a staff member's own Pip transcript (v10.141.0; owner, 22 Nov 2026).** A staff
+  account (`admin_roles`) may switch on Settings › Pip's answers › Keep my Pip transcript: their OWN
+  questions, Pip's answers and what they did with its cards go to `ai_transcripts`, kept 30 days
+  (`pip-transcript-retention`), read only by super admins (`admin_pip_transcripts`). The server decides
+  (`record_pip_transcript`: staff, switched on, own household); off deletes what was kept. Never store
+  anyone else's text, and never widen this to non-staff without the owner.
 - 🔴 **The app goes live LAST (v10.128.0, Q1; audit OPS-01, OPS-03, INT-PAR-08; owner decision D8).**
   - `Deploy` runs, in order:
     1. `db-migrations`: `supabase db push`, with no `--include-all`. `scripts/migration-order-check.mjs` (a CI
