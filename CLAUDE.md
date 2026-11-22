@@ -1086,6 +1086,10 @@ for what is done vs pending there. Do not start TD work unless explicitly asked.
     earlier words, set by the app); never a figure from Pip's own reply. A request Pip can't carry out
     (`unsupported`) is answered by `unsupportedReply` with no model call: the plain "I can't", then what works.
     A `period` counts only when it names one (`PERIOD_WORDS`).
+  - **Debt lists and paid bills are the app's, not the model's (v10.143.0).** "List my debts / the EMIs" is
+    `debtListReply` (names never go to the model). "I paid the X bill" resolves to the one matching scheduled bill
+    (`paidBillOf`): a `bill_paid` card that writes through `payRecurringNow` (the occurrence's own id, paid today), or
+    "already recorded". Never a second, unlinked expense for a scheduled bill.
   - A popup that must escape a clipping card (`overflow-hidden`) is drawn in a portal at a fixed position,
     as `OverflowMenu` is (v10.106.0); never an absolutely placed menu inside such a card.
   - The Dashboard ends with "Learn in a minute" (`components/dashboard/LearnShelf`, lazy so the lesson JSON

@@ -2087,6 +2087,24 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipBillsDebts.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 7,
+      "tests": [
+        "\"I paid the bill\" is that scheduled bill (v10.143.0) PIP-BILL-001 · the named bill, with its own amount, is offered as Mark paid; a different amount is a plain capture",
+        "\"I paid the bill\" is that scheduled bill (v10.143.0) PIP-BILL-002 · already recorded (by its schedule, or a matching entry in the last five days) is said, not offered again",
+        "\"I paid the bill\" is that scheduled bill (v10.143.0) PIP-BILL-003 · a follow-up continues the earlier request; an unrelated new spend does not",
+        "a list of debts is every debt (v10.143.0) PIP-LIST-001 · \"list all my debts and the EMIs\": every debt, largest first, with EMIs, written with no model",
+        "a list of debts is every debt (v10.143.0) PIP-LIST-002 · a payoff question still goes to the model; no debts means no list",
+        "an overdraft is a line of credit (v10.143.0) PIP-LOC-001 · used amount, monthly interest and the next payment date from \"on the 5th\"",
+        "payRecurringNow (v10.143.0) PIP-BILL-004 · paid before it is due: recorded today under the occurrence's own id, and the schedule moves on once"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipConfirmedActions.test.ts",
       "feature": "Pip confirmed actions",
       "availability": "conditional",

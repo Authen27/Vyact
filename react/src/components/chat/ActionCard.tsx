@@ -10,7 +10,7 @@
 import { useMemo, useState } from 'react';
 import { Check, PencilLine, X } from 'lucide-react';
 import { useStore } from '../../store';
-import { Input } from '../ui/Input';
+import { Input, Select } from '../ui/Input';
 import { fmt, uid } from '../../lib/format';
 import { computeAccountBalance } from '../../lib/accountBalance';
 import { statedForReconcile } from '../../lib/accountsView';
@@ -19,6 +19,7 @@ import { confirmSheet } from '../../lib/confirmSheet';
 import { appNavigate } from '../../lib/appNavigation';
 import { formPath } from '../../lib/formRoutes';
 import { can } from '../../lib/permissions';
+import { DEBT_TYPES } from '../../constants';
 import type { ProposedAction } from '../../lib/askVyactResponses';
 import type { Account } from '../../types';
 
@@ -34,11 +35,13 @@ export default function ActionCard({ action, status, onSettled, onLeave }: {
   onLeave: () => void;
 }) {
   const myRole = useStore(s => s.myRole);
-  const allowed = action.kind === 'debt' ? can(myRole, 'manage_debts') : can(myRole, 'edit_transaction');
+  const allowed = action.kind === 'debt' ? can(myRole, 'manage_debts')
+    : action.kind === 'bill_paid' ? can(myRole, 'add_transaction') : can(myRole, 'edit_transaction');
 
   let body: React.ReactNode;
   if (action.kind === 'reconcile') body = <ReconcileProposal action={action} allowed={allowed} onSettled={onSettled} onLeave={onLeave} />;
   else if (action.kind === 'account') body = <AccountProposal action={action} allowed={allowed} onSettled={onSettled} onLeave={onLeave} />;
+  else if (action.kind === 'bill_paid') body = <BillPaidProposal action={action} allowed={allowed} onSettled={onSettled} onLeave={onLeave} />;
   else body = <DebtProposal action={action} allowed={allowed} onSettled={onSettled} onLeave={onLeave} />;
 
   return (
@@ -262,16 +265,19 @@ function DebtProposal({ action, allowed, onSettled, onLeave }: ProposalProps<Ext
   const owedToMe = action.direction === 'owed_to_me';
   const [name, setName] = useState(action.name);
   const [amount, setAmount] = useState(String(action.amount));
-  // A debt with no stated rate (money borrowed from family) is 0% until the person says otherwise.
-  const [rate, setRate] = useState(action.rate != null ? String(action.rate) : '0');
+  // A debt with no stated rate (money borrowed from family) is 0% until the person says otherwise; a bank's line of
+  // credit (v10.143.0) starts empty, so its real rate is asked for rather than saved as 0%.
+  const [rate, setRate] = useState(action.rate != null ? String(action.rate) : action.debtType === 'line_of_credit' ? '' : '0');
   const [emi, setEmi] = useState(action.emi != null ? String(action.emi) : '');
-  const [nextEmiDate, setNextEmiDate] = useState('');
+  const [nextEmiDate, setNextEmiDate] = useState(action.nextDue ?? '');
+  const [debtType, setDebtType] = useState(action.debtType && DEBT_TYPES[action.debtType] ? action.debtType : 'personal_loan');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const form = useMemo(() => ({
     ...blankDebtInput(),
     direction: action.direction,
+    type: debtType,
     name,
     counterpartyName: owedToMe ? name : '',
     outstanding: amount,
@@ -279,7 +285,7 @@ function DebtProposal({ action, allowed, onSettled, onLeave }: ProposalProps<Ext
     interestRate: owedToMe ? '' : rate,
     emi: owedToMe ? '' : emi,
     nextEmiDate: owedToMe ? '' : nextEmiDate,
-  }), [action.direction, owedToMe, name, amount, rate, emi, nextEmiDate]);
+  }), [action.direction, debtType, owedToMe, name, amount, rate, emi, nextEmiDate]);
 
   async function approve() {
     const built = buildDebt(form, { initial: null, ledgerOwned: false, currency, newId: uid });
@@ -312,25 +318,93 @@ function DebtProposal({ action, allowed, onSettled, onLeave }: ProposalProps<Ext
         </label>
         {!owedToMe && (
           <>
+            <label className="col-span-2 block">
+              <span className="ui-label block mb-1">Type</span>
+              <Select value={debtType} onChange={e => { setDebtType(e.target.value); setError(null); }} aria-label="Debt type">
+                {Object.entries(DEBT_TYPES).filter(([k]) => k !== 'credit_card').map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
+              </Select>
+            </label>
             <label className="block">
               <span className="ui-label block mb-1">Rate % a year</span>
               <Input inputMode="decimal" value={rate} placeholder="0" onChange={e => { setRate(e.target.value); setError(null); }} aria-label="Interest rate" />
             </label>
             <label className="block">
-              <span className="ui-label block mb-1">EMI a month</span>
+              <span className="ui-label block mb-1">{debtType === 'line_of_credit' ? 'Paid a month (interest)' : 'EMI a month'}</span>
               <Input inputMode="decimal" value={emi} onChange={e => { setEmi(e.target.value); setError(null); }} aria-label="EMI" />
             </label>
             <label className="block">
-              <span className="ui-label block mb-1">Next EMI (optional)</span>
+              <span className="ui-label block mb-1">{debtType === 'line_of_credit' ? 'Next payment (optional)' : 'Next EMI (optional)'}</span>
               <Input type="date" value={nextEmiDate} onChange={e => { setNextEmiDate(e.target.value); setError(null); }} aria-label="Next EMI date" />
             </label>
           </>
         )}
       </div>
+      {!owedToMe && debtType === 'line_of_credit' && (
+        <p className="mt-2 text-[12px] text-ink-mid">Vyact tracks what's used, the rate and the monthly payment. The credit limit isn't tracked yet.</p>
+      )}
       <Buttons confirmLabel="Confirm" busy={busy} error={error} allowed={allowed}
         onConfirm={() => void approve()}
         onEdit={() => { onLeave(); if (owedToMe) openAddDebt(); else openAddDebt({ mode: 'new', name, ...(Number(emi) > 0 ? { emi: Number(emi) } : {}), autoRecord: true }); }}
         onCancel={() => onSettled('cancelled')} />
     </>
   );
+}
+
+// ── Bill paid: a scheduled bill's due payment, recorded paid today (v10.143.0) ───────────────────────────────
+function BillPaidProposal({ action, allowed, onSettled, onLeave }: ProposalProps<Extract<ProposedAction, { kind: 'bill_paid' }>>) {
+  const schedule = useStore(s => s.recurringSchedules.find(r => r.id === action.scheduleId));
+  const accounts = useStore(s => s.accounts);
+  const base = useStore(s => s.profile.baseCurrency);
+  const payRecurringNow = useStore(s => s.payRecurringNow);
+  const removeTransaction = useStore(s => s.removeTransaction);
+  const unskipRecurring = useStore(s => s.unskipRecurring);
+  const toast = useStore(s => s.toast);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // The card holds for the occurrence it was made for: paid or moved on since, it says so.
+  if (!schedule || !schedule.active || schedule.nextDueDate !== action.dueDate) {
+    return <p className="text-[13px] text-ink-mid">{action.name}'s payment due {formatShort(action.dueDate)} is no longer the one due, so nothing was changed. Check Recurring.</p>;
+  }
+  const payId = schedule.transactionTemplate.accountId ?? schedule.transactionTemplate.paymentMethod;
+  const from = accounts.find(a => a.id === payId)?.name;
+
+  async function approve() {
+    if (!schedule) return;
+    const before = schedule;
+    setBusy(true);
+    setError(null);
+    try {
+      const txn = await payRecurringNow(schedule.id, action.dueDate);
+      if (!txn) { setError('Not recorded: this bill has moved on since. Check Recurring.'); return; }
+      toast(`${action.name} marked paid: ${fmt(action.amount, base)}`, 'success', { label: 'Undo', run: () => {
+        void (async () => { await removeTransaction(txn.id); await unskipRecurring(before); })()
+          .catch(e => toast(`Undo failed: ${(e as Error).message}`, 'error'));
+      } });
+      onSettled('saved');
+    } catch (e) {
+      setError(`Not recorded: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="text-[13.5px] font-semibold text-ink mb-2">Mark bill paid</div>
+      <div className="space-y-1">
+        <Row label="Bill" value={action.name} strong />
+        <Row label="Amount" value={fmt(action.amount, base)} />
+        <Row label="Was due" value={formatShort(action.dueDate)} />
+        {from && <Row label="Paid from" value={from} />}
+      </div>
+      <Buttons confirmLabel="Mark paid" busy={busy} error={error} allowed={allowed}
+        onConfirm={() => void approve()} onEdit={() => { onLeave(); appNavigate('/recurring'); }} onCancel={() => onSettled('cancelled')} />
+    </>
+  );
+}
+
+const SHORT_MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function formatShort(iso: string): string {
+  return `${Number(iso.slice(8, 10))} ${SHORT_MONTH[Number(iso.slice(5, 7)) - 1] ?? ''}`.trim();
 }

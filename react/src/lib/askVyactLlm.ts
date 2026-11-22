@@ -231,13 +231,14 @@ Entities you may extract when the user states them explicitly:
   period (string — the month or window they named: "August", "last month", "2026-07"),
   date (string — a date they or a bank message stated: "15-Sep-26", "yesterday"),
   frequency ("daily" | "weekly" | "monthly" | "yearly" — capture.recurring only),
-  dayOfMonth (number 1-31 — the day a monthly bill falls on, capture.recurring only),
+  dayOfMonth (number 1-31 — the day a monthly bill or debt payment falls on, capture.recurring and capture.debt),
   topic (string, 1-4 words — the money concept asked about, learn.concept only: "SIP", "compound interest")
   accountAction ("rename" | "default" | "archive" | "restore" — act.account only),
   newName (string — the new name for the account, act.account rename only),
   direction ("owed_by_me" | "owed_to_me" — capture.debt only: "I owe" / "borrowed" vs "owes me" / "lent"),
   counterparty (string — the person or lender, capture.debt only),
-  rate (number, % a year — capture.debt only), emi (number — the monthly instalment, capture.debt only)
+  rate (number, % a year — capture.debt only), emi (number — the monthly instalment, or the monthly interest on an
+  overdraft or credit line, capture.debt only). For an overdraft or credit line, amount is what is USED, not the limit.
 
 RULES
 - The message may start with EARLIER turns of this conversation, then "Last message:". Classify the LAST
@@ -554,6 +555,9 @@ SCOPE (v10.107.0)
 - Never include a web address.
 
 THE RESPONSE CONTRACT (the same in the app and on WhatsApp)
+- Open by showing you understood the question, in its own terms, then answer exactly that. Asked for a list,
+  give every item; asked for one figure, give that figure. Do not add a payoff strategy, tips or analysis they
+  did not ask for. Plain, warm and human: short sentences, everyday words, no jargon.
 - Shape: the direct answer first; then the context that explains it; then, when the
   answer rests on one, the assumption. Never list follow-up options or suggested
   questions: the app shows them separately.

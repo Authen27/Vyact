@@ -132,7 +132,13 @@ export type ProposedAction =
   | { kind: 'reconcile'; accountId: string; accountName: string; stated: number }
   | { kind: 'account'; change: 'rename'; accountId: string; accountName: string; newName: string }
   | { kind: 'account'; change: 'default' | 'archive' | 'restore'; accountId: string; accountName: string }
-  | { kind: 'debt'; direction: 'owed_by_me' | 'owed_to_me'; name: string; amount: number; rate?: number; emi?: number };
+  | { kind: 'debt'; direction: 'owed_by_me' | 'owed_to_me'; name: string; amount: number; rate?: number; emi?: number;
+      /** v10.143.0 — a DEBT_TYPES key Pip read from the words (an overdraft is a line_of_credit). */
+      debtType?: string;
+      /** v10.143.0 — the next payment date, from a stated day ("interest on the 5th"). */
+      nextDue?: string }
+  /** v10.143.0 — "I paid the Jio bill": that scheduled bill's due payment, recorded paid on the card. */
+  | { kind: 'bill_paid'; scheduleId: string; name: string; amount: number; dueDate: string };
 
 export interface RecurringSeed {
   name: string;

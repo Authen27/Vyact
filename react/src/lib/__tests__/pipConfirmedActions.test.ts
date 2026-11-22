@@ -84,7 +84,7 @@ describe('Pip proposes a change (v10.141.0)', () => {
 
   it('PIP-ACT-004 · a debt: who, how much, and which way; a stated rate is read, an EMI only for a debt you owe', () => {
     expect(resolve(ask('capture.debt', 'borrowed 200000 from dad at 8%', { amount: 200000, counterparty: 'dad' }), ctxFor()).action)
-      .toEqual({ kind: 'debt', direction: 'owed_by_me', name: 'Dad', amount: 200000, rate: 8 });
+      .toEqual({ kind: 'debt', direction: 'owed_by_me', name: 'Dad', amount: 200000, rate: 8, debtType: 'family' });   // v10.143.0: the type
     expect(resolve(ask('capture.debt', 'priya owes me 1500', { amount: 1500, counterparty: 'priya', emi: 500 }), ctxFor()).action)
       .toEqual({ kind: 'debt', direction: 'owed_to_me', name: 'Priya', amount: 1500 });
     expect(resolve(ask('capture.debt', 'i owe ravi', { counterparty: 'ravi' }), ctxFor()).outcome).toBe('missing_amount');
