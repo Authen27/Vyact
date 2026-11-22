@@ -10,7 +10,7 @@
 // Body: { event, householdId, toProfileId, params?: string[], dedupeKey?: string, currency?: string }
 //
 // v10.138.0: every amount in `params` carries its currency symbol ("₹1,540"), as the scheduler's do;
-// `currency` names it (else the household's is read). The redesigned `_v2` template goes once approved.
+// `currency` names it (else the household's is read).
 //
 // v10.118.0 (T2d, audit BE-WA-07): the SERVICE key only. A signed-in member could call
 // it with any template, any text and any button payload, and it went out from Vyact's

@@ -14,12 +14,12 @@
 //     which delivery statuses and button taps are matched against.
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
-import { env, sendTemplateMessage, gateReason, cleanParam, APP_URL, isTemplateApproved } from './whatsapp.ts';
-import { versionToSend, type TemplateDef } from './whatsapp-templates.ts';
+import { env, sendTemplateMessage, gateReason, cleanParam, APP_URL } from './whatsapp.ts';
+import { valuesToSend, type TemplateDef } from './whatsapp-templates.ts';
 import { DEFAULT_PREFS, refusalFor, type WaPrefs } from './whatsapp-prefs.ts';
 
 export interface SendRequest {
-  /** The ORIGINAL template; its approved `_v2` goes in its place (`versionToSend`). */
+  /** The template to send (one Meta template per message, v10.142.0). */
   def: TemplateDef;
   /** The name the caller used (a legacy alias or the template name); part of the dedupe slot. */
   event: string;
@@ -105,14 +105,9 @@ export async function guardedSend(admin: SupabaseClient, req: SendRequest): Prom
     return { status: 'skipped', reason: 'recipient_not_a_member', template: def.name };
   }
 
-  // v10.139.0: a Marketing `_v2` goes once Meta approved it and only to someone who opted in to marketing;
-  // everyone else gets the original (INR only where its text still says ₹). Consent, mutes and the dedupe slot
-  // stay with the original (`def`, `event`).
-  const prefs = await loadPrefs(admin, toProfileId);
-  const choice = versionToSend(def, req.values.map((v) => cleanParam(v)), req.currency, isTemplateApproved,
-    (v2) => !refusalFor(v2, prefs));
-  const sendDef = 'def' in choice ? choice.def : def;
-  const template = sendDef.name;
+  // v10.142.0: one Meta template per message. Its text says ₹ only where `valuesToSend` says so (INR only).
+  const template = def.name;
+  const choice = valuesToSend(def, req.values.map((v) => cleanParam(v)), req.currency);
   const cleaned = 'values' in choice ? choice.values : req.values.map((v) => cleanParam(v));
   // v10.47.0 — the payload's `result` is rewritten when the send settles; it used to
   // keep the claim's { sent: false } on a message Meta had delivered.
@@ -142,7 +137,7 @@ export async function guardedSend(admin: SupabaseClient, req: SendRequest): Prom
   const held = HELD[template];
   if (held) return skip(held);
 
-  const refused = refusalFor(def, prefs);
+  const refused = refusalFor(def, await loadPrefs(admin, toProfileId));
   if (refused) return skip(refused);
 
   if ('skip' in choice) return skip(choice.skip);
@@ -174,7 +169,7 @@ export async function guardedSend(admin: SupabaseClient, req: SendRequest): Prom
 
   let wamid: string | null;
   try {
-    wamid = await sendTemplateMessage(recipient.phone_number, sendDef, cleaned, { appUrl: APP_URL, context: key });
+    wamid = await sendTemplateMessage(recipient.phone_number, def, cleaned, { appUrl: APP_URL, context: key });
   } catch (e) {
     // W8b (audit BE-WA-11): a send Meta refused frees its dedupe slot — the audit row moves to a unique
     // id — so the next run can send it. It used to keep the slot, and that message was never sent.

@@ -7,8 +7,9 @@ import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   TEMPLATES, EVENT_ALIASES, templateForEvent, lintTemplate, variablesIn, metaSubmissionComponents, type TemplateDef,
-  TEMPLATES_V2, ALL_TEMPLATES, rupeeParams, versionToSend,
+  rupeeParams, valuesToSend,
 } from '../../../../supabase/functions/_shared/whatsapp-templates';
+import { DEFAULT_PREFS, refusalFor } from '../../../../supabase/functions/_shared/whatsapp-prefs';
 
 import {
   MENU, LIST_LIMITS, receptionistList, menuReply, isReceptionistTrigger, welcomeButtonAction, welcomeParams,
@@ -178,39 +179,36 @@ describe('the wire shape of a send', () => {
   });
 });
 
-// v10.139.0 (owner, 27–28 Oct 2026) — the redesigned copy: 19 originals edited in place, three Marketing `_v2`s.
-describe('the redesigned templates (v10.139.0)', () => {
+// v10.139.0 (owner, 27–28 Oct 2026) — the redesigned copy, edited into 19 live templates. v10.142.0 (owner,
+// 3 Nov 2026): one Meta template per message. The `_v2` copies were deleted; weekly_summary, affordability_reply
+// and whatsapp_welcome keep their September wording (Utility, so everyone still gets them).
+describe('one template per message (v10.142.0)', () => {
   const opts = { appUrl: 'https://vyact.app', context: 'sched-9:2026-09-25' };
-  const v2s = Object.entries(TEMPLATES_V2);
-  const redesigned = [...Object.values(TEMPLATES).filter((d) => !TEMPLATES_V2[d.name]), ...Object.values(TEMPLATES_V2)];
+  const kept = ['affordability_reply', 'weekly_summary', 'whatsapp_welcome'];
+  const redesigned = Object.values(TEMPLATES).filter((d) => !kept.includes(d.name));
 
-  it('CON-UNIT-WA-V2-001 · three Marketing _v2 copies, each the same as its original but for the body', () => {
-    expect(Object.keys(TEMPLATES_V2).sort()).toEqual(['affordability_reply', 'weekly_summary', 'whatsapp_welcome']);
-    for (const [family, def] of v2s) {
-      const original = TEMPLATES[family];
-      expect(lintTemplate(def), def.name).toEqual([]);
-      expect([def.name, def.family, def.category], family).toEqual([`${family}_v2`, family, 'marketing']);
-      expect(def.body, family).not.toBe(original.body);
-      expect(def.params.map((p) => p.name), family).toEqual(original.params.map((p) => p.name));
-      expect([def.headerImage, def.footer, def.language], family).toEqual([original.headerImage, original.footer, original.language]);
-      expect(def.buttons, family).toEqual(original.buttons);
-      expect(ALL_TEMPLATES[def.name], family).toBe(def);
+  it('CON-UNIT-WA-V2-001 · one version each, all Active; Meta\'s two Marketing calls need marketing consent', () => {
+    for (const def of Object.values(TEMPLATES)) {
+      expect(def.name, def.name).not.toMatch(/_v\d+$/);
+      expect([def.status, lintTemplate(def)], def.name).toEqual(['active', []]);
+    }
+    for (const name of kept) expect(TEMPLATES[name].category, name).toBe('utility');
+    // Meta reclassified these two edits as Marketing and kept them after review (Unchanged, 3 Nov 2026).
+    for (const name of ['budget_threshold_alert', 'recurring_auto_logged']) {
+      expect(TEMPLATES[name].category, name).toBe('marketing');
+      expect(refusalFor(TEMPLATES[name], DEFAULT_PREFS), name).toBe('marketing_consent_required');
+      expect(refusalFor(TEMPLATES[name], { ...DEFAULT_PREFS, marketing_opt_in: true }), name).toBeNull();
     }
   });
 
   it('CON-UNIT-WA-V2-002 · no redesigned body says a currency: amounts carry their own symbol', () => {
-    for (const def of redesigned) {
-      if (def.name === 'affordability_reply') continue;   // the one original kept as it was (its _v2 is the redesign)
-      expect(def.body, def.name).not.toMatch(/[₹$€£¥]|\bRs\.?\s|\bINR\b|\bUSD\b/);
-    }
+    for (const def of redesigned) expect(def.body, def.name).not.toMatch(/[₹$€£¥]|\bRs\.?\s|\bINR\b|\bUSD\b/);
     expect(Object.values(TEMPLATES).filter((d) => rupeeParams(d).length).map((d) => d.name)).toEqual(['affordability_reply']);
     expect(TEMPLATES.payday_headroom.params.map((p) => p.sample)).toEqual(['Rohan', '₹92,000', '₹56,900', 'five', '₹35,100']);
-    for (const n of rupeeParams(TEMPLATES.affordability_reply)) expect(TEMPLATES_V2.affordability_reply.params[n - 1].sample).toMatch(/^₹\d/);
   });
 
   it('CON-UNIT-WA-V2-003 · the redesign\'s shape: a blank line after the opening, one fact per line, at most two bold spans', () => {
     for (const def of redesigned) {
-      if (def.name === 'affordability_reply' || def.name === 'weekly_summary' || def.name === 'whatsapp_welcome') continue;
       const [opening, facts] = def.body.split('\n\n');
       expect(opening.includes('\n'), def.name).toBe(false);
       expect(facts?.trim().length, def.name).toBeGreaterThan(0);
@@ -223,27 +221,19 @@ describe('the redesigned templates (v10.139.0)', () => {
     }
   });
 
-  it('CON-UNIT-WA-V2-004 · a _v2 goes once approved and only with consent; else the original, its ₹ amounts bare, INR only', () => {
+  it('CON-UNIT-WA-V2-004 · a template whose text says ₹ takes its amounts bare, INR only; every other goes as written', () => {
     const def = TEMPLATES.affordability_reply;
-    const values = ['Rohan', '₹40,000', '₹4,300', '₹50,000'];
-    const approved = (names: string[]) => (n: string) => names.includes(n);
-    expect(versionToSend(def, values, 'INR', approved(['affordability_reply_v2'])))
-      .toEqual({ def: TEMPLATES_V2.affordability_reply, values });
-    // No marketing consent: the original, as before.
-    expect(versionToSend(def, values, 'INR', approved(['affordability_reply_v2']), () => false))
-      .toEqual({ def, values: ['Rohan', '40,000', '4,300', '50,000'] });
-    expect(versionToSend(def, ['Rohan', '$400', '$43', '$500'], 'USD', approved(['affordability_reply_v2'])))
-      .toEqual({ def: TEMPLATES_V2.affordability_reply, values: ['Rohan', '$400', '$43', '$500'] });
-    expect(versionToSend(def, values, 'USD', approved([]))).toEqual({ skip: 'currency_needs_v2' });
-    expect(versionToSend(def, values, undefined, approved([]))).toEqual({ skip: 'currency_needs_v2' });
-    // An edited original goes to any household as it is.
+    expect(valuesToSend(def, ['Rohan', '₹40,000', '₹4,300', '₹50,000'], 'INR'))
+      .toEqual({ values: ['Rohan', '40,000', '4,300', '50,000'] });
+    expect(valuesToSend(def, ['Rohan', '$400', '$43', '$500'], 'USD')).toEqual({ skip: 'currency_not_supported' });
+    expect(valuesToSend(def, ['Rohan', '₹40,000', '₹4,300', '₹50,000'], undefined)).toEqual({ skip: 'currency_not_supported' });
     const pay = ['Rohan', '$9,200', '$5,690', 'five', '$3,510'];
-    expect(versionToSend(TEMPLATES.payday_headroom, pay, 'USD', approved([]))).toEqual({ def: TEMPLATES.payday_headroom, values: pay });
+    expect(valuesToSend(TEMPLATES.payday_headroom, pay, 'USD')).toEqual({ values: pay });
   });
 
-  it('CON-UNIT-WA-V2-005 · a _v2 send goes by its own name, with the original\'s header and button payloads', () => {
-    const msg = buildTemplateMessage(TEMPLATES_V2.affordability_reply, ['Rohan', '₹40,000', '₹4,300', '₹50,000'], opts);
-    expect(msg.name).toBe('affordability_reply_v2');
+  it('CON-UNIT-WA-V2-005 · a send goes by the template\'s own name, with its header and button payloads', () => {
+    const msg = buildTemplateMessage(TEMPLATES.affordability_reply, ['Rohan', '40,000', '4,300', '50,000'], opts);
+    expect(msg.name).toBe('affordability_reply');
     expect(msg.components[0]).toEqual({ type: 'header', parameters: [{ type: 'image', image: { link: 'https://vyact.app/whatsapp/11-forecast-response.jpg' } }] });
     expect(msg.components.filter((c) => c.type === 'button').map((c) => (c as { parameters: { payload: string }[] }).parameters[0].payload))
       .toEqual(['affordability_reply:0:sched-9:2026-09-25']);
@@ -255,5 +245,6 @@ describe('the redesigned templates (v10.139.0)', () => {
       expect(doc, def.name).toContain('`' + def.name + '`');
       expect(doc, def.name).toContain(def.body);
     }
+    expect(doc).not.toMatch(/`[a-z_]+_v2` \(replaces/);
   });
 });

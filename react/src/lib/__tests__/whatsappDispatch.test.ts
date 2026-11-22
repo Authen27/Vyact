@@ -49,7 +49,9 @@ describe('topics and consent', () => {
     expect(refusalFor(TEMPLATES.weekly_summary, DEFAULT_PREFS)).toBe('insights_consent_required');
     expect(refusalFor(TEMPLATES.balance_stale_nudge, DEFAULT_PREFS)).toBe('marketing_consent_required');
     expect(refusalFor(TEMPLATES.payday_headroom, DEFAULT_PREFS)).toBe('insights_consent_required');
-    expect(refusalFor(TEMPLATES.budget_threshold_alert, { ...DEFAULT_PREFS, muted_topics: ['budgets'] })).toBe('muted');
+    // v10.142.0: Meta kept the budget alert as Marketing, so it needs marketing first; then a mute still counts.
+    expect(refusalFor(TEMPLATES.budget_threshold_alert, DEFAULT_PREFS)).toBe('marketing_consent_required');
+    expect(refusalFor(TEMPLATES.budget_threshold_alert, { ...DEFAULT_PREFS, marketing_opt_in: true, muted_topics: ['budgets'] })).toBe('muted');
     // A marketing-classed template needs marketing even if its topic is utility-by-default.
     expect(consentOf(TEMPLATES.runway_shift_alert)).toBe('marketing');
     // Muting bills does nothing: the alert still goes.
@@ -107,7 +109,7 @@ describe('what the scheduler sends', () => {
       { template: 'large_transaction_alert', householdId: 'h', currency: 'INR', toProfileId: 'bob', values: ['₹18,000', 'HDFC card'], dedupeKey: 'txn:big' },
       { template: 'large_transaction_alert', householdId: 'h', currency: 'INR', toProfileId: 'bob', values: ['₹20,000', 'HDFC card'], dedupeKey: 'txn:usd' },
     ]);
-    // v10.138.0: a household in another currency is told in its own (the `_v2` template has no ₹ of its own).
+    // v10.138.0: a household in another currency is told in its own (the template has no ₹ of its own).
     const usd = largeSpendAlerts({ household: { id: 'h', base_currency: 'USD' }, members: MEMBERS, thresholds: {},
       accountNames: { 'acc-1': 'x' }, txns: [txn({ amount: 99999, created_by: 'zed' })] });
     expect(usd.length).toBe(MEMBERS.length);
