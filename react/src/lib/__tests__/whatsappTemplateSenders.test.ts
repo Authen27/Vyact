@@ -99,8 +99,8 @@ describe('W6b senders', () => {
     ]);
     expect(dailyDigest({ ...base, nothingTemplateLive: false })[0]).toEqual({ template: 'household_daily_digest', householdId: 'h',
       currency: 'INR', toProfileId: 'me', values: ['Rohan', '₹0', '0', NOTHING_LOGGED_LINE], dedupeKey: 'digest:2026-09-26' });
-    // v10.138.0: the fallback is planned in the household's currency; the digest's original says ₹, so
-    // guardedSend sends it to INR households only until its `_v2` is approved (versionToSend).
+    // v10.138.0: the fallback is planned in the household's currency, and the digest has no ₹ of its own
+    // (v10.139.0), so it goes to any household.
     const usd = { ...base, household: { id: 'h', base_currency: 'USD' } };
     expect(dailyDigest({ ...usd, nothingTemplateLive: false })[0]).toEqual(expect.objectContaining({ currency: 'USD', values: ['Rohan', '$0', '0', NOTHING_LOGGED_LINE] }));
     expect(dailyDigest({ ...usd, nothingTemplateLive: true })).toHaveLength(2);

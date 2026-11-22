@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.141.0`** (consumer)
+> **Current production version: `v10.142.0`** (consumer)
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
 > **Next planned: see Roadmap at the bottom.**
@@ -21,6 +21,24 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.142.0 — One WhatsApp template per message, and two alerts only for marketing opt-ins *(2026-11-22)*
+
+The owner reviewed WhatsApp Manager's templates (3 Nov 2026): get rid of the duplicates, and have the app use only one
+version of each message.
+
+- **Duplicates deleted at Meta:** the 19 `_v2` copies from 27 Oct. Meta's own `hello_world` sample can't be deleted;
+  nothing sends it. The three Marketing `_v2` copies (`weekly_summary`, `affordability_reply`, `whatsapp_welcome`) are
+  deleted once this release is live, because the app before it could still send them.
+- **One version in the code:** the `_v2` switch (`TEMPLATES_V2`, `versionToSend`, `family`) is gone.
+  `weekly_summary`, `affordability_reply` and `whatsapp_welcome` keep their September wording and stay Utility, so
+  everyone keeps getting them (a Marketing copy reaches only marketing opt-ins; off by default, so a new number would
+  have had no welcome).
+- **Fix: two alerts went to people who hadn't opted in to marketing.** Meta reclassified the 28 Oct edits of
+  `budget_threshold_alert` and `recurring_auto_logged` as Marketing and kept them after review. The app still treated
+  them as Utility. They now go only to marketing opt-ins. They carry no "Reply STOP" line (the owner chose not to
+  send them back to review for one); STOP BUDGETS and STOP RECURRING still work.
+- `affordability_reply`'s text still says ₹, so its card goes to INR households only; the others answer as text.
 
 ## v10.141.0 — Pip makes changes you approve in the chat *(2026-11-21)*
 

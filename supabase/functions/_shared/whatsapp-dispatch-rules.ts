@@ -12,9 +12,9 @@
 //     converted — a row still labelled with an older currency counts at face value, so it
 //     no longer silences a rule (it used to skip the whole household);
 //   • v10.138.0: every amount a template carries is written in the household's own currency
-//     (`templateMoney`, the app's `fmt`). The redesigned `_v2` templates have no symbol of their own, so
-//     they suit any household; until one is approved, `guardedSend` sends the original, whose "₹" text
-//     goes to INR households only (`versionToSend` in `whatsapp-templates.ts`);
+//     (`templateMoney`, the app's `fmt`). The templates have no symbol of their own (v10.139.0), so they
+//     suit any household; the one whose text still says "₹" (`affordability_reply`) goes to INR
+//     households only (`valuesToSend` in `whatsapp-templates.ts`);
 //   • a private (excluded) transaction is never announced to anyone.
 
 import {
@@ -563,7 +563,7 @@ export function paydayAlerts(input: {
  * and a day with nothing logged gets the "nothing logged" message, so the evening
  * message comes every day: `daily_nothing_logged` once Meta approves it
  * (`nothingTemplateLive`), until then the approved digest saying "nothing logged yet"
- * (its original says ₹, so INR households only until its `_v2` is approved). A day with only private entries is not "nothing
+ * (in any currency since v10.139.0). A day with only private entries is not "nothing
  * logged", so it sends nothing.
  */
 export const NOTHING_LOGGED_LINE = 'nothing logged yet. Reply here with what you spent, like 450 groceries';

@@ -45,8 +45,6 @@ export interface TemplateDef {
   params: readonly TemplateParam[];
   footer?: string;
   buttons?: readonly TemplateButton[];
-  /** A redesigned version: the original template it replaces (v10.138.0). Payloads and dedupe use this name. */
-  family?: string;
   /** Meta status when last checked (templates-status.mjs refreshes this view). */
   status: 'active' | 'in_review';
   note?: string;
@@ -57,7 +55,7 @@ const t = (def: TemplateDef): TemplateDef => def;
 export const TEMPLATES: Record<string, TemplateDef> = {
   // ── Existing templates, image header added 24 Sep ────────────────────────────
   bill_due_reminder: t({
-    name: 'bill_due_reminder', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'bill_due_reminder', category: 'utility', language: 'en_US', status: 'active',
     headerImage: '01-bill-reminder.jpg',
     body: "🧾 Bill reminder\n\n📌 {{1}}\n💰 *{{2}}*\n📅 Due on {{3}}\n\nReply \"paid {{4}}\" once it's paid and I'll log it.",
     params: [
@@ -68,7 +66,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     ],
   }),
   split_settled: t({
-    name: 'split_settled', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'split_settled', category: 'utility', language: 'en_US', status: 'active',
     headerImage: '08-split-settled.jpg',
     body: "Settled ✅\n\n🤝 {{1}} paid their *{{2}}* share of \"{{3}}\"\n⚖️ You're all square now.",
     params: [
@@ -93,7 +91,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     buttons: [{ type: 'url', text: 'See details', url: 'https://vyact.app/reports' }],
   }),
   reengagement_nudge: t({
-    name: 'reengagement_nudge', category: 'marketing', language: 'en_US', status: 'in_review',
+    name: 'reengagement_nudge', category: 'marketing', language: 'en_US', status: 'active',
     // v10.47.0 — edited in place 26 Sep (in review): the board's variant A, unnamed
     // spending. "Name them here" starts the naming conversation in the chat; the
     // Open Vyact link now points at vyact.app. Meta's button order: URL first.
@@ -113,7 +111,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
 
   // ── Existing templates, enriched 25 Sep ───────────────────────────────────────
   large_transaction_alert: t({
-    name: 'large_transaction_alert', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'large_transaction_alert', category: 'utility', language: 'en_US', status: 'active',
     body: "Heads-up 🔔\n\n💳 *{{1}}* just went out on your {{2}}\n\nIf that was you, there's nothing to do. If it wasn't, tap *Flag it* and I'll mark it for review.",
     params: [
       { name: 'amount', sample: '₹18,000', note: 'formatted WITH the currency symbol' },
@@ -126,7 +124,9 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     ],
   }),
   budget_threshold_alert: t({
-    name: 'budget_threshold_alert', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'budget_threshold_alert', category: 'marketing', language: 'en_US', status: 'active',
+    // v10.142.0: Meta reclassified the 28 Oct edit as Marketing and kept it after review (Unchanged, 3 Nov 2026),
+    // so it goes only to people who opted in to marketing.
     body: "Budget heads-up: {{1}} 📌\n\n📊 {{2}}% of the budget used\n📅 {{3}} days to go\n💰 *{{4}}* still in the pot",
     params: [
       { name: 'category', sample: 'Dining' },
@@ -141,7 +141,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     ],
   }),
   partner_split_prompt: t({
-    name: 'partner_split_prompt', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'partner_split_prompt', category: 'utility', language: 'en_US', status: 'active',
     body: "New shared expense 🧾\n\n👤 {{1}} logged *{{2}}*\n📝 For \"{{3}}\"\n\nHow should it split? Nothing changes until you pick.",
     params: [
       { name: 'person', sample: 'Priya' },
@@ -155,7 +155,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     ],
   }),
   split_shared_with_you: t({
-    name: 'split_shared_with_you', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'split_shared_with_you', category: 'utility', language: 'en_US', status: 'active',
     body: "New split from {{1}} on Vyact 🤝\n\n🧾 {{2}} for \"{{3}}\"\n💰 Your share: *{{4}}*\n\nSettle it in the app whenever you're ready.",
     params: [
       { name: 'person', sample: 'Priya' },
@@ -169,7 +169,9 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     // 26 Sep: edit submitted adding header 17-recurring-logged.jpg (in review). Add
     // headerImage here only once Meta approves it: until then a send with an image
     // header would not match the live template.
-    name: 'recurring_auto_logged', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'recurring_auto_logged', category: 'marketing', language: 'en_US', status: 'active',
+    // v10.142.0: Meta reclassified the 28 Oct edit as Marketing and kept it after review (Unchanged, 3 Nov 2026),
+    // so it goes only to people who opted in to marketing.
     headerImage: '17-recurring-logged.jpg',
     body: "Logged as scheduled 🔁\n\n📌 {{1}}\n💰 *{{2}}*\n📅 {{3}}\n\nIf it didn't go out this time, tap *Undo* within 15 minutes.",
     params: [
@@ -185,7 +187,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
 
   // ── New image templates, submitted 24–25 Sep ─────────────────────────────────
   payday_headroom: t({
-    name: 'payday_headroom', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'payday_headroom', category: 'utility', language: 'en_US', status: 'active',
     headerImage: '02-payday.jpg',
     body: "Payday's in, {{1}} 💼\n\n💰 {{2}} landed today\n🧮 About *{{3}}* of room this month, after your usual bills\n\n📌 Assumes your {{4}} fixed bills at last month's amounts, {{5}} together.",
     params: [
@@ -202,7 +204,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     ],
   }),
   household_daily_digest: t({
-    name: 'household_daily_digest', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'household_daily_digest', category: 'utility', language: 'en_US', status: 'active',
     headerImage: '03-household-digest.jpg',
     body: "Evening, {{1}} 🌙\n\n🏠 Your household spent *{{2}}* today\n🧾 {{3}} entries\n👥 Who spent: {{4}}\n\nOne message a day, never one per spend.",
     params: [
@@ -218,7 +220,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     ],
   }),
   runway_shift_alert: t({
-    name: 'runway_shift_alert', category: 'marketing', language: 'en_US', status: 'in_review',
+    name: 'runway_shift_alert', category: 'marketing', language: 'en_US', status: 'active',
     headerImage: '05-runway-shift.jpg',
     body: "Heads-up, {{1}} 📌\n\n🧭 At this month's pace, your savings would cover about *{{2}} months*\n📉 Down from {{3}}\nℹ️ Assumes your recent spending continues\n\nNothing's wrong, and nothing needs doing today. Better to see it now than in three months.",
     params: [
@@ -234,7 +236,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     note: "Meta's pre-check said Utility would be rejected; submitted as Marketing.",
   }),
   month_close_summary: t({
-    name: 'month_close_summary', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'month_close_summary', category: 'utility', language: 'en_US', status: 'active',
     headerImage: '06-month-close.jpg',
     body: "Your {{1}} summary is ready, {{2}} 📊\n\n💸 Spent: *{{3}}*\n⚖️ Compared with last month: {{4}}\n🏷️ Biggest slice: {{5}}\n✍️ Something logged on {{6}} days",
     params: [
@@ -252,7 +254,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     ],
   }),
   budget_setup_reminder: t({
-    name: 'budget_setup_reminder', category: 'marketing', language: 'en_US', status: 'in_review',
+    name: 'budget_setup_reminder', category: 'marketing', language: 'en_US', status: 'active',
     headerImage: '07-budget-setup.jpg',
     body: "Next month starts in two days, {{1}} 🗓️\n\n📅 That's {{2}}\n🎯 I can suggest a limit for each of your {{3}} categories, from what you actually spent this month\n\nYou adjust anything before it goes live. Nothing locks in without you.",
     params: [
@@ -267,7 +269,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     ],
   }),
   balance_stale_nudge: t({
-    name: 'balance_stale_nudge', category: 'marketing', language: 'en_US', status: 'in_review',
+    name: 'balance_stale_nudge', category: 'marketing', language: 'en_US', status: 'active',
     headerImage: '10-balance-recheck.jpg',
     body: "Quick one, {{1}} 👋\n\n🏦 Balances not updated in a month: {{2}}\nℹ️ Your net worth is drifting from what's actually there\n\nA couple of minutes in Vyact brings it back in line.",
     params: [
@@ -321,7 +323,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     // Sent once, three days after an APPROVAL bill fell due and is still waiting.
     // No greeting and no emoji: an overdue bill is not neutral news. "Already paid"
     // is the likeliest truth by then, so it leads.
-    name: 'bill_overdue_reminder', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'bill_overdue_reminder', category: 'utility', language: 'en_US', status: 'active',
     headerImage: '13-bill-overdue.jpg',
     body: "Overdue bill ⚠️\n\n🧾 {{1}}, due {{2}}\n💰 Amount: *{{3}}*\n\nIf you've already paid it, tap *Already paid* or reply \"paid {{4}}\" and I'll close it off. If not, it's worth paying before a late fee lands.",
     params: [
@@ -335,7 +337,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
   payday_headroom_variable: t({
     // For pay that is not the same twice: the fact that matters is the difference from
     // a usual month. No 🎉 — a light month should not be cheered. Needs #68 to send.
-    name: 'payday_headroom_variable', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'payday_headroom_variable', category: 'utility', language: 'en_US', status: 'active',
     headerImage: '14-payday-variable.jpg',
     body: "Money's in, {{1}} 💼\n\n💰 {{2}} landed, {{3}} than your usual month\n🧮 About *{{4}}* of room after your bills\n\n📌 Assumes your {{5}} fixed bills at last month's amounts, {{6}} together.",
     params: [
@@ -355,7 +357,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
   reengagement_nudge_quiet: t({
     // Nothing pending, so no invented urgency: it names the gap and one small ask.
     // "Reply LOG" is answered by the webhook (isLogTrigger / the Log today button).
-    name: 'reengagement_nudge_quiet', category: 'marketing', language: 'en_US', status: 'in_review',
+    name: 'reengagement_nudge_quiet', category: 'marketing', language: 'en_US', status: 'active',
     headerImage: '15-reengage-quiet.jpg',
     body: "Hi {{1}} 👋\n\n📅 It's been {{2}} days since anything was logged\nℹ️ This month's picture is going stale\n\nA week of logging is usually enough for a forecast worth trusting. Reply *LOG* and we'll do today's in one line.",
     params: [
@@ -371,7 +373,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
   runway_recovered_alert: t({
     // Pip should be able to give good news about the same metric, or the runway note
     // becomes a message people learn to dread. Keeps the assumption line.
-    name: 'runway_recovered_alert', category: 'marketing', language: 'en_US', status: 'in_review',
+    name: 'runway_recovered_alert', category: 'marketing', language: 'en_US', status: 'active',
     headerImage: '16-runway-recovered.jpg',
     body: "Good news, {{1}} 🎉\n\n🧭 Your savings would now cover about *{{2}} months*\n📈 Up from {{3}}\n💡 What moved it: {{4}}\n\nAssumes your recent spending continues.",
     params: [
@@ -392,7 +394,7 @@ export const TEMPLATES: Record<string, TemplateDef> = {
     // household. Approved by Meta (Active, checked in WhatsApp Manager on 23 Oct 2026). Until
     // it is on WHATSAPP_APPROVED_TEMPLATES, the dispatcher sends the approved digest with a
     // "nothing logged yet" line instead (INR households only, its body says ₹).
-    name: 'daily_nothing_logged', category: 'utility', language: 'en_US', status: 'in_review',
+    name: 'daily_nothing_logged', category: 'utility', language: 'en_US', status: 'active',
     headerImage: '18-nothing-logged.jpg',
     body: "Evening, {{1}} 🌙\n\n📝 Nothing has been logged in Vyact today\n💬 Spent anything? Reply here with it, like \"450 groceries\", and I'll add it for you\n\nOne message a day, never one per spend.",
     params: [{ name: 'firstName', sample: 'Rohan' }],
@@ -406,75 +408,31 @@ export const TEMPLATES: Record<string, TemplateDef> = {
 
 // ── v10.139.0 — the redesigned copy (owner, 27 Oct 2026) ────────────────────────────────────────────────
 // One fact per line behind a neutral emoji marker, a blank line before the explanation, the one key amount in
-// bold. The originals above were edited in place to it (28 Oct 2026; owner: "fine with them going into review"),
-// and their amounts now carry the currency symbol themselves (`templateMoney`), so they suit any household.
+// bold. The originals above were edited in place to it (28 Oct 2026), and their amounts now carry the currency
+// symbol themselves (`templateMoney`), so they suit any household.
 //
-// Meta does not change an approved template's category, and its pre-check files the redesign of three originals
-// as Marketing. Those three are `_v2` templates in the Marketing category (owner, 28 Oct 2026). Each keeps its
-// original's values in order, header, footer and buttons; consent, mutes, dedupe and button payloads use the
-// original's name (`family`). `guardedSend` sends the `_v2` to someone who has opted in to marketing, once it
-// is on WHATSAPP_APPROVED_TEMPLATES; everyone else still gets the original (`versionToSend`).
+// v10.142.0 (owner, 3 Nov 2026): one Meta template per message. Meta files any redesign of `weekly_summary`,
+// `affordability_reply` and `whatsapp_welcome` as Marketing, which would take them away from everyone who has
+// not opted in to marketing; the owner kept those three as they were (Utility, the September wording) and the
+// `_v2` copies were deleted at Meta.
 
 /** The `{{n}}` an original writes straight after "₹": an amount it takes WITHOUT the symbol. */
 export function rupeeParams(def: TemplateDef): number[] {
   return [...def.body.matchAll(/₹\{\{(\d+)\}\}/g)].map((m) => Number(m[1]));
 }
 
-function marketingCopy(family: string, body: string): TemplateDef {
-  const original = TEMPLATES[family];
-  const rupee = rupeeParams(original);
-  return {
-    ...original,
-    name: `${family}_v2`,
-    family,
-    category: 'marketing',
-    status: 'in_review',
-    body,
-    params: original.params.map((p, i) => rupee.includes(i + 1)
-      ? { ...p, sample: `₹${p.sample}`, note: "formatted WITH the household's currency symbol" }
-      : p),
-    note: `Redesigned copy of ${family}, submitted as Marketing (28 Oct 2026).`,
-  };
-}
-
-const MARKETING_COPY: Record<string, string> = {
-  weekly_summary:
-    "Your week on Vyact 📊\n\n💸 *{{1}}* spent\n🧾 {{2}} entries\n🏷️ Top category: {{3}}\n\nTap below for the details.",
-  affordability_reply:
-    "Here's how that would land, {{1}} 🧮\n\n✅ *It fits.* {{2}} would still leave about *{{3}}* above your safety floor\n📌 Assumes your card dues are paid first, and a floor of {{4}} (three months of essential spending)\n\nTap below to see the working.",
-  whatsapp_welcome:
-    "You're linked, {{1}} 🎉\n\n🏠 This number now logs to {{2}} in Vyact\n✍️ Send me a spend in one line, like 450 lunch hdfc\n📋 Or tap *Menu* to see everything I can do",
-};
-
-/** The Marketing copies, keyed by their ORIGINAL's name. */
-export const TEMPLATES_V2: Record<string, TemplateDef> = Object.fromEntries(
-  Object.entries(MARKETING_COPY).map(([family, body]) => [family, marketingCopy(family, body)]),
-);
-
-/** Every template Meta holds for Vyact, by its own name: what the owner scripts check and submit. */
-export const ALL_TEMPLATES: Record<string, TemplateDef> = {
-  ...TEMPLATES,
-  ...Object.fromEntries(Object.values(TEMPLATES_V2).map((d) => [d.name, d])),
-};
-
-export type VersionChoice = { def: TemplateDef; values: string[] } | { skip: 'currency_needs_v2' };
+export type SendValues = { values: string[] } | { skip: 'currency_not_supported' };
 
 /**
- * Which version of a template goes out, with its values. The values arrive as the rules write them: every
- * amount with its symbol, in `currency`. The `_v2` goes once it is approved and `allows` it (the recipient's
- * consent to marketing). Otherwise the original goes; where its text still says "₹{{n}}", that value goes without
+ * The values a template goes out with. They arrive as the rules write them: every amount with its symbol, in
+ * `currency`. Where the template's own text says "₹{{n}}" (only `affordability_reply`), that value goes without
  * its symbol, and only to an INR household.
  */
-export function versionToSend(
-  def: TemplateDef, values: readonly string[], currency: string | undefined, isApproved: (name: string) => boolean,
-  allows: (v2: TemplateDef) => boolean = () => true,
-): VersionChoice {
-  const next = TEMPLATES_V2[def.name];
-  if (next && isApproved(next.name) && allows(next)) return { def: next, values: [...values] };
+export function valuesToSend(def: TemplateDef, values: readonly string[], currency: string | undefined): SendValues {
   const rupee = rupeeParams(def);
-  if (!rupee.length) return { def, values: [...values] };
-  if (String(currency ?? '').trim() !== 'INR') return { skip: 'currency_needs_v2' };
-  return { def, values: values.map((v, i) => rupee.includes(i + 1) ? v.replace(/^₹\s*/, '') : v) };
+  if (!rupee.length) return { values: [...values] };
+  if (String(currency ?? '').trim() !== 'INR') return { skip: 'currency_not_supported' };
+  return { values: values.map((v, i) => rupee.includes(i + 1) ? v.replace(/^₹\s*/, '') : v) };
 }
 
 /** Legacy `whatsapp-notify` event names → template. New templates use their own name. */

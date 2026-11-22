@@ -1551,7 +1551,7 @@ async function partnerSplitButton(
 /**
  * "1200 dinner shared" → after the entry is logged, ask its logger how to split it
  * (partner_split_prompt, {{1}} = "You"). Only with a usual split partner to split
- * with, in the entry's currency (v10.138.0; INR only until its `_v2` is approved, as the original says ₹).
+ * with, in the entry's currency (v10.138.0).
  * Never blocks the log itself.
  */
 async function promptSplit(supabase: SupabaseClient, fromPhone: string, profile: Profile, r: any, tx: ParsedTx): Promise<void> {
@@ -1579,8 +1579,8 @@ async function affordabilityCard(
   supabase: SupabaseClient, profile: Profile, rows: { profile?: { display_name?: string | null }; household?: { base_currency?: string | null } },
   amounts: Record<string, number>,
 ): Promise<boolean> {
-  // v10.138.0: any currency; until the `_v2` is approved the original (₹ in its text) goes to INR only, and a
-  // send that does not go out is answered as text.
+  // v10.142.0: the template's text says ₹, so it goes to INR households only (`valuesToSend`); a send that
+  // does not go out is answered as text.
   const cur = String(rows.household?.base_currency ?? '').trim();
   if (!cur) return false;
   const first = String(rows.profile?.display_name ?? '').trim().split(/\s+/)[0];

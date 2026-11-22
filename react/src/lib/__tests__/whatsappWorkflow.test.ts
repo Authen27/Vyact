@@ -670,10 +670,13 @@ describe('WhatsApp preferences and taps (W2)', () => {
     });
     // v10.138.0: amounts carry their symbol, and the currency is named (the original's text says ₹).
     const budget = { event: 'budget_threshold_alert', params: ['Dining', '81', '9', '₹1,540'], currency: 'INR' };
-    expect((await (await call(budget)).json()).reason).toBe('muted');
+    // v10.142.0: Meta kept the budget alert as Marketing, so it needs marketing consent before a mute counts.
+    expect((await (await call(budget)).json()).reason).toBe('marketing_consent_required');
     expect((await (await call({ event: 'reengagement', params: ['Rohan', '₹6,850', 'four'], currency: 'INR' })).json()).reason).toBe('marketing_consent_required');
     // v10.132.0 (Q4, Q-WA-01): the weekly summary needs insights consent, not marketing.
     expect((await (await call({ event: 'weekly_summary', params: ['₹1', '2', 'Dining'] })).json()).reason).toBe('insights_consent_required');
+    prefs = { ...prefs, marketing_opt_in: true };
+    expect((await (await call(budget)).json()).reason).toBe('muted');
     prefs = { ...prefs, muted_topics: [] };
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ messages: [{ id: 'wamid.SENT' }] })));
     expect(await (await call(budget)).json()).toEqual({ status: 'sent', template: 'budget_threshold_alert' });

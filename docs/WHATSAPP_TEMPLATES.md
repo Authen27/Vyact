@@ -31,41 +31,40 @@ its values in the same order, its header image, footer, buttons and category.
   WhatsApp Manager to the new copy. Their text no longer says ₹: each amount value carries its own symbol ("₹1,540",
   "$64"), written by the app's `fmt` in the household's currency, so they suit a household anywhere. These bodies
   supersede the ones under "Bodies as submitted" further down.
-- **Three as Marketing `_v2` templates (owner, 28 Oct 2026).** Meta's pre-check files every redesign of `weekly_summary`,
-  `affordability_reply` and `whatsapp_welcome` as Marketing, and an approved template's category cannot be changed. So
-  each is a new `<name>_v2` template in the Marketing category. The code sends a `_v2` once its name is on
-  `WHATSAPP_APPROVED_TEMPLATES`, and only to someone who has opted in to marketing; everyone else keeps getting the
-  original (`versionToSend`). The originals stay as they are.
+- **Three kept as they were (owner, 3 Nov 2026).** Meta's pre-check files every redesign of `weekly_summary`,
+  `affordability_reply` and `whatsapp_welcome` as Marketing, which would reach only people who opted in to marketing
+  (off by default: no welcome for a new number). So they keep their September wording and stay Utility. They were
+  briefly sent as Marketing `<name>_v2` copies (v10.139.0, 28 Oct); those were deleted at Meta.
 - **Meta's pre-check shaped the Utility copy.** A Utility body with a "Tap below …" line or a 🎉 was filed as
   Marketing, so the Utility bodies have neither (the ✅ in split_settled passed).
-- **Superseded:** on 27 Oct the redesign was first submitted as 19 `<name>_v2` copies (v10.138.0). The in-place edits
-  replace them; they are not in the manifest and are never sent. `templates-status.mjs` lists them as "at Meta but not
-  in the manifest" until they are deleted.
+- **One Meta template per message (owner, 3 Nov 2026).** The 19 `<name>_v2` copies first submitted on 27 Oct
+  (v10.138.0) and the three Marketing `_v2`s were deleted at Meta; the manifest and the code know one name per
+  message. Meta's own `hello_world` sample cannot be deleted; nothing sends it.
+- **Meta kept two edits as Marketing.** `budget_threshold_alert` and `recurring_auto_logged` were reclassified after
+  the 28 Oct edit; a review came back Unchanged (3 Nov). The code treats them as Marketing, so they go only to
+  people who opted in to marketing.
 
 | Template | Category | Status |
 |---|---|---|
-| `bill_due_reminder` | Utility | Edited 28 Oct, in review |
-| `split_settled` | Utility | Edited 28 Oct, in review |
-| `reengagement_nudge` | Marketing | Edited 28 Oct, in review |
-| `large_transaction_alert` | Utility | Edited 28 Oct, in review |
-| `budget_threshold_alert` | Utility | Edited 28 Oct, in review |
-| `partner_split_prompt` | Utility | Edited 28 Oct, in review |
-| `split_shared_with_you` | Utility | Edited 28 Oct, in review |
-| `recurring_auto_logged` | Utility | Edited 28 Oct, in review |
-| `payday_headroom` | Utility | Edited 28 Oct, in review |
-| `household_daily_digest` | Utility | Edited 28 Oct, in review |
-| `runway_shift_alert` | Marketing | Edited 28 Oct, in review |
-| `month_close_summary` | Utility | Edited 28 Oct, in review |
-| `budget_setup_reminder` | Marketing | Edited 28 Oct, in review |
-| `balance_stale_nudge` | Marketing | Edited 28 Oct, in review |
-| `bill_overdue_reminder` | Utility | Edited 28 Oct, in review |
-| `payday_headroom_variable` | Utility | Edited 28 Oct, in review |
-| `reengagement_nudge_quiet` | Marketing | Edited 28 Oct, in review |
-| `runway_recovered_alert` | Marketing | Edited 28 Oct, in review |
-| `daily_nothing_logged` | Utility | Edited 28 Oct, in review |
-| `weekly_summary_v2` (replaces `weekly_summary` for marketing opt-ins) | Marketing | Submitted 28 Oct, in review |
-| `affordability_reply_v2` (replaces `affordability_reply` for marketing opt-ins) | Marketing | Submitted 28 Oct, in review |
-| `whatsapp_welcome_v2` (replaces `whatsapp_welcome` for marketing opt-ins) | Marketing | Submitted 28 Oct, in review |
+| `bill_due_reminder` | Utility | Edited 28 Oct; Active |
+| `split_settled` | Utility | Edited 28 Oct; Active |
+| `reengagement_nudge` | Marketing | Edited 28 Oct; Active |
+| `large_transaction_alert` | Utility | Edited 28 Oct; Active |
+| `budget_threshold_alert` | Marketing (Meta, after the edit) | Edited 28 Oct; Active |
+| `partner_split_prompt` | Utility | Edited 28 Oct; Active |
+| `split_shared_with_you` | Utility | Edited 28 Oct; Active |
+| `recurring_auto_logged` | Marketing (Meta, after the edit) | Edited 28 Oct; Active |
+| `payday_headroom` | Utility | Edited 28 Oct; Active |
+| `household_daily_digest` | Utility | Edited 28 Oct; Active |
+| `runway_shift_alert` | Marketing | Edited 28 Oct; Active |
+| `month_close_summary` | Utility | Edited 28 Oct; Active |
+| `budget_setup_reminder` | Marketing | Edited 28 Oct; Active |
+| `balance_stale_nudge` | Marketing | Edited 28 Oct; Active |
+| `bill_overdue_reminder` | Utility | Edited 28 Oct; Active |
+| `payday_headroom_variable` | Utility | Edited 28 Oct; Active |
+| `reengagement_nudge_quiet` | Marketing | Edited 28 Oct; Active |
+| `runway_recovered_alert` | Marketing | Edited 28 Oct; Active |
+| `daily_nothing_logged` | Utility | Edited 28 Oct; Active |
 
 ### `bill_due_reminder`
 
@@ -313,45 +312,6 @@ Evening, {{1}} 🌙
 💬 Spent anything? Reply here with it, like "450 groceries", and I'll add it for you
 
 One message a day, never one per spend.
-```
-
-### `weekly_summary_v2`
-
-Values: {{1}} spent ("₹12,400"), {{2}} transactionCount ("23"), {{3}} topCategory ("Food & Dining").
-
-```text
-Your week on Vyact 📊
-
-💸 *{{1}}* spent
-🧾 {{2}} entries
-🏷️ Top category: {{3}}
-
-Tap below for the details.
-```
-
-### `affordability_reply_v2`
-
-Values: {{1}} firstName ("Rohan"), {{2}} purchase ("₹40,000"), {{3}} cushion ("₹4,300"), {{4}} floor ("₹50,000").
-
-```text
-Here's how that would land, {{1}} 🧮
-
-✅ *It fits.* {{2}} would still leave about *{{3}}* above your safety floor
-📌 Assumes your card dues are paid first, and a floor of {{4}} (three months of essential spending)
-
-Tap below to see the working.
-```
-
-### `whatsapp_welcome_v2`
-
-Values: {{1}} firstName ("Rohan"), {{2}} householdName ("Mehta Household").
-
-```text
-You're linked, {{1}} 🎉
-
-🏠 This number now logs to {{2}} in Vyact
-✍️ Send me a spend in one line, like 450 lunch hdfc
-📋 Or tap *Menu* to see everything I can do
 ```
 
 ## Checked in WhatsApp Manager (23 Oct 2026)
