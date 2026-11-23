@@ -27,6 +27,7 @@ import { isAskVyactEnabled, FEATURES } from '../config/features';
 import {
   runAssistant, proactiveInsight, selectModelCall, LlmBackend, type AssistantContext,
 } from '../lib/askVyactBackend';
+import { earlierTurns } from '../lib/askVyactLlm';
 import PageHead from '../components/ui/PageHead';
 import CaptureCard from '../components/chat/CaptureCard';
 import SplitCaptureCard from '../components/chat/SplitCaptureCard';
@@ -304,7 +305,9 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
           ? lastAllowedRef.current
           : [...history].reverse()
             .find(m => m.role === 'assistant' && m.allowedFigures?.length)?.allowedFigures ?? [];
-        const turn = await runAssistant(question, ctx, assistantBackend, Date.now(), addStep, prevAllowed);
+        // v10.143.0 (owner, 22 Nov 2026) — the conversation so far, so a follow-up ("the amount is in the
+        // schedule", "yes", "it was 1179") is understood. New chat starts with none.
+        const turn = await runAssistant(question, ctx, assistantBackend, Date.now(), addStep, prevAllowed, earlierTurns(history));
         const stopped = cancelledTurns.current.has(turnId);
         if (!stopped) lastAllowedRef.current = turn.allowedFigures ?? [];
         const outcome = turn.intentId === 'unavailable' ? 'error'

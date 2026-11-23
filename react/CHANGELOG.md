@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.142.0`** (consumer)
+> **Current production version: `v10.143.0`** (consumer)
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
 > **Next planned: see Roadmap at the bottom.**
@@ -21,6 +21,37 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.143.0 — Pip remembers the conversation, says what it can't do, lists debts and marks bills paid *(2026-11-23)*
+
+From the owner's own Pip transcript of 22 Nov (the staff transcript in v10.141.0): the fixes for every reply that
+went wrong there.
+
+- **Pip remembers the conversation.** The last two exchanges go with each message when Pip works out what was meant,
+  so a follow-up ("the amount is in the schedule", "yes", "it was 1179") continues the request before it. An amount
+  still has to be one the person typed, in this message or an earlier one; Pip never takes a figure from its own
+  reply. New chat starts fresh.
+- **"I can't" comes first.** Asking Pip to read SMS, emails or a bank account is answered plainly, with what works
+  (paste a bank message into the chat, or say what you spent), and no model writes it. Asking to pay or send money,
+  or to pick investments, is answered the same way. A request to add something to your records (an overdraft, a
+  loan) is never read as a question.
+- **No more "I cannot answer for the period you asked about"** for a message that named no period: "interest on the
+  5th" is not a period.
+- **Feedback is heard.** "That wasn't what I expected" gets an apology and a question about what was wanted, not the
+  list of what Pip does.
+- **"List my debts and the EMIs" lists them.** Every debt, largest first, with what's left, the rate, the EMI and the
+  next payment; the total and the monthly EMIs; what's owed to you. Written by the app, not the model (a debt's
+  name never goes to the model). When card balances make the overall figure larger, it says so. Payoff strategy
+  only when asked.
+- **"I paid the Jio bill" marks that bill paid.** Pip finds the scheduled bill, offers a Mark paid card with its
+  amount and account, and records it on the day it was paid, early included, under that payment's own id, so it can
+  never be recorded twice. Already recorded (by the schedule, or a matching entry in the last five days)? Pip says
+  so instead. Undo is offered.
+- **An overdraft or credit line is a debt type.** "Bajaj overdraft, 9 lakhs used, 12,450 interest on the 5th" becomes
+  a Line of Credit with what's used, the monthly interest and the next payment date; the rate is asked for rather
+  than saved as 0%. The credit limit isn't tracked yet. Every debt card now shows its type.
+- **Tone.** Pip opens by showing it understood the question, answers exactly that (every item when asked for a
+  list), and adds no strategy or tips nobody asked for.
 
 ## v10.142.0 — One WhatsApp template per message, and two alerts only for marketing opt-ins *(2026-11-22)*
 

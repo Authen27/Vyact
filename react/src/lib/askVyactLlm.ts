@@ -231,15 +231,20 @@ Entities you may extract when the user states them explicitly:
   period (string — the month or window they named: "August", "last month", "2026-07"),
   date (string — a date they or a bank message stated: "15-Sep-26", "yesterday"),
   frequency ("daily" | "weekly" | "monthly" | "yearly" — capture.recurring only),
-  dayOfMonth (number 1-31 — the day a monthly bill falls on, capture.recurring only),
+  dayOfMonth (number 1-31 — the day a monthly bill or debt payment falls on, capture.recurring and capture.debt),
   topic (string, 1-4 words — the money concept asked about, learn.concept only: "SIP", "compound interest")
   accountAction ("rename" | "default" | "archive" | "restore" — act.account only),
   newName (string — the new name for the account, act.account rename only),
   direction ("owed_by_me" | "owed_to_me" — capture.debt only: "I owe" / "borrowed" vs "owes me" / "lent"),
   counterparty (string — the person or lender, capture.debt only),
-  rate (number, % a year — capture.debt only), emi (number — the monthly instalment, capture.debt only)
+  rate (number, % a year — capture.debt only), emi (number — the monthly instalment, or the monthly interest on an
+  overdraft or credit line, capture.debt only). For an overdraft or credit line, amount is what is USED, not the limit.
 
 RULES
+- The message may start with EARLIER turns of this conversation, then "Last message:". Classify the LAST
+  message only, using the earlier turns to understand it: a follow-up ("it", "that", "the amount is…",
+  "yes", a bare number) continues or corrects the request before it, so give it that request's intent and
+  carry its entities (merchant, account, counterparty) forward.
 - Never invent an entity the user did not state. Omit it instead.
 - Copy \`period\` and \`date\` VERBATIM as the user wrote them. Do not translate a
   month into a number or resolve it yourself — the app resolves them.
@@ -254,6 +259,10 @@ RULES
 - Recording something in the app is supported: a balance they state is act.reconcile, renaming /
   defaulting / archiving / restoring one of their accounts is act.account, a debt they owe or money
   they lent is capture.debt. "What is my balance?" is a question (interpret.status), never act.reconcile.
+- A request to ADD, CAPTURE, RECORD or UPDATE something in their records is never interpret.*: a loan,
+  overdraft or credit line they have ("add my Bajaj overdraft, 9 lakh used") is capture.debt.
+- Reading their SMS, emails or bank account, or importing a statement, is unsupported: the app cannot read
+  them. A bank or card message pasted into the chat is itself a capture (capture.expense / capture.income).
 - A phone, account, card or reference number is never the amount. If the only
   number in the message is one of those, omit amount.
 - A request for advice, a strategy, or where to save is forecast.prescriptive (or
@@ -269,6 +278,34 @@ RULES
 - If genuinely unsure, choose the closest meaning and set confidence below 0.5.
 - Output JSON only. No prose, no markdown, no code fences.`;
 
+/** v10.143.0 — one earlier exchange of the conversation: the person's question and Pip's reply. */
+export interface EarlierTurn { question: string; reply: string }
+
+/** At most two earlier exchanges ride with a message, each trimmed: enough for a follow-up, little to leak. */
+export const EARLIER_TURNS = 2;
+const EARLIER_CHARS = 300;
+
+/** The last finished exchanges of a chat transcript (question, then Pip's reply), oldest first. A failed or
+ *  still-pending turn is left out: it said nothing to follow up on. */
+export function earlierTurns(rows: readonly { role: string; content: string; pending?: boolean }[]): EarlierTurn[] {
+  const turns: EarlierTurn[] = [];
+  for (let i = 0; i < rows.length - 1; i++) {
+    const q = rows[i], a = rows[i + 1];
+    if (q.role !== 'user' || a.role !== 'assistant' || a.pending || !a.content) continue;
+    turns.push({ question: q.content, reply: a.content });
+  }
+  return turns.slice(-EARLIER_TURNS);
+}
+
+/** The classify input: the last message alone, or the earlier exchanges first and then "Last message:". */
+export function withEarlierTurns(utterance: string, earlier: readonly EarlierTurn[]): string {
+  const recent = earlier.slice(-EARLIER_TURNS).filter(t => t.question.trim());
+  if (!recent.length) return utterance;
+  const clip = (s: string) => (s.length > EARLIER_CHARS ? `${s.slice(0, EARLIER_CHARS - 1)}…` : s).replace(/\s+/g, ' ').trim();
+  const lines = recent.flatMap(t => [`User: ${clip(t.question)}`, ...(t.reply.trim() ? [`Pip: ${clip(t.reply)}`] : [])]);
+  return `EARLIER in this conversation (context only):\n${lines.join('\n')}\n\nLast message: ${utterance}`;
+}
+
 function stripFences(raw: string): string {
   return raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
 }
@@ -281,10 +318,12 @@ export async function classifyIntentViaModel(
   utterance: string,
   _ctx: AssistantContext,
   call: ModelCall,
+  /** v10.143.0 — the last exchanges of this conversation, oldest first, so a follow-up is understood. */
+  earlier: readonly EarlierTurn[] = [],
 ): Promise<IntentResult> {
   let raw: string;
   try {
-    raw = await call({ op: 'classify', system: systemPromptFor('classify'), user: utterance, json: true, maxTokens: 256 });
+    raw = await call({ op: 'classify', system: systemPromptFor('classify'), user: withEarlierTurns(utterance, earlier), json: true, maxTokens: 256 });
   } catch (err) {
     // A limit keeps its name, so Pip can say which one applies (Q7).
     if (err instanceof ModelUnavailableError) throw err;
@@ -305,10 +344,13 @@ export async function classifyIntentViaModel(
     return { id: 'fallback', bucket: 'none', entities: { text: utterance }, confidence: 0 };
   }
 
-  // `text` is always the user's own words, never the model's paraphrase.
+  // `text` is always the user's own words, never the model's paraphrase; `earlier` is their own earlier words
+  // (never Pip's), the only other place an amount may come from (v10.143.0).
+  const earlierWords = earlier.map(t => t.question).join('\n').trim();
   const entities: IntentResult['entities'] = {
     ...(parsed.entities && typeof parsed.entities === 'object' ? parsed.entities : {}),
     text: utterance,
+    earlier: earlierWords || undefined,
   };
   const confidence = typeof parsed.confidence === 'number'
     ? Math.min(1, Math.max(0, parsed.confidence))
@@ -513,6 +555,9 @@ SCOPE (v10.107.0)
 - Never include a web address.
 
 THE RESPONSE CONTRACT (the same in the app and on WhatsApp)
+- Open by showing you understood the question, in its own terms, then answer exactly that. Asked for a list,
+  give every item; asked for one figure, give that figure. Do not add a payoff strategy, tips or analysis they
+  did not ask for. Plain, warm and human: short sentences, everyday words, no jargon.
 - Shape: the direct answer first; then the context that explains it; then, when the
   answer rests on one, the assumption. Never list follow-up options or suggested
   questions: the app shows them separately.

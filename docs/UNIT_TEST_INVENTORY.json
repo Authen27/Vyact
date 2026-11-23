@@ -2087,6 +2087,24 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipBillsDebts.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 7,
+      "tests": [
+        "\"I paid the bill\" is that scheduled bill (v10.143.0) PIP-BILL-001 · the named bill, with its own amount, is offered as Mark paid; a different amount is a plain capture",
+        "\"I paid the bill\" is that scheduled bill (v10.143.0) PIP-BILL-002 · already recorded (by its schedule, or a matching entry in the last five days) is said, not offered again",
+        "\"I paid the bill\" is that scheduled bill (v10.143.0) PIP-BILL-003 · a follow-up continues the earlier request; an unrelated new spend does not",
+        "a list of debts is every debt (v10.143.0) PIP-LIST-001 · \"list all my debts and the EMIs\": every debt, largest first, with EMIs, written with no model",
+        "a list of debts is every debt (v10.143.0) PIP-LIST-002 · a payoff question still goes to the model; no debts means no list",
+        "an overdraft is a line of credit (v10.143.0) PIP-LOC-001 · used amount, monthly interest and the next payment date from \"on the 5th\"",
+        "payRecurringNow (v10.143.0) PIP-BILL-004 · paid before it is due: recorded today under the occurrence's own id, and the schedule moves on once"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipConfirmedActions.test.ts",
       "feature": "Pip confirmed actions",
       "availability": "conditional",
@@ -2179,6 +2197,23 @@
         "Pip turn timings (v10.106.3) PIP-LAT-015 · local-only mode writes nothing",
         "Pip turn timings (v10.106.3) PIP-LAT-016 · the chat times every model call of the turn and logs the stages with each outcome",
         "Pip turn timings (v10.106.3) T5C-001 · only a turn that called the model writes a row (FE-PIP-09: the gateway meters every call)"
+      ]
+    },
+    {
+      "app": "react",
+      "file": "react/src/lib/__tests__/pipMemoryHonesty.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 6,
+      "tests": [
+        "Pip remembers the conversation (v10.143.0) PIP-MEM-001 · the last two finished exchanges ride with the message; a failed or pending turn is left out",
+        "Pip remembers the conversation (v10.143.0) PIP-MEM-002 · the model gets the earlier turns; `earlier` is the person's own words, never the model's or Pip's",
+        "Pip remembers the conversation (v10.143.0) PIP-MEM-003 · an amount may come from the person's earlier words, never from Pip's reply",
+        "Pip says plainly what it can't do (v10.143.0) PIP-HON-001 · \"interest on the 5th\" is not a period: no \"I cannot answer for the period\"",
+        "Pip says plainly what it can't do (v10.143.0) PIP-HON-002 · \"review all my SMS\" is answered plainly, with what works, and no model writes it",
+        "Pip says plainly what it can't do (v10.143.0) PIP-HON-003 · feedback about an answer gets an apology and a question, not the capability list"
       ]
     },
     {

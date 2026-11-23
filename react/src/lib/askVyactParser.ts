@@ -72,6 +72,9 @@ export interface ExtractedEntities {
   frequency?: string;
   /** v10.39.1 (P21) — the day of the month a recurring bill falls on (1–31). */
   dayOfMonth?: number;
+  /** v10.143.0 — the person's own earlier words in this conversation (never Pip's), set by the app, never
+   *  by the model: the only other place an amount may come from when a follow-up completes a request. */
+  earlier?: string;
   /** v10.107.0 — the money concept a `learn.concept` question asks about ("SIP"). Model-extracted. */
   topic?: string;
   /** v10.141.0 (act.account) — the change asked for: 'rename' | 'default' | 'archive' | 'restore'. */

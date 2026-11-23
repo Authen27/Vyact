@@ -3038,15 +3038,20 @@ Entities you may extract when the user states them explicitly:
   period (string — the month or window they named: "August", "last month", "2026-07"),
   date (string — a date they or a bank message stated: "15-Sep-26", "yesterday"),
   frequency ("daily" | "weekly" | "monthly" | "yearly" — capture.recurring only),
-  dayOfMonth (number 1-31 — the day a monthly bill falls on, capture.recurring only),
+  dayOfMonth (number 1-31 — the day a monthly bill or debt payment falls on, capture.recurring and capture.debt),
   topic (string, 1-4 words — the money concept asked about, learn.concept only: "SIP", "compound interest")
   accountAction ("rename" | "default" | "archive" | "restore" — act.account only),
   newName (string — the new name for the account, act.account rename only),
   direction ("owed_by_me" | "owed_to_me" — capture.debt only: "I owe" / "borrowed" vs "owes me" / "lent"),
   counterparty (string — the person or lender, capture.debt only),
-  rate (number, % a year — capture.debt only), emi (number — the monthly instalment, capture.debt only)
+  rate (number, % a year — capture.debt only), emi (number — the monthly instalment, or the monthly interest on an
+  overdraft or credit line, capture.debt only). For an overdraft or credit line, amount is what is USED, not the limit.
 
 RULES
+- The message may start with EARLIER turns of this conversation, then "Last message:". Classify the LAST
+  message only, using the earlier turns to understand it: a follow-up ("it", "that", "the amount is…",
+  "yes", a bare number) continues or corrects the request before it, so give it that request's intent and
+  carry its entities (merchant, account, counterparty) forward.
 - Never invent an entity the user did not state. Omit it instead.
 - Copy \`period\` and \`date\` VERBATIM as the user wrote them. Do not translate a
   month into a number or resolve it yourself — the app resolves them.
@@ -3061,6 +3066,10 @@ RULES
 - Recording something in the app is supported: a balance they state is act.reconcile, renaming /
   defaulting / archiving / restoring one of their accounts is act.account, a debt they owe or money
   they lent is capture.debt. "What is my balance?" is a question (interpret.status), never act.reconcile.
+- A request to ADD, CAPTURE, RECORD or UPDATE something in their records is never interpret.*: a loan,
+  overdraft or credit line they have ("add my Bajaj overdraft, 9 lakh used") is capture.debt.
+- Reading their SMS, emails or bank account, or importing a statement, is unsupported: the app cannot read
+  them. A bank or card message pasted into the chat is itself a capture (capture.expense / capture.income).
 - A phone, account, card or reference number is never the amount. If the only
   number in the message is one of those, omit amount.
 - A request for advice, a strategy, or where to save is forecast.prescriptive (or
@@ -3075,6 +3084,14 @@ RULES
 - Investment picks (which fund, stock or policy to buy) are unsupported, never answered.
 - If genuinely unsure, choose the closest meaning and set confidence below 0.5.
 - Output JSON only. No prose, no markdown, no code fences.`;
+const EARLIER_CHARS = 300;
+/** The classify input: the last message alone, or the earlier exchanges first and then "Last message:". */
+function withEarlierTurns(utterance, earlier) {
+	const recent = earlier.slice(-2).filter((t) => t.question.trim());
+	if (!recent.length) return utterance;
+	const clip = (s) => (s.length > EARLIER_CHARS ? `${s.slice(0, 299)}…` : s).replace(/\s+/g, " ").trim();
+	return `EARLIER in this conversation (context only):\n${recent.flatMap((t) => [`User: ${clip(t.question)}`, ...t.reply.trim() ? [`Pip: ${clip(t.reply)}`] : []]).join("\n")}\n\nLast message: ${utterance}`;
+}
 function stripFences(raw) {
 	return raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
 }
@@ -3082,13 +3099,13 @@ function stripFences(raw) {
 * Ask the model which intent this is. Entities are extracted but NEVER trusted
 * for money: `resolve()` re-derives every figure from the household's own data.
 */
-async function classifyIntentViaModel(utterance, _ctx, call) {
+async function classifyIntentViaModel(utterance, _ctx, call, earlier = []) {
 	let raw;
 	try {
 		raw = await call({
 			op: "classify",
 			system: systemPromptFor("classify"),
-			user: utterance,
+			user: withEarlierTurns(utterance, earlier),
 			json: true,
 			maxTokens: 256
 		});
@@ -3114,9 +3131,11 @@ async function classifyIntentViaModel(utterance, _ctx, call) {
 		entities: { text: utterance },
 		confidence: 0
 	};
+	const earlierWords = earlier.map((t) => t.question).join("\n").trim();
 	const entities = {
 		...parsed.entities && typeof parsed.entities === "object" ? parsed.entities : {},
-		text: utterance
+		text: utterance,
+		earlier: earlierWords || void 0
 	};
 	const confidence = typeof parsed.confidence === "number" ? Math.min(1, Math.max(0, parsed.confidence)) : .5;
 	return {
@@ -3248,6 +3267,9 @@ SCOPE (v10.107.0)
 - Never include a web address.
 
 THE RESPONSE CONTRACT (the same in the app and on WhatsApp)
+- Open by showing you understood the question, in its own terms, then answer exactly that. Asked for a list,
+  give every item; asked for one figure, give that figure. Do not add a payoff strategy, tips or analysis they
+  did not ask for. Plain, warm and human: short sentences, everyday words, no jargon.
 - Shape: the direct answer first; then the context that explains it; then, when the
   answer rests on one, the assumption. Never list follow-up options or suggested
   questions: the app shows them separately.
@@ -3500,7 +3522,11 @@ const currentPeriod = (tz) => ({
 	isCurrent: true
 });
 /** The period the question named, verbatim, or undefined when it named none. */
-const statedPeriod = (e) => typeof e.period === "string" && e.period.trim() ? e.period.trim() : void 0;
+const statedPeriod = (e) => {
+	const p = typeof e.period === "string" ? e.period.trim() : "";
+	return p && PERIOD_WORDS.test(p) ? p : void 0;
+};
+const PERIOD_WORDS = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?|months?|weeks?|years?|today|yesterday|tonight|quarter|fortnight|days?|ytd|\d{4}-\d{2})\b/i;
 /**
 * W5 (P3, audit FE-PIP-05) — the MONTH a question is about: the one it named, this month when it
 * named none, and null when it named one that cannot be placed. Every intent that reads a month
@@ -3910,9 +3936,23 @@ function quickReply(utterance, ctx) {
 */
 function aboutMeReply(text) {
 	const t = normalise(text);
+	if (FEEDBACK_WORDS.test(t)) return "Sorry, that missed the mark. What were you hoping I'd do? Tell me in a line and I'll try again. You can also tap 👎 under an answer, so it gets looked at.";
 	if (/\b(slow|fast|quick|long|wait|lag|delay|taking)\b/.test(t)) return "Each answer takes two steps: I work out your figures from your own records, then a language model writes the reply. The writing step can take several seconds, longer when the service is busy. Greetings and questions about me are answered instantly.";
 	if (/\b(bullet|format|table|shorter|longer|brief|concise|detail|style|tone)\b/.test(t)) return "I can't change how my answers are formatted on request yet. I lead with the figure you asked for and keep the rest short.";
 	return `I'm Pip. Here's what I do:\n${capabilitySummary()}`;
+}
+/** A complaint about an answer (owner, 22 Nov 2026: "this wasn't the response I was expecting"). */
+const FEEDBACK_WORDS = /\b(not what i (expected|asked|wanted|meant)|wasn'?t (the|what) |not (the )?(response|answer) i|wrong answer|not helpful|unhelpful|useless|doesn'?t (make sense|answer|align)|didn'?t (understand|answer|get it)|do not align|don'?t align|humani[sz]ed?|robotic|misunderst|you (got|have) it wrong)/;
+/**
+* v10.143.0 — what Pip says when asked to do something it can't, by topic: the plain "I can't", then the
+* nearest thing that works. Never an answer to a different question.
+*/
+function unsupportedReply(text) {
+	const t = normalise(text);
+	if (/\b(sms|text messages?|messages|inbox|email|e-mail|gmail|bank (account|statement)|statement|net ?banking|upi app)\b/.test(t)) return "I can't read your SMS, emails or bank account from here. Here's what works: paste a bank or card message into this chat and I'll turn it into an entry for you to confirm, one at a time. Or tell me what you spent, like \"450 lunch hdfc yesterday\".";
+	if (/\b(pay|send|transfer|move) .*\b(to|for)\b|\bpay (my|the|off)\b/.test(t)) return "I can't move real money. I can record a payment once you've made it: tell me what you paid and from which account, and confirm the entry.";
+	if (/\b(buy|sell|invest in|which (fund|stock|policy))\b/.test(t)) return "I don't pick or trade investments. I can record an investment you've made, or show where your money goes so you can decide what to put aside.";
+	return `I can't do that from here. Here's what I can do:\n${capabilitySummary()}`;
 }
 /** Not about money: one line, and what Pip does instead (the chips). Never a lecture. */
 const OFF_TOPIC_REPLY = "I only help with your household's money, so I'll leave that one. I can tell you what you spent, check your budgets and bills, or plan your cushion and savings.";
@@ -4428,13 +4468,107 @@ function debtDirectionOf(e) {
 	return /\b(owes me|owe me|lent|loaned (him|her|them)|i gave .* (a )?loan)\b/.test(normalise(e.text)) ? "owed_to_me" : "owed_by_me";
 }
 const titleCase = (s) => s.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+/** v10.143.0 — an overdraft is a line of credit; a parent or friend, a family loan; else by the loan's purpose. */
+function debtTypeOf(t, who) {
+	const words = `${t} ${normalise(who)}`;
+	if (/\b(overdraft|od|credit line|line of credit|flexi)\b/.test(words)) return "line_of_credit";
+	if (/\b(dad|father|mom|mum|mother|brother|sister|uncle|aunt|friend|cousin|wife|husband|family|parents?)\b/.test(words)) return "family";
+	if (/\b(home|house|housing|mortgage|flat)\b/.test(words)) return "mortgage";
+	if (/\b(car|bike|scooter|vehicle|auto)\b/.test(words)) return "auto_loan";
+	if (/\b(education|student|study)\b/.test(words)) return "student_loan";
+	if (/\bbusiness\b/.test(words)) return "business_loan";
+	return "personal_loan";
+}
+/** v10.143.0 — a debt question that asks to SEE them (a list, the EMIs), not how to pay them off. */
+function wantsDebtList(text) {
+	const t = normalise(text);
+	return /\b(list|all|every|each|show|emis?|breakdown|which|what are)\b/.test(t) && !/\b(strategy|pay ?off|avalanche|snowball|should i|best way|faster|plan|first|prioriti[sz]e)\b/.test(t);
+}
+/** Every debt, largest first: balance, rate, EMI, next payment; the total; what's owed to the household. */
+function debtListReply(ctx) {
+	const live = (ctx.debts ?? []).filter((d) => !d.paidOffAt && d.currentBalance > 0);
+	const mine = live.filter((d) => (d.direction ?? "owed_by_me") === "owed_by_me").sort((a, b) => b.currentBalance - a.currentBalance);
+	const owed = live.filter((d) => d.direction === "owed_to_me");
+	if (!mine.length && !owed.length) return null;
+	const out = [];
+	if (mine.length) {
+		out.push(`Here ${mine.length === 1 ? "is your debt" : `are your ${mine.length} debts, largest first`}:`);
+		for (const d of mine) out.push(`• ${d.name}: ${money(d.currentBalance, ctx)} left${d.interestRate > 0 ? ` at ${d.interestRate}%` : ""}${d.minimumPayment > 0 ? `, EMI ${money(d.minimumPayment, ctx)}` : ""}${d.dueDate ? `, next on ${dayMonth(d.dueDate)}` : ""}`);
+		const sum = mine.reduce((s, d) => s + d.currentBalance, 0);
+		const emis = mine.reduce((s, d) => s + (d.minimumPayment > 0 ? d.minimumPayment : 0), 0);
+		out.push("", `Together: ${money(sum, ctx)}${emis > 0 ? `, with ${money(emis, ctx)} a month in EMIs` : ""}.`);
+		const all = ctx.summary.netWorth.totalLiabilities;
+		if (all - sum >= 1) out.push(`Counting your card balances too, you owe ${money(all, ctx)} in all.`);
+	}
+	if (owed.length) out.push("", `Owed to you: ${owed.map((d) => `${d.name} ${money(d.currentBalance, ctx)}`).join(", ")}.`);
+	return out.join("\n");
+}
+const PAID_WORDS = /\b(paid|have paid|already paid|cleared|settled)\b/;
+/** Words in a bill's name too common to identify it. */
+const BILL_NAME_STOP = /* @__PURE__ */ new Set([
+	"bill",
+	"bills",
+	"payment",
+	"monthly",
+	"subscription",
+	"charges",
+	"fee",
+	"fees",
+	"the",
+	"and",
+	"for",
+	"plan",
+	"emi"
+]);
+const billWords = (s) => normalise(String(s ?? "")).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !BILL_NAME_STOP.has(w));
+/**
+* v10.143.0 (owner, 22 Nov 2026) — "I paid the Jio Fiber bill today, no duplicate": the one scheduled bill the
+* words name, with its own amount. A follow-up ("the amount is in the schedule") reads the person's earlier words
+* too. Already recorded (by its schedule, or a matching entry in the last five days) is said, not offered again.
+* A different stated amount is left to a plain capture.
+*/
+function paidBillOf(e, ctx) {
+	const now = normalise(`${e.text} ${e.merchant ?? ""}`);
+	const said = e.amount == null && /\b(bill|amount|schedule|scheduled|it|that|same|yes)\b/.test(now) ? `${now} ${normalise(String(e.earlier ?? ""))}` : now;
+	if (!PAID_WORDS.test(said)) return null;
+	const words = new Set(said.split(/[^a-z0-9]+/));
+	const named = (ctx.recurring ?? []).filter((r) => r.active && r.transactionTemplate.type === "expense" && !isLoanEmiSchedule(r) && (r.transactionTemplate.amount || 0) > 0).filter((r) => billWords(r.transactionTemplate.description).some((w) => words.has(w)));
+	if (named.length !== 1) return null;
+	const r = named[0];
+	const amount = r.transactionTemplate.amount;
+	if (e.amount != null && Math.abs(e.amount - amount) > .5) return null;
+	const name = r.transactionTemplate.description?.trim() || getCat(r.transactionTemplate.category).label;
+	const today = isoDay(wallClock(ctx.tz));
+	const fromSchedule = ctx.transactions.filter((t) => t.recurringScheduleId === r.id && t.date >= addDaysISO(today, -20)).sort((a, b) => b.date.localeCompare(a.date))[0];
+	const nameWords = billWords(name);
+	const lookalike = fromSchedule ? void 0 : ctx.transactions.find((t) => t.type === "expense" && Math.abs(t.amount - amount) < .5 && t.date >= addDaysISO(today, -5) && billWords(t.description).some((w) => nameWords.includes(w)));
+	const already = fromSchedule ?? lookalike;
+	if (already) return {
+		kind: "capture",
+		outcome: "needs_detail",
+		vars: { question: `${name} is already recorded: ${money(already.amount, ctx)} on ${dayMonth(already.date)}. Nothing to add, so there's no duplicate.` }
+	};
+	return {
+		kind: "capture",
+		outcome: "proposed",
+		vars: { amount: money(amount, ctx) },
+		action: {
+			kind: "bill_paid",
+			scheduleId: r.id,
+			name,
+			amount,
+			dueDate: r.nextDueDate
+		}
+	};
+}
 /** The deterministic sentence above a proposal card: what will change, and that nothing has yet. */
 function proposalAcknowledgement(action, ctx) {
 	const tail = " Check it below and tap Confirm. Nothing changes until you do.";
 	switch (action.kind) {
 		case "reconcile": return `Here's ${action.accountName} updated to ${money(action.stated, ctx)}.${tail}`;
 		case "account": return action.change === "rename" ? `Here's ${action.accountName} renamed to ${action.newName}.${tail}` : action.change === "default" ? `Here's ${action.accountName} as your default account.${tail}` : action.change === "archive" ? `Here's ${action.accountName} archived: it leaves your pickers, and its history stays.${tail}` : `Here's ${action.accountName} restored to your accounts.${tail}`;
-		case "debt": return action.direction === "owed_to_me" ? `Here's ${money(action.amount, ctx)} owed to you by ${action.name}.${tail}` : `Here's a debt of ${money(action.amount, ctx)}${action.name !== "Loan" ? ` to ${action.name}` : ""}.${tail}`;
+		case "debt": return action.direction === "owed_to_me" ? `Here's ${money(action.amount, ctx)} owed to you by ${action.name}.${tail}` : action.debtType === "line_of_credit" ? `Here's ${action.name}, with ${money(action.amount, ctx)} used. Add the rate if you know it.${tail}` : `Here's a debt of ${money(action.amount, ctx)}${action.name !== "Loan" ? ` to ${action.name}` : ""}.${tail}`;
+		case "bill_paid": return `Got it: ${action.name}, ${money(action.amount, ctx)}, paid today (it was due ${dayMonth(action.dueDate)}). Check it below and tap Confirm. Nothing is recorded until you do.`;
 	}
 }
 /** The next date on day `day` of a month, from today (a 31st → the month's last day). */
@@ -4563,7 +4697,7 @@ function resolve(intent, ctx) {
 		},
 		analysis: ["The number given looks like a phone or account number, not an amount"]
 	};
-	if (!amountIsStated(text, e.amount)) return resolveCore({
+	if (!amountIsStated(text, e.amount) && !amountIsStated(normalise(String(e.earlier ?? "")), e.amount)) return resolveCore({
 		...intent,
 		entities: {
 			...e,
@@ -4592,6 +4726,10 @@ function resolveCore(intent, ctx) {
 		case "capture.income":
 		case "capture.transfer":
 		case "capture.investment": {
+			if (intent.id === "capture.expense") {
+				const bill = paidBillOf(e, ctx);
+				if (bill) return bill;
+			}
 			if (e.amount == null) return {
 				kind: "capture",
 				outcome: "missing_amount",
@@ -4775,18 +4913,25 @@ function resolveCore(intent, ctx) {
 				vars: {}
 			};
 			const direction = debtDirectionOf(e);
-			const name = titleCase(String(e.counterparty ?? "").trim()).slice(0, 40) || (direction === "owed_to_me" ? "Owed to me" : loanNameFrom(e.text, e.merchant));
+			const who = titleCase(String(e.counterparty ?? "").trim()).slice(0, 40);
+			const name = who || (direction === "owed_to_me" ? "Owed to me" : loanNameFrom(e.text, e.merchant));
 			const rateText = /(\d+(?:\.\d+)?)\s*%/.exec(e.text);
 			const rate = Number(e.rate ?? (rateText ? rateText[1] : NaN));
 			const emi = Number(e.emi);
+			const debtType = debtTypeOf(normalise(e.text), who);
+			const dayText = /\bon (?:the )?([1-9]|[12]\d|3[01])(?:st|nd|rd|th)?\b/.exec(normalise(e.text));
+			const day = typeof e.dayOfMonth === "number" ? Math.trunc(e.dayOfMonth) : dayText ? Number(dayText[1]) : void 0;
+			const nextDue = direction === "owed_by_me" && day && day >= 1 && day <= 31 ? nextOnDay(wallClock(ctx.tz), day) : void 0;
 			return {
 				kind: "capture",
 				outcome: "proposed",
 				action: {
 					kind: "debt",
 					direction,
-					name,
+					name: debtType === "line_of_credit" && !/overdraft|credit/i.test(name) ? `${name} overdraft` : name,
 					amount: e.amount,
+					...direction === "owed_by_me" ? { debtType } : {},
+					...nextDue ? { nextDue } : {},
 					...direction === "owed_by_me" && Number.isFinite(rate) && rate >= 0 && rate < 100 ? { rate } : {},
 					...direction === "owed_by_me" && Number.isFinite(emi) && emi > 0 ? { emi } : {}
 				},
@@ -5818,8 +5963,8 @@ var LlmBackend = class {
 	constructor(call) {
 		this.call = call;
 	}
-	async classifyIntent(utterance, ctx) {
-		return classifyIntentViaModel(utterance, ctx, this.call);
+	async classifyIntent(utterance, ctx, earlier = []) {
+		return classifyIntentViaModel(utterance, ctx, this.call, earlier);
 	}
 	/** `seed` is accepted for interface conformance; a model does not use a
 	*  variant table, so phrasing variety comes from the model itself. */
@@ -5875,7 +6020,7 @@ const INTENT_LABEL = {
 	"act.account": "changing an account",
 	"capture.debt": "adding a debt"
 };
-async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), seed = Date.now(), onProgress, prevAllowed = []) {
+async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), seed = Date.now(), onProgress, prevAllowed = [], earlier = []) {
 	const quick = quickReply(utterance, ctx);
 	if (quick) return {
 		reply: quick.reply,
@@ -5890,7 +6035,7 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 	onProgress?.("Understanding your question");
 	let intent;
 	try {
-		intent = await backend.classifyIntent(utterance, ctx);
+		intent = await backend.classifyIntent(utterance, ctx, earlier);
 	} catch (err) {
 		if (err instanceof ModelLimitError) return limitTurn(err);
 		if (err instanceof ModelUnavailableError) return unavailableTurn("unreachable");
@@ -5948,6 +6093,20 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 		clarify: false,
 		allowedFigures: figuresAllowedBy(result)
 	};
+	if (effective.id === "interpret.debts" && result.outcome === "ok" && wantsDebtList(utterance)) {
+		const list = debtListReply(ctx);
+		if (list) return {
+			reply: list,
+			bucket: effective.bucket,
+			intentId: effective.id,
+			clarify: false,
+			chips: normaliseChips([{
+				label: "Best way to pay them off",
+				prompt: "What is the best way to pay off my debts?"
+			}]),
+			allowedFigures: [...new Set(list.match(/\d[\d,]*(?:\.\d+)?/g) ?? [])]
+		};
+	}
 	if (result.kind === "capture" && result.outcome === "proposed" && result.action) return {
 		reply: proposalAcknowledgement(result.action, ctx),
 		bucket: effective.bucket,
@@ -5969,6 +6128,14 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 		bucket: effective.bucket,
 		intentId: effective.id,
 		chips: normaliseChips(result.chips),
+		clarify: true,
+		allowedFigures: []
+	};
+	if (effective.id === "unsupported") return {
+		reply: unsupportedReply(utterance),
+		bucket: "none",
+		intentId: effective.id,
+		chips: normaliseChips(QUICK_CHIPS),
 		clarify: true,
 		allowedFigures: []
 	};
