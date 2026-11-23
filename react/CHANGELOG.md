@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.144.0`** (consumer)
+> **Current production version: `v10.145.0`** (consumer)
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
 > **Next planned: see Roadmap at the bottom.**
@@ -21,6 +21,23 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.145.0 — Pip eval: a question bank and three checks *(2026-11-23)*
+
+Pip is one assistant for every customer, improved through its shared skills. This measures them (docs/PIP_EVAL.md).
+
+- **Five made-up households** with known numbers: a family of four in India (₹), a young couple in the US ($), a
+  single parent on freelance income in the UK (£), a retired couple in India (₹), and a new user with 12 days of data.
+- **A question bank**: 115 questions across nine skills, about 490 wordings (casual, Hinglish, typos, pasted bank
+  messages), each with its ideal reading and what Pip must produce. 25 are marked GAP: the answer is defined, Pip
+  can't give it yet, so the bank is also the roadmap.
+- **Three checks.** Facts (no model, every PR in CI): the right outcome, card, reply and facts for every non-gap
+  question — 90 of 90 today. Understanding and Answers run the production model from a staff page
+  (`/staff/pip-eval`, linked from Settings › Pip's answers) through `pip-eval`, a staff-only function: Pip's own
+  prompts, no customer limits, nothing counted as customer usage, made-up households only. Bars: facts 100%,
+  understanding 90% per skill (boundaries 100%), answers 80%; a person reads ten sample answers.
+- Found by the bank on its first run: a pasted bank message for a scheduled bill (Jio) asks for the category instead
+  of matching the bill (now a GAP case).
 
 ## v10.144.0 — Pip corrects or deletes an entry you already recorded *(2026-11-23)*
 

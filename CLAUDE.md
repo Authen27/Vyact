@@ -13,7 +13,7 @@
 
 Three independently-versioned deliverables:
 - **Consumer (React)** — `react/`. Vite + React 18 + TS + Tailwind + Zustand + Recharts.
-  **v10.144.0**. Live: **https://vyact.app**. Cloud (Supabase) is
+  **v10.145.0**. Live: **https://vyact.app**. Cloud (Supabase) is
   opt-in — **without `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` it runs
   localStorage-only** (single anon household, no auth). Both modes share the
   `DataAdapter` interface.
@@ -1099,6 +1099,10 @@ for what is done vs pending there. Do not start TD work unless explicitly asked.
   - **Entries are listed by the app (v10.144.0).** A lookup that asks for transactions, "when", "which account" or
     "where is it recorded" is `entryListReply` (no model: given totals, the model invented a date). A stated paid day
     rides on `bill_paid.paidOn` into `payRecurringNow(id, due, paidOn)`; never today when they named another day.
+  - **Pip eval (v10.145.0; docs/PIP_EVAL.md).** A Pip change ships with its question-bank case (`lib/pipEval`):
+    the facts check (CI) must stay 100%; run Understanding + Answers on `/staff/pip-eval` before a Pip release.
+    `pip-eval` is staff-only (admin_roles), uses made-up households only, and never touches ai_limits/ai_usage.
+    Pip has ONE persona for everyone: no per-customer personalisation (owner, 23 Nov 2026).
   - A popup that must escape a clipping card (`overflow-hidden`) is drawn in a portal at a fixed position,
     as `OverflowMenu` is (v10.106.0); never an absolutely placed menu inside such a card.
   - The Dashboard ends with "Learn in a minute" (`components/dashboard/LearnShelf`, lazy so the lesson JSON
