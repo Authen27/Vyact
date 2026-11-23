@@ -48,6 +48,8 @@ export const INTENT_IDS = [
   'off_topic',
   // v10.141.0 (owner, 21 Nov 2026) — changes Pip proposes and the person confirms in the chat.
   'act.reconcile', 'act.account', 'capture.debt',
+  // v10.144.0 — correcting or deleting an entry already recorded.
+  'act.entry',
 ] as const;
 export type KnownIntentId = typeof INTENT_IDS[number];
 
@@ -224,6 +226,7 @@ WHAT EACH INTENT MEANS
   act.reconcile          stating an account's REAL balance   "my HDFC balance is 45,000", "update cash to 2,000", "card outstanding is 12,400"
   act.account            renaming, defaulting or archiving an account  "rename HDFC to Salary account", "make ICICI my default", "archive my old SBI account"
   capture.debt           a new debt owed, or money lent      "I owe Ravi 5,000", "borrowed 2 lakh from dad at 8%", "Priya owes me 1,500"
+  act.entry              correcting or deleting an entry ALREADY recorded  "that 4500 at DMart was groceries, not shopping", "I typed 1200 for chai, it was 120", "delete the duplicate Swiggy order", "undo the last entry"
 
 Entities you may extract when the user states them explicitly:
   amount (number), currency (3-letter code: "$150" is USD, "€40" is EUR), category (string),
@@ -234,11 +237,14 @@ Entities you may extract when the user states them explicitly:
   dayOfMonth (number 1-31 — the day a monthly bill or debt payment falls on, capture.recurring and capture.debt),
   topic (string, 1-4 words — the money concept asked about, learn.concept only: "SIP", "compound interest")
   accountAction ("rename" | "default" | "archive" | "restore" — act.account only),
-  newName (string — the new name for the account, act.account rename only),
+  newName (string — the new name for the account in act.account rename, or an entry's new description in act.entry),
   direction ("owed_by_me" | "owed_to_me" — capture.debt only: "I owe" / "borrowed" vs "owes me" / "lent"),
   counterparty (string — the person or lender, capture.debt only),
   rate (number, % a year — capture.debt only), emi (number — the monthly instalment, or the monthly interest on an
   overdraft or credit line, capture.debt only). For an overdraft or credit line, amount is what is USED, not the limit.
+  For act.entry: entryAction ("edit" | "delete"); merchant, amount, category, date and account describe the entry AS IT
+  IS NOW (the wrong value); newAmount (number), newCategory, newDate, newAccount and newName (its new description) are
+  what it SHOULD BE. "I typed 1200 for chai, it was 120" is amount 1200, newAmount 120, merchant "chai".
 
 RULES
 - The message may start with EARLIER turns of this conversation, then "Last message:". Classify the LAST
@@ -261,6 +267,8 @@ RULES
   they lent is capture.debt. "What is my balance?" is a question (interpret.status), never act.reconcile.
 - A request to ADD, CAPTURE, RECORD or UPDATE something in their records is never interpret.*: a loan,
   overdraft or credit line they have ("add my Bajaj overdraft, 9 lakh used") is capture.debt.
+- Fixing, changing, moving or deleting something ALREADY recorded (a wrong amount, category, date or account, a
+  duplicate, "undo that") is act.entry, never capture.*: nothing new is recorded.
 - Reading their SMS, emails or bank account, or importing a statement, is unsupported: the app cannot read
   them. A bank or card message pasted into the chat is itself a capture (capture.expense / capture.income).
 - A phone, account, card or reference number is never the amount. If the only

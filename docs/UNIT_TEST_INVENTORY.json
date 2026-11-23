@@ -2145,6 +2145,27 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipEditEntry.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 10,
+      "tests": [
+        "finding the entry and the change (v10.144.0) PIP-ENT-001 · \"that 4500 at DMart yesterday was groceries, not shopping\": that entry, with the category change",
+        "finding the entry and the change (v10.144.0) PIP-ENT-002 · \"I typed 1200 for chai, it was 120\": the 1,200 entry, to 120; an amount not in their words is dropped",
+        "finding the entry and the change (v10.144.0) PIP-ENT-003 · \"delete the duplicate Swiggy order\": the later of two lookalikes, said as such",
+        "finding the entry and the change (v10.144.0) PIP-ENT-004 · several fits: the latest four to choose from, newest first, with how many more",
+        "finding the entry and the change (v10.144.0) PIP-ENT-005 · \"delete the last entry\" is the one added last; nothing to go on asks; nothing found says so",
+        "finding the entry and the change (v10.144.0) PIP-ENT-006 · a detail they described wrongly is loosened; the name and the day never are",
+        "finding the entry and the change (v10.144.0) PIP-ENT-007 · a move to another account and a new date, read from the words",
+        "finding the entry and the change (v10.144.0) PIP-ENT-008 · a split, a loan payment or a transfer is offered to open in its own form",
+        "the day an entry was recorded (v10.144.0) PIP-ENT-009 · \"the 3rd\", \"20 Nov\", \"Nov 30\", \"Friday\", \"last friday\", \"yesterday\"; never ahead",
+        "through the assistant (v10.144.0) PIP-ENT-010 · act.entry comes back as a card, written with no model call"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipGatewayOneTrip.test.ts",
       "feature": "Pip answer timings",
       "availability": "conditional",

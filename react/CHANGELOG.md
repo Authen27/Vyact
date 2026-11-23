@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.143.0`** (consumer)
+> **Current production version: `v10.144.0`** (consumer)
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
 > **Next planned: see Roadmap at the bottom.**
@@ -21,6 +21,26 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.144.0 — Pip corrects or deletes an entry you already recorded *(2026-11-23)*
+
+The first of the next Pip batch (owner, 23 Nov): fixing a mistake was the most common thing a household would ask
+Pip for, and it could not.
+
+- **"That 4,500 at DMart yesterday was groceries, not shopping."** Pip finds the entry from your words (the shop,
+  amount, day, category or account) and shows it on a card with the change as was → now: name, amount, date,
+  category and the account it was paid from. Adjust anything, then Save. Undo puts it back.
+- **"I typed 1200 for chai, it was 120."** The wrong amount finds the entry, the right one is the change; a new
+  amount must be in your own words, as everywhere in Pip.
+- **"Delete the duplicate Swiggy order."** Two lookalikes (same amount and name, within three days) are offered
+  with the one added later picked. Delete asks a second time, in the transaction form's own words; Undo records it
+  again.
+- **More than one fits?** The latest four are offered to choose from. **"Delete the last entry"** is the one added
+  last. Nothing to go on, or nothing found, and Pip asks for the shop, amount or day.
+- **A split, a loan payment, a transfer or an investment** is shown, but opens its own form: other entries move with
+  it there.
+- The entry is found in the app; its description never goes to the model, and the reply above the card is written
+  by the app. On WhatsApp, Pip points to the app for the change.
 
 ## v10.143.0 — Pip remembers the conversation, says what it can't do, lists debts and marks bills paid *(2026-11-23)*
 

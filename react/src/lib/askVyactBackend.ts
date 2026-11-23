@@ -39,6 +39,7 @@ import {
   InventedFigureError, ModelLimitError, ModelUnavailableError, OffScopeReplyError, LOW_CONFIDENCE, type ModelCall,
 } from './askVyactLlm';
 import type { EarlierTurn } from './askVyactLlm';
+import { resolveEntryChange, entryAcknowledgement } from './pipEntry';
 import { resolveConfiguredModelCall } from './askVyactModelCall';
 import { isAskVyactBucketEnabled, FEATURES } from '../config/features';
 
@@ -1227,6 +1228,7 @@ function proposalAcknowledgement(action: ProposedAction, ctx: AssistantContext):
         : action.debtType === 'line_of_credit'
           ? `Here's ${action.name}, with ${money(action.amount, ctx)} used. Add the rate if you know it.${tail}`
           : `Here's a debt of ${money(action.amount, ctx)}${action.name !== 'Loan' ? ` to ${action.name}` : ''}.${tail}`;
+    case 'entry': return entryAcknowledgement(action, ctx);
     case 'bill_paid':
       return `Got it: ${action.name}, ${money(action.amount, ctx)}, paid today (it was due ${dayMonth(action.dueDate)}). Check it below and tap Confirm. Nothing is recorded until you do.`;
   }
@@ -1518,6 +1520,8 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       }
       return { kind: 'capture', outcome: 'proposed', action: { kind: 'account', change, accountId: id, accountName: name }, vars: { account: name } };
     }
+    // v10.144.0 — an entry already recorded, corrected or deleted on a card (lib/pipEntry).
+    case 'act.entry': return resolveEntryChange(intent, ctx);
     case 'capture.debt': {
       if (e.amount == null) return { kind: 'capture', outcome: 'missing_amount', vars: {} };
       const direction = debtDirectionOf(e);
@@ -2567,6 +2571,7 @@ const INTENT_LABEL: Record<string, string> = {
   'act.reconcile': "updating an account's balance",
   'act.account': 'changing an account',
   'capture.debt': 'adding a debt',
+  'act.entry': 'changing an entry',
 };
 
 export async function runAssistant(

@@ -89,6 +89,13 @@ export interface ExtractedEntities {
   rate?: number;
   /** v10.141.0 (capture.debt) — the monthly instalment stated. */
   emi?: number;
+  /** v10.144.0 (act.entry) — 'edit' | 'delete' an entry already recorded. The entry itself is described by the plain
+   *  fields (merchant, amount, category, date, account) as it stands NOW; the new* fields are what it should become. */
+  entryAction?: string;
+  newAmount?: number;
+  newCategory?: string;
+  newDate?: string;
+  newAccount?: string;
   /** Raw normalised text, for downstream classification. */
   text: string;
 }

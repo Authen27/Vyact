@@ -138,7 +138,16 @@ export type ProposedAction =
       /** v10.143.0 — the next payment date, from a stated day ("interest on the 5th"). */
       nextDue?: string }
   /** v10.143.0 — "I paid the Jio bill": that scheduled bill's due payment, recorded paid on the card. */
-  | { kind: 'bill_paid'; scheduleId: string; name: string; amount: number; dueDate: string };
+  | { kind: 'bill_paid'; scheduleId: string; name: string; amount: number; dueDate: string }
+  /** v10.144.0 — an entry already recorded, corrected or deleted (lib/pipEntry). `candidates` are the entries that fit
+   *  the person's words, best first; the card asks which when there is more than one. */
+  | { kind: 'entry'; mode: 'edit' | 'delete'; candidates: string[];
+      /** What the entry should become, as stated (edit only); the card shows each as old → new and lets it be adjusted. */
+      changes?: { amount?: number; category?: string; date?: string; accountId?: string; description?: string };
+      /** "Delete the duplicate": the two candidates look like one entry recorded twice; the later one is first. */
+      duplicate?: boolean;
+      /** How many more entries fit than the card offers. */
+      more?: number };
 
 export interface RecurringSeed {
   name: string;

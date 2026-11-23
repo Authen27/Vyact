@@ -25,7 +25,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1544 passing deterministic cases in 191 files. Zero failed, skipped or TODO cases at generation.**
+**1554 passing deterministic cases in 192 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
@@ -40,7 +40,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | react | store-integration | available | 77 |
 | react | store-integration | conditional | 44 |
 | react | unit | available | 503 |
-| react | unit | conditional | 274 |
+| react | unit | conditional | 284 |
 | react | unit | infrastructure | 2 |
 
 ### Executed Files
@@ -161,6 +161,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/pipBillsDebts.test.ts](../react/src/lib/__tests__/pipBillsDebts.test.ts) | Pip confirmed actions | unit | conditional | 7 |
 | [react/src/lib/__tests__/pipConfirmedActions.test.ts](../react/src/lib/__tests__/pipConfirmedActions.test.ts) | Pip confirmed actions | unit | conditional | 7 |
 | [react/src/lib/__tests__/pipCorrectness.test.ts](../react/src/lib/__tests__/pipCorrectness.test.ts) | Pip correctness | unit | conditional | 11 |
+| [react/src/lib/__tests__/pipEditEntry.test.ts](../react/src/lib/__tests__/pipEditEntry.test.ts) | Pip confirmed actions | unit | conditional | 10 |
 | [react/src/lib/__tests__/pipGatewayOneTrip.test.ts](../react/src/lib/__tests__/pipGatewayOneTrip.test.ts) | Pip answer timings | unit | conditional | 9 |
 | [react/src/lib/__tests__/pipGuard.test.ts](../react/src/lib/__tests__/pipGuard.test.ts) | Pip guard | unit | conditional | 6 |
 | [react/src/lib/__tests__/pipLatency.test.ts](../react/src/lib/__tests__/pipLatency.test.ts) | Pip answer timings | unit | conditional | 8 |

@@ -37,6 +37,7 @@
 //   react/src/lib/netWorth.ts
 //   react/src/lib/notificationRows.ts
 //   react/src/lib/notifications.ts
+//   react/src/lib/pipEntry.ts
 //   react/src/lib/recurring.ts
 //   react/src/lib/rrule.ts
 //   react/src/lib/serverEngine.ts
@@ -1999,7 +2000,7 @@ function budgetPeriodWindow(b) {
 }
 //#endregion
 //#region react/src/lib/budgetProgress.ts
-const round2$3 = (n) => Math.round(n * 100) / 100;
+const round2$4 = (n) => Math.round(n * 100) / 100;
 const pad = (n) => String(n).padStart(2, "0");
 /** The current calendar month of `now` as a window (a legacy rolling budget applies to every month). */
 function monthWindow(now) {
@@ -2021,9 +2022,9 @@ function budgetProgress(budget, allocations, transactions, opts) {
 	const spend = {};
 	for (const [category, amount] of Object.entries(spendByCategoryInRange(transactions, period.start, period.end, cur, opts.rates))) {
 		const current = budgetCategoryOf(category) ?? category;
-		spend[current] = round2$3((spend[current] ?? 0) + amount);
+		spend[current] = round2$4((spend[current] ?? 0) + amount);
 	}
-	const limit = round2$3(convert(budget.limit, budget.currency, cur, opts.rates));
+	const limit = round2$4(convert(budget.limit, budget.currency, cur, opts.rates));
 	const legacy = isLegacyCategoryBudget(budget, own);
 	const currentIdOf = (category) => budgetCategoryOf(category) ?? category;
 	const plannedRows = legacy ? [{
@@ -2031,32 +2032,32 @@ function budgetProgress(budget, allocations, transactions, opts) {
 		amount: limit
 	}] : own.map((a) => ({
 		category: currentIdOf(a.category),
-		amount: round2$3(convert(a.amount, budget.currency, cur, opts.rates))
+		amount: round2$4(convert(a.amount, budget.currency, cur, opts.rates))
 	}));
 	const planned = /* @__PURE__ */ new Set();
 	const lines = [];
 	for (const row of plannedRows) {
 		if (!(row.amount > 0) || planned.has(row.category)) continue;
 		planned.add(row.category);
-		const spent = round2$3(spend[row.category] ?? 0);
+		const spent = round2$4(spend[row.category] ?? 0);
 		lines.push({
 			category: row.category,
 			limit: row.amount,
 			spent,
 			planned: true,
 			pct: spent / row.amount * 100,
-			left: round2$3(row.amount - spent)
+			left: round2$4(row.amount - spent)
 		});
 	}
 	const notPlanned = legacy ? [] : Object.entries(spend).filter(([category, amount]) => amount > 0 && !planned.has(category)).map(([category, amount]) => ({
 		category,
 		limit: 0,
-		spent: round2$3(amount),
+		spent: round2$4(amount),
 		planned: false,
 		pct: null,
-		left: round2$3(-amount)
+		left: round2$4(-amount)
 	})).sort((a, b) => b.spent - a.spent || a.category.localeCompare(b.category));
-	const spent = legacy ? lines[0]?.spent ?? 0 : round2$3(Object.values(spend).reduce((s, n) => s + n, 0));
+	const spent = legacy ? lines[0]?.spent ?? 0 : round2$4(Object.values(spend).reduce((s, n) => s + n, 0));
 	const plannedSum = lines.reduce((s, l) => s + l.limit, 0);
 	const annual = budget.scope ? budget.scope === "annual" : period.start.slice(0, 7) !== period.end.slice(0, 7);
 	return {
@@ -2066,7 +2067,7 @@ function budgetProgress(budget, allocations, transactions, opts) {
 		annual,
 		limit,
 		spent,
-		left: round2$3(limit - spent),
+		left: round2$4(limit - spent),
 		pct: limit > 0 ? spent / limit * 100 : 0,
 		lines: sortByUtilisation(lines, (l) => ({
 			spent: l.spent,
@@ -2074,7 +2075,7 @@ function budgetProgress(budget, allocations, transactions, opts) {
 			label: getCat(l.category).label
 		})),
 		notPlanned,
-		unallocated: round2$3(limit - plannedSum)
+		unallocated: round2$4(limit - plannedSum)
 	};
 }
 /**
@@ -2146,7 +2147,7 @@ function liveLiabilityRows(debts, accounts, txns, baseCurrency, rates) {
 	}));
 	return [...accountRows, ...debtRows];
 }
-const round2$2 = (n) => Math.round(n * 100) / 100;
+const round2$3 = (n) => Math.round(n * 100) / 100;
 /**
 * v10.39.1 (P19) — what the household's credit cards currently OWE, in base currency.
 *
@@ -2158,7 +2159,7 @@ const round2$2 = (n) => Math.round(n * 100) / 100;
 * today's cash in one go.
 */
 function cardDues(projection) {
-	return round2$2(projection.liabilityRows.filter((r) => r.source === "account" && r.account?.kind === "credit_card").reduce((s, r) => s + r.value, 0));
+	return round2$3(projection.liabilityRows.filter((r) => r.source === "account" && r.account?.kind === "credit_card").reduce((s, r) => s + r.value, 0));
 }
 /**
 * The ONE net-worth projection. Reads only store state; writes nothing.
@@ -2197,15 +2198,15 @@ function computeNetWorth(state, baseCurrency, rates) {
 	});
 	const liabilityRows = liveLiabilityRows(debts, accounts, transactions, baseCurrency, rates);
 	const totalAssets = liveTotalAssets(assetRows);
-	const totalLiabilities = round2$2(liabilityRows.reduce((s, r) => s + r.value, 0));
-	const liquidAssets = round2$2(assetRows.filter((r) => r.liquidity === "liquid").reduce((s, r) => s + r.value, 0));
+	const totalLiabilities = round2$3(liabilityRows.reduce((s, r) => s + r.value, 0));
+	const liquidAssets = round2$3(assetRows.filter((r) => r.liquidity === "liquid").reduce((s, r) => s + r.value, 0));
 	return {
 		baseCurrency,
 		assetRows,
 		liabilityRows,
 		totalAssets,
 		totalLiabilities,
-		netWorth: round2$2(totalAssets - totalLiabilities),
+		netWorth: round2$3(totalAssets - totalLiabilities),
 		liquidAssets
 	};
 }
@@ -2215,7 +2216,7 @@ function classificationMap(rows) {
 	for (const row of rows ?? []) if (row.classification === "need" || row.classification === "want") map[row.category] = row.classification;
 	return map;
 }
-const round2$1 = (n) => Math.round(n * 100) / 100;
+const round2$2 = (n) => Math.round(n * 100) / 100;
 function spendBaseline(transactions, input) {
 	const classifications = input.classifications ?? NEEDS_WANTS_MAP;
 	const current = (input.now ?? today()).slice(0, 7);
@@ -2235,9 +2236,9 @@ function spendBaseline(transactions, input) {
 	return {
 		months,
 		partialMonthOnly: months.length === 0,
-		averageMonthly: round2$1(total / n),
-		averageEssential: round2$1(essential / n),
-		averageDiscretionary: round2$1((total - essential) / n)
+		averageMonthly: round2$2(total / n),
+		averageEssential: round2$2(essential / n),
+		averageDiscretionary: round2$2((total - essential) / n)
 	};
 }
 /**
@@ -2246,7 +2247,7 @@ function spendBaseline(transactions, input) {
 */
 function monthsOfCover(liquid, monthly) {
 	if (!(monthly > 0)) return null;
-	const balance = round2$1(liquid);
+	const balance = round2$2(liquid);
 	return balance <= 0 ? 0 : Math.round(balance / monthly * 10) / 10;
 }
 const MONTH_NAMES$2 = [
@@ -2316,14 +2317,14 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 	const spend = spendByCategory(txns, mk, cur, rates);
 	const topCategories = Object.entries(spend).sort(([, a], [, b]) => b - a).slice(0, 5).map(([category, amount]) => ({
 		category,
-		amount: round2(amount)
+		amount: round2$1(amount)
 	}));
 	const trend6m = [...new Set(reportableTxns(txns).map((t) => getMonthKey(t.date)))].sort().slice(-6).map((m) => {
 		const md = monthlyData(txns, m, cur, rates);
 		return {
 			monthKey: m,
-			income: round2(md.income),
-			expense: round2(md.expense)
+			income: round2$1(md.income),
+			expense: round2$1(md.expense)
 		};
 	});
 	const budgetNow = budgetLinesNow(budgets, allocations, txns, {
@@ -2334,7 +2335,7 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 	const safeBudgets = budgetNow.lines.map((l) => ({
 		category: l.category,
 		limit: l.limit,
-		spentPct: round2(l.pct ?? 0),
+		spentPct: round2$1(l.pct ?? 0),
 		...l.annual ? { annual: true } : {}
 	}));
 	const safeGoals = goals.map((g) => {
@@ -2343,13 +2344,13 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 		const daysToDeadline = g.deadline ? Math.ceil((new Date(g.deadline).getTime() - Date.now()) / 864e5) : null;
 		return {
 			type: g.type,
-			targetPct: round2(pct),
+			targetPct: round2$1(pct),
 			daysToDeadline
 		};
 	});
 	const safeDebts = debts.filter((d) => d.direction !== "owed_to_me").map((d) => ({
 		type: d.type,
-		balance: round2(convert(d.currentBalance, d.currency, cur, rates)),
+		balance: round2$1(convert(d.currentBalance, d.currency, cur, rates)),
 		aprPct: d.interestRate,
 		monthsRemaining: d.remainingMonths
 	}));
@@ -2362,20 +2363,20 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 		},
 		thisMonth: {
 			monthKey: mk,
-			income: round2(month.income),
-			expense: round2(month.expense),
-			netSavingsRate: month.income > 0 ? round2((month.income - month.expense) / month.income) : 0,
+			income: round2$1(month.income),
+			expense: round2$1(month.expense),
+			netSavingsRate: month.income > 0 ? round2$1((month.income - month.expense) / month.income) : 0,
 			topCategories
 		},
 		trend6m,
 		netWorth: {
-			totalAssets: round2(ta),
-			totalLiabilities: round2(tl),
-			netWorth: round2(ta - tl),
-			liquidAssets: round2(liquid),
+			totalAssets: round2$1(ta),
+			totalLiabilities: round2$1(tl),
+			netWorth: round2$1(ta - tl),
+			liquidAssets: round2$1(liquid),
 			liquidityMonths,
 			essentialMonths,
-			debtToAssetPct: ta > 0 ? round2(tl / ta * 100) : 0,
+			debtToAssetPct: ta > 0 ? round2$1(tl / ta * 100) : 0,
 			cardDues: cardDues(nwProjection)
 		},
 		spendBasis: basis,
@@ -2383,7 +2384,7 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 			name: r.name,
 			source: r.source === "account" ? "account" : "asset",
 			liquidity: r.liquidity ?? "liquid",
-			value: round2(r.value)
+			value: round2$1(r.value)
 		})),
 		dataQuality: { cashBalanceNegative: accounts.some((a) => a.kind === "cash" && !a.isArchived && computeAccountBalance(a, txns, cur, rates) < 0) },
 		budgets: safeBudgets,
@@ -2401,7 +2402,7 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 		debts: safeDebts
 	};
 }
-const round2 = (n) => Math.round(n * 100) / 100;
+const round2$1 = (n) => Math.round(n * 100) / 100;
 //#endregion
 //#region react/src/lib/askVyactParser.ts
 /** Pure string hygiene: lowercase, collapse whitespace, normalise currency
@@ -2909,7 +2910,8 @@ const INTENT_IDS = [
 	"off_topic",
 	"act.reconcile",
 	"act.account",
-	"capture.debt"
+	"capture.debt",
+	"act.entry"
 ];
 const BUCKET_OF = {
 	capture: "capture",
@@ -3031,6 +3033,7 @@ WHAT EACH INTENT MEANS
   act.reconcile          stating an account's REAL balance   "my HDFC balance is 45,000", "update cash to 2,000", "card outstanding is 12,400"
   act.account            renaming, defaulting or archiving an account  "rename HDFC to Salary account", "make ICICI my default", "archive my old SBI account"
   capture.debt           a new debt owed, or money lent      "I owe Ravi 5,000", "borrowed 2 lakh from dad at 8%", "Priya owes me 1,500"
+  act.entry              correcting or deleting an entry ALREADY recorded  "that 4500 at DMart was groceries, not shopping", "I typed 1200 for chai, it was 120", "delete the duplicate Swiggy order", "undo the last entry"
 
 Entities you may extract when the user states them explicitly:
   amount (number), currency (3-letter code: "$150" is USD, "€40" is EUR), category (string),
@@ -3041,11 +3044,14 @@ Entities you may extract when the user states them explicitly:
   dayOfMonth (number 1-31 — the day a monthly bill or debt payment falls on, capture.recurring and capture.debt),
   topic (string, 1-4 words — the money concept asked about, learn.concept only: "SIP", "compound interest")
   accountAction ("rename" | "default" | "archive" | "restore" — act.account only),
-  newName (string — the new name for the account, act.account rename only),
+  newName (string — the new name for the account in act.account rename, or an entry's new description in act.entry),
   direction ("owed_by_me" | "owed_to_me" — capture.debt only: "I owe" / "borrowed" vs "owes me" / "lent"),
   counterparty (string — the person or lender, capture.debt only),
   rate (number, % a year — capture.debt only), emi (number — the monthly instalment, or the monthly interest on an
   overdraft or credit line, capture.debt only). For an overdraft or credit line, amount is what is USED, not the limit.
+  For act.entry: entryAction ("edit" | "delete"); merchant, amount, category, date and account describe the entry AS IT
+  IS NOW (the wrong value); newAmount (number), newCategory, newDate, newAccount and newName (its new description) are
+  what it SHOULD BE. "I typed 1200 for chai, it was 120" is amount 1200, newAmount 120, merchant "chai".
 
 RULES
 - The message may start with EARLIER turns of this conversation, then "Last message:". Classify the LAST
@@ -3068,6 +3074,8 @@ RULES
   they lent is capture.debt. "What is my balance?" is a question (interpret.status), never act.reconcile.
 - A request to ADD, CAPTURE, RECORD or UPDATE something in their records is never interpret.*: a loan,
   overdraft or credit line they have ("add my Bajaj overdraft, 9 lakh used") is capture.debt.
+- Fixing, changing, moving or deleting something ALREADY recorded (a wrong amount, category, date or account, a
+  duplicate, "undo that") is act.entry, never capture.*: nothing new is recorded.
 - Reading their SMS, emails or bank account, or importing a statement, is unsupported: the app cannot read
   them. A bank or card message pasted into the chat is itself a capture (capture.expense / capture.income).
 - A phone, account, card or reference number is never the amount. If the only
@@ -3453,6 +3461,344 @@ async function phraseViaModel(intent, result, call, prevAllowed = [], channel = 
 		assertNoInventedFigures(retry, guardVars, guardOpts);
 		return retry;
 	}
+}
+/** With no day named, entries from the last this-many days are searched. */
+const SEARCH_DAYS = 90;
+const DELETE_WORDS = /\b(delete|remove|erase|get rid of|undo|cancel (?:that|it|the) entry|take (?:it|that) (?:off|out))\b/;
+const DUPLICATE_WORDS = /\b(duplicate|duplicated|twice|double|two of)\b/;
+const LAST_ONE = /\b(last|latest|recent|just)\b.*\b(entry|one|transaction|expense|thing|added|recorded|logged|entered)\b|\b(undo|delete|remove) (that|it|this)\b/;
+const MONTH_ABBR$1 = [
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec"
+];
+const MONTH_WORDS = /* @__PURE__ */ new Set([
+	"january",
+	"february",
+	"march",
+	"april",
+	"may",
+	"june",
+	"july",
+	"august",
+	"september",
+	"october",
+	"november",
+	"december",
+	"jan",
+	"feb",
+	"mar",
+	"apr",
+	"jun",
+	"jul",
+	"aug",
+	"sep",
+	"sept",
+	"oct",
+	"nov",
+	"dec"
+]);
+const WEEKDAYS = [
+	"sunday",
+	"monday",
+	"tuesday",
+	"wednesday",
+	"thursday",
+	"friday",
+	"saturday"
+];
+const isoDay$1 = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayMonth$1 = (iso) => `${Number(iso.slice(8, 10))} ${MONTH_ABBR$1[Number(iso.slice(5, 7)) - 1] ?? ""}`.trim();
+const round2 = (n) => Math.round(n * 100) / 100;
+/**
+* A day the person named for an entry, as `YYYY-MM-DD`: what parseDateEntity reads ("yesterday", "15-Sep-26"),
+* plus "the 3rd", "20 Nov" / "Nov 20" and a weekday ("Friday", "last Friday": the latest one, today included).
+* Never in the future: an entry already happened. A named day that is still ahead this month is last month's.
+*/
+function entryDay(raw, now) {
+	if (typeof raw !== "string") return null;
+	const text = raw.trim().toLowerCase().replace(/^(on|dated|from)\s+/, "").replace(/^(last|this)\s+(?=[a-z]+day$)/, "");
+	if (!text) return null;
+	const exact = parseDateEntity(text, now);
+	if (exact) return exact;
+	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+	const weekday = WEEKDAYS.findIndex((w) => text === w || text === w.slice(0, 3));
+	if (weekday >= 0) return isoDay$1(new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() - weekday + 7) % 7));
+	const inMonth = (y, m, d) => {
+		const at = new Date(y, m, d);
+		return at.getMonth() === (m % 12 + 12) % 12 && at.getDate() === d ? at : null;
+	};
+	const ordinal = /^(?:the\s+)?([1-9]|[12]\d|3[01])(?:st|nd|rd|th)?$/.exec(text);
+	if (ordinal) {
+		const d = Number(ordinal[1]);
+		const thisMonth = inMonth(today.getFullYear(), today.getMonth(), d);
+		if (thisMonth && thisMonth <= today) return isoDay$1(thisMonth);
+		const lastMonth = inMonth(today.getFullYear(), today.getMonth() - 1, d);
+		return lastMonth ? isoDay$1(lastMonth) : null;
+	}
+	const dm = /^(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]{3,})$/.exec(text) ?? /^([a-z]{3,})\s+(\d{1,2})(?:st|nd|rd|th)?$/.exec(text);
+	if (dm) {
+		const [dayText, monthText] = /^\d/.test(dm[1]) ? [dm[1], dm[2]] : [dm[2], dm[1]];
+		const month = MONTH_ABBR$1.findIndex((m) => m.toLowerCase() === monthText.slice(0, 3));
+		if (month < 0) return null;
+		const thisYear = inMonth(today.getFullYear(), month, Number(dayText));
+		if (thisYear && thisYear <= today) return isoDay$1(thisYear);
+		const lastYear = inMonth(today.getFullYear() - 1, month, Number(dayText));
+		return lastYear ? isoDay$1(lastYear) : null;
+	}
+	return null;
+}
+/** Why an entry is changed in its own form rather than on Pip's card; null when the card can change it. */
+function entryLock(t) {
+	if (t.emiSplit || t.category === "loan_emi") return {
+		reason: "a loan payment",
+		opens: "loan"
+	};
+	if (t.split) return {
+		reason: "a split",
+		opens: "split"
+	};
+	if (t.type === "transfer" || /__tg:/.test(t.note ?? "")) return {
+		reason: "a transfer between your accounts",
+		opens: "form"
+	};
+	if (t.type === "investment") return {
+		reason: "an investment",
+		opens: "form"
+	};
+	if (t.accountSplits && t.accountSplits.length > 1) return {
+		reason: "paid from more than one account",
+		opens: "form"
+	};
+	if (t.type !== "expense" && t.type !== "income") return {
+		reason: "a special entry",
+		opens: "form"
+	};
+	return null;
+}
+/** The entry's name as the person knows it: its description, else its category. */
+function entryName(t) {
+	return t.description?.trim() || getCat(t.category).label;
+}
+const NAME_STOP$1 = /* @__PURE__ */ new Set([
+	"the",
+	"and",
+	"for",
+	"from",
+	"that",
+	"this",
+	"with",
+	"was",
+	"were",
+	"not",
+	"but",
+	"its",
+	"it",
+	"one",
+	"entry",
+	"entries",
+	"transaction",
+	"transactions",
+	"expense",
+	"expenses",
+	"income",
+	"payment",
+	"order",
+	"bill",
+	"last",
+	"latest",
+	"recent",
+	"duplicate",
+	"duplicated",
+	"twice",
+	"double",
+	"paid",
+	"spent",
+	"delete",
+	"remove",
+	"erase",
+	"undo",
+	"change",
+	"edit",
+	"fix",
+	"correct",
+	"wrong",
+	"typo",
+	"mistake",
+	"should",
+	"have",
+	"been",
+	"actually",
+	"instead",
+	"typed",
+	"entered",
+	"added",
+	"recorded",
+	"logged",
+	"put",
+	"amount",
+	"category",
+	"date",
+	"account",
+	"card",
+	"today",
+	"yesterday",
+	"my",
+	"please",
+	"can",
+	"you",
+	"just",
+	"there",
+	"are",
+	"two",
+	"same",
+	"into",
+	"onto",
+	"move",
+	"make"
+]);
+function nameWords$1(text) {
+	return [...new Set(normalise(text).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !/^\d+$/.test(w) && !NAME_STOP$1.has(w) && !WEEKDAYS.includes(w) && !MONTH_WORDS.has(w)).map((w) => w.length > 4 ? w.replace(/s$/, "") : w))];
+}
+function nameMatches(t, words) {
+	const hay = normalise(`${t.description ?? ""} ${(t.note ?? "").replace(/__tg:\S+/g, "")}`);
+	return words.some((w) => hay.includes(w));
+}
+const near = (a, b) => Math.abs(a - b) < .005;
+const dayGap = (a, b) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 864e5;
+const newestFirst = (a, b) => b.date.localeCompare(a.date) || String(b.created_at ?? "").localeCompare(String(a.created_at ?? ""));
+/** Two entries that look like one recorded twice: same amount and name, within three days. Later one first. */
+function duplicatePair(found) {
+	for (let i = 0; i < found.length; i++) for (let j = i + 1; j < found.length; j++) {
+		const a = found[i], b = found[j];
+		if (!near(a.amount, b.amount) || dayGap(a.date, b.date) > 3) continue;
+		if (normalise(entryName(a)) !== normalise(entryName(b))) continue;
+		return String(a.created_at ?? a.date) >= String(b.created_at ?? b.date) ? [a, b] : [b, a];
+	}
+	return null;
+}
+/** What the entry should become. Each value is checked: an amount must be in the person's own words. */
+function changesOf(e, ctx, now, stated) {
+	const c = {};
+	const amount = stated(e.newAmount);
+	if (amount) c.amount = round2(amount);
+	const category = typeof e.newCategory === "string" ? resolveCategoryId(e.newCategory) : void 0;
+	if (category && category !== "loan_emi") c.category = category;
+	const date = entryDay(e.newDate, now);
+	if (date) c.date = date;
+	const live = (ctx.accounts ?? []).filter((a) => !a.isArchived && a.kind !== "loan");
+	const accountId = typeof e.newAccount === "string" ? matchAccountId(e.newAccount, live) : null;
+	if (accountId) c.accountId = accountId;
+	const name = typeof e.newName === "string" ? e.newName.trim().slice(0, 80) : "";
+	if (name) c.description = name;
+	return c;
+}
+/** act.entry: find the entry the person means and propose the change (or the delete) on a card. */
+function resolveEntryChange(intent, ctx) {
+	const e = intent.entities;
+	const text = normalise(String(e.text ?? ""));
+	const earlier = normalise(String(e.earlier ?? ""));
+	const stated = (raw) => {
+		const n = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw.replace(/,/g, "")) : NaN;
+		return Number.isFinite(n) && n > 0 && (amountIsStated(text, n) || amountIsStated(earlier, n)) ? n : void 0;
+	};
+	const now = wallClock(ctx.tz);
+	const mode = e.entryAction === "delete" || e.entryAction !== "edit" && DELETE_WORDS.test(text) ? "delete" : "edit";
+	const changes = mode === "edit" ? changesOf(e, ctx, now, stated) : {};
+	const amount = stated(e.amount);
+	const dateText = typeof e.date === "string" ? e.date : typeof e.period === "string" ? e.period : void 0;
+	const day = entryDay(dateText, now);
+	const span = day ? null : resolveDayWindow(dateText, now);
+	const category = typeof e.category === "string" ? resolveCategoryId(e.category) : void 0;
+	const accountId = typeof e.account === "string" ? matchAccountId(e.account, ctx.accounts ?? []) : null;
+	const merchant = typeof e.merchant === "string" ? e.merchant.trim() : "";
+	const words = nameWords$1(merchant);
+	const since = isoDay$1(new Date(now.getFullYear(), now.getMonth(), now.getDate() - SEARCH_DAYS));
+	const pool = ctx.transactions;
+	let found;
+	if (!words.length && amount == null && !category && !day && !span && !accountId) {
+		if (!LAST_ONE.test(text)) return {
+			kind: "capture",
+			outcome: "needs_detail",
+			vars: { question: `Which entry should I ${mode === "delete" ? "delete" : "change"}? Tell me the shop or the amount, like "the 450 Swiggy order on Friday".` }
+		};
+		const latest = [...pool].sort((a, b) => String(b.created_at ?? b.date).localeCompare(String(a.created_at ?? a.date)))[0];
+		found = latest ? [latest] : [];
+	} else {
+		const fits = (t, strict) => (day ? dayGap(t.date, day) <= 1 : span ? t.date >= span.start && t.date <= span.end : t.date >= since) && (!words.length || nameMatches(t, words)) && (!strict.amount || amount == null || near(t.amount, amount)) && (!strict.category || !category || t.category === category) && (!strict.account || !accountId || t.accountId === accountId || t.toAccountId === accountId);
+		found = pool.filter((t) => fits(t, {
+			amount: true,
+			category: true,
+			account: true
+		}));
+		if (!found.length) found = pool.filter((t) => fits(t, {
+			amount: true,
+			category: false,
+			account: false
+		}));
+		if (!found.length && (words.length || day || span)) found = pool.filter((t) => fits(t, {
+			amount: false,
+			category: false,
+			account: false
+		}));
+		found.sort(newestFirst);
+	}
+	if (!found.length) return {
+		kind: "capture",
+		outcome: "needs_detail",
+		vars: { question: `I couldn't find ${merchant ? `a ${merchant} entry` : amount != null ? `an entry of ${fmt(amount, ctx.baseCurrency)}` : "that entry"}${day ? ` on ${dayMonth$1(day)}` : span ? ` ${span.label}` : ` in the last ${SEARCH_DAYS} days`}. Tell me the shop, the amount or the day it was recorded.` }
+	};
+	let duplicate = false;
+	if (mode === "delete" && DUPLICATE_WORDS.test(text)) {
+		const pair = duplicatePair(found);
+		if (pair) {
+			found = pair;
+			duplicate = true;
+		}
+	}
+	const candidates = found.slice(0, 4).map((t) => t.id);
+	const action = {
+		kind: "entry",
+		mode,
+		candidates,
+		...Object.keys(changes).length ? { changes } : {},
+		...duplicate ? { duplicate: true } : {},
+		...found.length > candidates.length ? { more: found.length - candidates.length } : {}
+	};
+	const first = found[0];
+	return {
+		kind: "capture",
+		outcome: "proposed",
+		action,
+		vars: { amount: fmt(first.amount, first.currency || ctx.baseCurrency) }
+	};
+}
+/** The deterministic sentence above an entry card. Names the entry; never written by the model. */
+function entryAcknowledgement(action, ctx) {
+	const rows = action.candidates.map((id) => ctx.transactions.find((t) => t.id === id)).filter((t) => !!t);
+	const first = rows[0];
+	const deleteTail = "Check it below. Nothing is deleted until you confirm.";
+	const editTail = "Check it below and tap Save. Nothing changes until you do.";
+	if (!first) return "That entry is no longer in your records, so there is nothing to change.";
+	const what = `${entryName(first)} (${fmt(first.amount, first.currency || ctx.baseCurrency)}, ${dayMonth$1(first.date)})`;
+	if (action.duplicate) return `These two look like the same entry: ${what}. I've picked the one added later to delete. ${deleteTail}`;
+	if (rows.length > 1) {
+		const more = action.more ? ` The latest ${rows.length} are below; tell me the day or amount to narrow it down.` : "";
+		return `I found ${rows.length + (action.more ?? 0)} entries that could be it. Pick the right one below.${more} ${action.mode === "delete" ? deleteTail : editTail}`;
+	}
+	const lock = entryLock(first);
+	if (lock) return `${what} is ${lock.reason}, so it's changed in its own form. Open it below.`;
+	if (action.mode === "delete") return `Here's ${what} to delete. ${deleteTail}`;
+	return action.changes ? `Here's ${what} with your change. ${editTail}` : `Here's ${what}. Change what's wrong below and tap Save. Nothing changes until you do.`;
 }
 /**
 * Build the transport, or null when the app has no cloud backend at all
@@ -4568,6 +4914,7 @@ function proposalAcknowledgement(action, ctx) {
 		case "reconcile": return `Here's ${action.accountName} updated to ${money(action.stated, ctx)}.${tail}`;
 		case "account": return action.change === "rename" ? `Here's ${action.accountName} renamed to ${action.newName}.${tail}` : action.change === "default" ? `Here's ${action.accountName} as your default account.${tail}` : action.change === "archive" ? `Here's ${action.accountName} archived: it leaves your pickers, and its history stays.${tail}` : `Here's ${action.accountName} restored to your accounts.${tail}`;
 		case "debt": return action.direction === "owed_to_me" ? `Here's ${money(action.amount, ctx)} owed to you by ${action.name}.${tail}` : action.debtType === "line_of_credit" ? `Here's ${action.name}, with ${money(action.amount, ctx)} used. Add the rate if you know it.${tail}` : `Here's a debt of ${money(action.amount, ctx)}${action.name !== "Loan" ? ` to ${action.name}` : ""}.${tail}`;
+		case "entry": return entryAcknowledgement(action, ctx);
 		case "bill_paid": return `Got it: ${action.name}, ${money(action.amount, ctx)}, paid today (it was due ${dayMonth(action.dueDate)}). Check it below and tap Confirm. Nothing is recorded until you do.`;
 	}
 }
@@ -4906,6 +5253,7 @@ function resolveCore(intent, ctx) {
 				vars: { account: name }
 			};
 		}
+		case "act.entry": return resolveEntryChange(intent, ctx);
 		case "capture.debt": {
 			if (e.amount == null) return {
 				kind: "capture",
@@ -6018,7 +6366,8 @@ const INTENT_LABEL = {
 	"forecast.save_for": "working out how long to save",
 	"act.reconcile": "updating an account's balance",
 	"act.account": "changing an account",
-	"capture.debt": "adding a debt"
+	"capture.debt": "adding a debt",
+	"act.entry": "changing an entry"
 };
 async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), seed = Date.now(), onProgress, prevAllowed = [], earlier = []) {
 	const quick = quickReply(utterance, ctx);

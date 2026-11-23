@@ -13,7 +13,7 @@
 
 Three independently-versioned deliverables:
 - **Consumer (React)** — `react/`. Vite + React 18 + TS + Tailwind + Zustand + Recharts.
-  **v10.143.0**. Live: **https://vyact.app**. Cloud (Supabase) is
+  **v10.144.0**. Live: **https://vyact.app**. Cloud (Supabase) is
   opt-in — **without `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` it runs
   localStorage-only** (single anon household, no auth). Both modes share the
   `DataAdapter` interface.
@@ -1090,6 +1090,12 @@ for what is done vs pending there. Do not start TD work unless explicitly asked.
     `debtListReply` (names never go to the model). "I paid the X bill" resolves to the one matching scheduled bill
     (`paidBillOf`): a `bill_paid` card that writes through `payRecurringNow` (the occurrence's own id, paid today), or
     "already recorded". Never a second, unlinked expense for a scheduled bill.
+  - **Pip corrects or deletes an entry on a card (v10.144.0).** `act.entry` → `lib/pipEntry` finds the entry from the
+    person's words in the app (descriptions never go to the model); the classifier gives the entry AS IT IS (merchant,
+    amount, date…) and what it SHOULD BE (`new*`). The card (`EntryProposal`) writes through `upsertTransaction` /
+    `removeTransaction` only; delete asks twice (`deleteTransactionRequest`); Undo re-saves the old version, or
+    re-records a deleted entry under a NEW id (a tombstone is never revived). Splits, loan legs, transfers,
+    investments and multi-account entries are `entryLock`ed: the card opens their own form.
   - A popup that must escape a clipping card (`overflow-hidden`) is drawn in a portal at a fixed position,
     as `OverflowMenu` is (v10.106.0); never an absolutely placed menu inside such a card.
   - The Dashboard ends with "Learn in a minute" (`components/dashboard/LearnShelf`, lazy so the lesson JSON
