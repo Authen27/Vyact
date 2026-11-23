@@ -1,4 +1,4 @@
-// Vyact v10.145.0 (owner, 23 Nov 2026) — Pip's eval: the three checks and the scorecard.
+// Vyact v10.144.1 (owner, 23 Nov 2026) — Pip's eval: the three checks and the scorecard.
 //
 //   FACTS          the ideal classification fed through Pip's real logic (resolve + runAssistant), no model. Runs in CI
 //                  on every PR (pipEvalFacts.test.ts): did Pip compute the right outcome, card, reply and facts?

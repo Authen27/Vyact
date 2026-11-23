@@ -1,4 +1,4 @@
-// Vyact v10.145.0 (owner, 23 Nov 2026) — Pip's eval: five made-up households.
+// Vyact v10.144.1 (owner, 23 Nov 2026) — Pip's eval: five made-up households.
 //
 // Pip is measured against households whose every number is known, so an answer can be checked, not just read.
 // Nothing here is a real person's data. Each household exists for a reason:

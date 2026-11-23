@@ -1,4 +1,4 @@
-// Vyact v10.145.0 (owner, 23 Nov 2026) — `pip-eval`: Pip's eval, for STAFF only.
+// Vyact v10.144.1 (owner, 23 Nov 2026) — `pip-eval`: Pip's eval, for STAFF only.
 //
 // The staff eval page (react/src/pages/StaffPipEval.tsx) asks the REAL model, with Pip's OWN server prompts, to read
 // and answer the question bank (react/src/lib/pipEval) about made-up households, so Pip's understanding can be

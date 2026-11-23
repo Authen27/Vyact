@@ -1,6 +1,6 @@
 # Pip eval
 
-How Pip's skills are measured before a release (v10.145.0, 23 Nov 2026). Pip is one assistant for every
+How Pip's skills are measured before a release (v10.144.1, 23 Nov 2026). Pip is one assistant for every
 customer; it gets better through its shared skills, and this is how we know whether a change helped.
 
 ## What it is

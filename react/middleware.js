@@ -20,7 +20,7 @@ export const APP_SEGMENTS = new Set([
   'dashboard', 'transactions', 'budgets', 'recurring', 'debts', 'accounts', 'networth', 'reports',
   'insights', 'splits', 'households', 'settings', 'help', 'chat', 'planner', 'onboarding',
   'auth', 'invite', 'privacy', 'terms', 'cookies',
-  // v10.145.0 — the staff-only Pip eval page (/staff/pip-eval; the page itself checks admin_roles).
+  // v10.144.1 — the staff-only Pip eval page (/staff/pip-eval; the page itself checks admin_roles).
   'staff',
 ]);
 // W6 (audit FE-UIS-12): `/__e2e_error` (a page that always throws, for Lane A's 'test'-mode build)

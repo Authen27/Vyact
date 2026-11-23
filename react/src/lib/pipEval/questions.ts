@@ -1,4 +1,4 @@
-// Vyact v10.145.0 (owner, 23 Nov 2026) — Pip's eval: the question bank.
+// Vyact v10.144.1 (owner, 23 Nov 2026) — Pip's eval: the question bank.
 //
 // Each case is a question a household asks, against one of the eval households (households.ts), with:
 //   · `ideal`    — what a perfect classifier returns (intent and entities). The FACTS check feeds this through Pip's

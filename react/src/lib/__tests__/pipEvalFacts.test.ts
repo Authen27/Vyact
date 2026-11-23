@@ -1,4 +1,4 @@
-// v10.145.0 (owner, 23 Nov 2026) — Pip's eval, FACTS check (lib/pipEval). The question bank's ideal classification
+// v10.144.1 (owner, 23 Nov 2026) — Pip's eval, FACTS check (lib/pipEval). The question bank's ideal classification
 // goes through Pip's real logic with no model: the right outcome, card, app-written reply and facts, for every
 // non-GAP case, on the five eval households. A failure here is a Pip regression (or a bank case to correct).
 // GAP cases run too but are not asserted: their expectations are loose until the skill is built, when the case
@@ -15,7 +15,7 @@ type Skill = import('../pipEval/questions').Skill;
 
 const results: CaseResult[] = [];
 
-describe('Pip eval — facts (v10.145.0)', () => {
+describe('Pip eval — facts (v10.144.1)', () => {
   beforeAll(async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-23T06:30:00Z'));

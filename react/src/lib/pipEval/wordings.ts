@@ -1,4 +1,4 @@
-// Vyact v10.145.0 (owner, 23 Nov 2026) — Pip's eval: more ways people say each question.
+// Vyact v10.144.1 (owner, 23 Nov 2026) — Pip's eval: more ways people say each question.
 //
 // Written once and frozen (a reviewed edit changes them): casual, Hinglish, typos, dictated-by-voice, terse and
 // long. Each keeps the case's meaning AND its checked details (the same amount, the same category), because the

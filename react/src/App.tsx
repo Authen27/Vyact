@@ -33,7 +33,7 @@ const Transactions = React.lazy(() => import('./pages/Transactions'));
 const Reports      = React.lazy(() => import('./pages/Reports'));
 const Recurring    = React.lazy(() => import('./pages/Recurring'));
 const Chat         = React.lazy(() => import('./pages/Chat'));
-// v10.145.0 — staff only (admin_roles): Pip's eval against the real model.
+// v10.144.1 — staff only (admin_roles): Pip's eval against the real model.
 const StaffPipEval = React.lazy(() => import('./pages/StaffPipEval'));
 const Onboarding   = React.lazy(() => import('./pages/Onboarding'));
 const NudgeBanner  = React.lazy(() => import('./components/onboarding/NudgeBanner'));

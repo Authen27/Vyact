@@ -1,4 +1,4 @@
-// Vyact v10.145.0 (owner, 23 Nov 2026) — Staff › Pip eval.
+// Vyact v10.144.1 (owner, 23 Nov 2026) — Staff › Pip eval.
 //
 // Runs Pip's question bank (lib/pipEval) against the REAL model, through the staff-only `pip-eval` function:
 //   · Understanding — every wording: did the model pick the right intent and the right details?

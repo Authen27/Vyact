@@ -6,14 +6,15 @@
 
 | App | Path | Current | Live URL | Per-app changelog |
 |---|---|---|---|---|
-| **Consumer (React)** | `react/` | **v10.145.0** | https://vyact.app | [`react/CHANGELOG.md`](react/CHANGELOG.md) |
+| **Consumer (React)** | `react/` | **v10.144.1** | https://vyact.app | [`react/CHANGELOG.md`](react/CHANGELOG.md) |
+| **Android** | [Vyact-Android](https://github.com/Authen27/Vyact-Android) | **0.5** *(internal testing; ships consumer v10.107.1)* | Play internal testing | [`docs/VERSIONING.md`](docs/VERSIONING.md) |
 | **Admin** | `admin/` | **v1.6.2** | https://admin.vyact.app | [`admin/CHANGELOG.md`](admin/CHANGELOG.md) |
 | **Database (Supabase)** | `supabase/migrations/` | **td-08-09-13-honest-residuals** | n/a — auto-applied by `deploy.yml` via `supabase db push` (TD-20 / PR #16) | [`db/MIGRATIONS.md`](db/MIGRATIONS.md) |
 | **Vanilla shell (archived)** | removed in v7.0.1 | **v5.0** *(final)* | archived — see git history | [§ Vanilla shell history](#vanilla-shell-history-v10--v50) below |
 
 > **Production URL note (updated 2026-05-30):** the live URLs above are the production domains of the `react` / `admin` projects under the `bhushandandolus-projects` Vercel team that `deploy.yml` deploys to. The previously-documented `react-taupe-xi.vercel.app` / `finflow-admin.vercel.app` are **orphaned on a different Vercel account**, are not updated by CI, and serve stale builds — reclaiming those exact hostnames needs dashboard action on that other account. See [`DEPLOY.md`](DEPLOY.md) for the authoritative deploy process.
 
-The three apps deploy independently and are versioned independently. The vanilla shell was archived from the working tree in v7.0.1 after the React consumer became the only active app surface; its source remains available in git history.
+The apps deploy independently and are versioned independently. **How a release is numbered (MAJOR / MINOR / PATCH, PATCH by default) is in [`docs/VERSIONING.md`](docs/VERSIONING.md).** The vanilla shell was archived from the working tree in v7.0.1 after the React consumer became the only active app surface; its source remains available in git history.
 
 ---
 

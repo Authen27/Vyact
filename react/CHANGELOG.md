@@ -4,7 +4,8 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.145.0`** (consumer)
+> **Current production version: `v10.144.1`** (consumer)
+> **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
 > **Next planned: see Roadmap at the bottom.**
@@ -22,7 +23,13 @@ The numbering history has some non-monotonic stretches that we keep documented h
 
 ---
 
-## v10.145.0 — Pip eval: a question bank and three checks *(2026-11-23)*
+## v10.144 — Pip corrects or deletes an entry you already recorded
+
+### v10.144.1 — Pip eval: a question bank and three checks *(2026-11-23)*
+
+A patch under the new versioning rules (docs/VERSIONING.md): a staff tool, nothing changes for customers. The rules
+themselves ship here too.
+
 
 Pip is one assistant for every customer, improved through its shared skills. This measures them (docs/PIP_EVAL.md).
 
@@ -39,7 +46,7 @@ Pip is one assistant for every customer, improved through its shared skills. Thi
 - Found by the bank on its first run: a pasted bank message for a scheduled bill (Jio) asks for the category instead
   of matching the bill (now a GAP case).
 
-## v10.144.0 — Pip corrects or deletes an entry you already recorded *(2026-11-23)*
+### v10.144.0 — Pip corrects or deletes an entry you already recorded *(2026-11-23)*
 
 The first of the next Pip batch (owner, 23 Nov): fixing a mistake was the most common thing a household would ask
 Pip for, and it could not.
