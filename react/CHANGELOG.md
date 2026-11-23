@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.144.1`** (consumer)
+> **Current production version: `v10.144.2`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,13 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.144 — Pip corrects or deletes an entry you already recorded
+
+### v10.144.2 — Pip eval paces its calls *(2026-11-23)*
+
+The first live Understanding run sent four calls at once and the model provider throttled 296 of 460 within
+about 180 ms (spaced calls all succeed). The staff eval page now makes one call at a time, at least 1.2 s apart,
+retries a failed call after 2, 4 and 8 seconds, and shows the function's own error; `pip-eval` logs the error code.
+A staff tool: nothing changes for customers.
 
 ### v10.144.1 — Pip eval: a question bank and three checks *(2026-11-23)*
 
