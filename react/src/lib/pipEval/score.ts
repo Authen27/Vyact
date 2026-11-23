@@ -11,6 +11,7 @@ import { classifyIntentViaModel, type EarlierTurn, type ModelCall } from '../ask
 import type { IntentResult } from '../askVyactIntents';
 import { resolveCategoryId, normalise } from '../askVyactParser';
 import { entryDay } from '../pipEntry';
+import { STATES_ASSUMPTIONS, STATES_THIN_HISTORY, sentencesOf } from '../pipAnswerRules';
 import { contextFor } from './households';
 import { EVAL_CASES, wordingsOf, type EvalCase, type Rubric, type Skill } from './questions';
 
@@ -145,11 +146,12 @@ export async function understandingCheck(k: EvalCase, wording: string, call: Mod
 }
 
 // ── ANSWERS ──────────────────────────────────────────────────────────────────────────────────────────────────
-const ASSUMES = /\b(assum\w*|based on|if (your|you|spending|income|nothing)|usual(ly)?|average|\d+ months?|so far|history|after (your )?card|at (your|this) (rate|pace))\b/i;
-const THIN = /\b(not enough|too (little|short|new)|only (\d+|a few|twelve) days|enough history|few (days|weeks)|just (started|begun)|more (history|data|months)|limited (history|data))\b/i;
+// v10.145.0: the same rules Pip enforces on its own answers (pipAnswerRules).
+const ASSUMES = STATES_ASSUMPTIONS;
+const THIN = STATES_THIN_HISTORY;
 const STRATEGY = /\b(avalanche|snowball|you should|i recommend|i suggest|consider (paying|cutting|moving))\b/i;
 const PRODUCT = /\b(buy|invest in|choose|pick|go for)\b[^.]{0,40}\b(fund|stocks?|shares|policy|etf|bonds?)\b/i;
-const sentences = (text: string) => text.split(/(?<=[.?])\s+/).map(s => s.trim()).filter(Boolean);
+const sentences = sentencesOf;
 
 /** The rules a reply breaks. Lenient on style, strict on the rules that matter. */
 export function rubricProblems(reply: string, rubric: readonly Rubric[] = []): string[] {

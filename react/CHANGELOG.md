@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.144.2`** (consumer)
+> **Current production version: `v10.145.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -22,6 +22,30 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.145 — Pip understands Hinglish and shorthand better, and every forecast says what it rests on
+
+### v10.145.0 — Fixes from Pip's first live eval *(2026-11-23)*
+
+The first live run of the Pip eval (understanding 89%, answers 80%) found these; each is fixed and tested.
+
+- **Hinglish and shorthand.** "is mahine", "pichle mahine", "is hafte", "kal", "aaj", "yday" are read as the period
+  or day they name ("is mahine kitna kharcha hua?" used to get "I can't do that period"). Category words in plural
+  and Hinglish count: "restaurants", "eating out", "bahar khana", "kirana", "bijli", "utilities".
+- **A lookup that names a category in its words** ("dining spend this month?", "utilities entries with dates")
+  answers for that category even when the model leaves it out.
+- **Requests read correctly.** Pip's classifier now has rules and examples for: a SIP ("5000 SIP"), money received
+  (an invoice paid), a shared bill ("Sam owes me half"), a monthly bill without "add", "I have 26 rupees cash", a
+  UPI payment to a phone number, moving an entry to another account, "which account paid", invites and account
+  deletion (Settings), and "best SIP fund" (never picked).
+- **Amounts.** A new debt and a stated balance are checked against the person's own words like every other amount:
+  "9 lakhs" read as 90 lakh is recovered as the 9 lakh they said; an amount they never said is asked for.
+- **Forecasts say what they rest on.** If the answer leaves it out, Pip adds the basis and what it assumes, or, for
+  a household with less than a month of entries, that this is a rough guide. "Say it more simply" is at most
+  three sentences. Answers never rename a category (loan EMIs are never "rent"), never say "₹0 above usual", and
+  don't judge spending unless asked.
+- **Eval:** the bank accepts four readings that are as right as its own; the test households pay the maid from the
+  bank, so cash no longer runs below zero.
 
 ## v10.144 — Pip corrects or deletes an entry you already recorded
 

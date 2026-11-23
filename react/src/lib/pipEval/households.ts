@@ -120,7 +120,7 @@ function family(now: Date): Household {
     account('f-cash', 'Cash', 'cash', cur, 4_000),
   ];
   monthly(c, 6, 1, d => add({ type: 'income', date: d, amount: 1_45_000, description: 'Salary', category: 'salary', toAccountId: 'f-icici' }));
-  monthly(c, 6, 1, d => add({ date: d, amount: 6_000, description: 'Maid salary', category: 'other_expense', accountId: 'f-cash', recurringScheduleId: 'f-maid' }));
+  monthly(c, 6, 1, d => add({ date: d, amount: 6_000, description: 'Maid salary', category: 'other_expense', accountId: 'f-icici', recurringScheduleId: 'f-maid' }));
   monthly(c, 6, 5, d => add({ date: d, amount: 28_375, description: 'Home loan EMI', category: 'loan_emi', accountId: 'f-icici', debtId: 'f-home' }));
   monthly(c, 6, 10, d => add({ date: d, amount: 11_900, description: 'Car loan EMI', category: 'loan_emi', accountId: 'f-icici', debtId: 'f-car' }));
   monthly(c, 6, 5, d => add({ date: d, amount: 649, description: 'Netflix', category: 'entertainment', accountId: 'f-hdfc', recurringScheduleId: 'f-netflix' }));
@@ -169,7 +169,7 @@ function family(now: Date): Household {
   const recurring = [
     schedule('f-jio', c, 27, { type: 'expense', amount: 1_179, currency: cur, description: 'Jio Fiber Hyd', category: 'utilities', accountId: 'f-sapphiro' } as Transaction),
     schedule('f-netflix', c, 5, { type: 'expense', amount: 649, currency: cur, description: 'Netflix', category: 'entertainment', accountId: 'f-hdfc' } as Transaction),
-    schedule('f-maid', c, 1, { type: 'expense', amount: 6_000, currency: cur, description: 'Maid salary', category: 'other_expense', accountId: 'f-cash' } as Transaction),
+    schedule('f-maid', c, 1, { type: 'expense', amount: 6_000, currency: cur, description: 'Maid salary', category: 'other_expense', accountId: 'f-icici' } as Transaction),
     schedule('f-electricity', c, 12, { type: 'expense', amount: 2_200, currency: cur, description: 'Electricity', category: 'utilities', accountId: 'f-icici' } as Transaction),
   ];
   return { code: 'F', label: HOUSEHOLD_LABELS.F, currency: cur, transactions: rows, accounts, debts, assets, goals, budgets, budgetAllocations, recurring,
@@ -253,7 +253,7 @@ function retired(now: Date): Household {
   monthly(c, 6, 1, d => add({ type: 'income', date: d, amount: 52_000, description: 'Pension', category: 'other_income', toAccountId: 'r-sbi' }));
   [1, 4].forEach(back => { const d = c.monthDay(back, 30); if (d) add({ type: 'income', date: d, amount: 8_500, description: 'FD interest', category: 'other_income', toAccountId: 'r-sbi' }); });
   monthly(c, 6, 3, (d, b) => add({ date: d, amount: [2_900, 3_150, 2_780, 3_300, 3_050, 2_950][b], description: 'Apollo Pharmacy', category: 'health', accountId: 'r-sbi' }));
-  monthly(c, 6, 1, d => add({ date: d, amount: 4_000, description: 'Maid salary', category: 'other_expense', accountId: 'r-cash' }));
+  monthly(c, 6, 1, d => add({ date: d, amount: 4_000, description: 'Maid salary', category: 'other_expense', accountId: 'r-sbi' }));
   monthly(c, 6, 10, (d, b) => add({ date: d, amount: [5_200, 5_600, 4_900, 5_400, 5_100, 5_300][b], description: 'Groceries', category: 'groceries', accountId: 'r-sbi' }));
   monthly(c, 6, 15, (d, b) => add({ date: d, amount: [1_650, 1_820, 1_540, 1_710, 1_600, 1_760][b], description: 'Electricity', category: 'utilities', accountId: 'r-sbi' }));
   { const d = c.monthDay(1, 19); if (d) add({ date: d, amount: 42_000, description: 'Hospital bill', category: 'health', accountId: 'r-sbi' }); }

@@ -23,8 +23,9 @@ import {
 // shape it reads, and is unit-tested there.
 import {
   resolvePeriod, resolveDayWindow, parseDateEntity, matchAccountId, matchCategory, resolveCategoryId,
-  statedCurrency, amountLooksLikeIdentifier, amountIsStated, normalise, type ResolvedPeriod,
+  statedCurrency, amountLooksLikeIdentifier, amountIsStated, normalise, normaliseTimeWords, statedAmounts, type ResolvedPeriod,
 } from './askVyactParser';
+import { STATES_ASSUMPTIONS, STATES_THIN_HISTORY, firstSentences } from './pipAnswerRules';
 import { getCat, NEEDS_WANTS_MAP, CURRENCIES, EXPENSE_CATEGORIES, CATEGORIES_BY_TYPE, LEGACY_CATEGORY_ALIASES } from '../constants';
 import { fmt, convert, addDaysISO } from './format';
 import { nowMonthKey, getMonthKey, wallClock } from './format';
@@ -167,7 +168,8 @@ const currentPeriod = (tz?: string | null): ResolvedPeriod => ({ monthKey: nowMo
 
 /** The period the question named, verbatim, or undefined when it named none. */
 const statedPeriod = (e: IntentResult['entities']): string | undefined => {
-  const p = typeof e.period === 'string' ? e.period.trim() : '';
+  // v10.145.0: "is mahine", "pichle mahine", "kal", "yday" read as the English period they name.
+  const p = typeof e.period === 'string' ? normaliseTimeWords(e.period).trim() : '';
   // v10.143.0: only a real period. "Interest on the 5th" came back as period "5th", and a request to add a
   // debt was answered "I cannot answer for the period you asked about".
   return p && PERIOD_WORDS.test(p) ? p : undefined;
@@ -665,6 +667,29 @@ function unsupportedReply(text: string): string {
 /** Not about money: one line, and what Pip does instead (the chips). Never a lecture. */
 /** v10.144.0 — the person asks for the last answer again, more simply. */
 const REPHRASE_WORDS = /\b(rephrase|re-phrase|confusing|confused|simpler|simply|plain(er)? (words|english)|say (that|it) again|explain (that|it) again|didn'?t (get|understand)|don'?t understand|not clear|unclear)\b/;
+
+/** Forecasts whose answer rests on the household's history, and must say so. */
+const BASIS_FORECASTS = new Set(['forecast.affordability', 'forecast.runway', 'forecast.save_for', 'forecast.emergency_fund', 'forecast.surplus']);
+
+/**
+ * v10.145.0 (Pip eval, 23 Nov 2026) — what an answer must say is not left to the model alone. The first live eval found
+ * a forecast on 12 days of entries that never said so, an affordability answer that never said what it assumed, and
+ * a "say it more simply" answered in five sentences. The sentence added here uses only figures the app computed.
+ */
+function withRequiredStatements(reply: string, intent: IntentResult, result: ResolveResult, ctx: AssistantContext): string {
+  let out = reply;
+  if (intent.entities.simpler) out = firstSentences(out, 3);
+  if (BASIS_FORECASTS.has(intent.id) && result.facts) {
+    const b = basisOf(ctx);
+    const thin = b.partialMonthOnly || !(b.monthsConsidered > 0);
+    if (thin && !STATES_THIN_HISTORY.test(out)) {
+      out = `${out.trimEnd()} There's less than a month of history yet, so treat this as a rough guide.`;
+    } else if (!thin && !STATES_ASSUMPTIONS.test(out)) {
+      out = `${out.trimEnd()} This is based on ${basisLabel(ctx)}, and assumes your spending stays near your usual ${money(b.averageMonthly, ctx)} a month.`;
+    }
+  }
+  return out;
+}
 
 const OFF_TOPIC_REPLY = "I only help with your household's money, so I'll leave that one. "
   + 'I can tell you what you spent, check your budgets and bills, or plan your cushion and savings.';
@@ -1343,12 +1368,22 @@ function recurringSeedFrom(e: IntentResult['entities']): RecurringSeed {
   return { name, type, amount: e.amount ?? 0, category, frequency, ...(dayOfMonth ? { dayOfMonth } : {}) };
 }
 
-/** Intents whose `amount` entity is a sum of money the user stated. */
+/** Intents whose `amount` entity is a sum of money the user stated. v10.145.0: a new debt and a stated balance too —
+ *  "9 lakhs of the 25 lakh limit" came back as 90,00,000, and the debt card would have carried it. */
 const AMOUNT_INTENTS = new Set([
   'capture.expense', 'capture.income', 'capture.transfer', 'capture.investment',
   'capture.split', 'capture.recurring', 'forecast.affordability', 'forecast.prescriptive',
-  'forecast.save_for',
+  'forecast.save_for', 'capture.debt', 'act.reconcile',
 ]);
+
+/** Lookup words that name an income, not a spending category ("paid" is in the keyword map for salary). */
+const INCOME_CATEGORY_IDS = new Set<string>(CATEGORIES_BY_TYPE.income?.map((c: { id: string }) => c.id) ?? []);
+
+/** A spending category the words name, when the model gave none ("utilities entries with dates"). */
+function spendingCategoryInWords(text: string): string | undefined {
+  const id = matchCategory(normalise(text));
+  return id && !INCOME_CATEGORY_IDS.has(id) ? id : undefined;
+}
 
 // ── Stage 4 — resolve (the ONLY place money is computed) ────────────────────────
 /**
@@ -1370,10 +1405,25 @@ const AMOUNT_INTENTS = new Set([
  * advice goes on without a savings target.
  */
 export function resolve(intent: IntentResult, ctx: AssistantContext): ResolveResult {
-  const e = intent.entities;
+  // v10.145.0: a lookup whose category the model left out, when the words name one.
+  if (intent.id === 'interpret.lookup' && !intent.entities.category) {
+    const named = spendingCategoryInWords(String(intent.entities.text ?? ''));
+    if (named) intent = { ...intent, entities: { ...intent.entities, category: named } };
+  }
+  let e = intent.entities;
   if (!AMOUNT_INTENTS.has(intent.id) || e.amount == null) return resolveCore(intent, ctx);
-  const kind: ResolveResult['kind'] = intent.id.startsWith('capture') ? 'capture' : 'forecast';
+  const kind: ResolveResult['kind'] = intent.id.startsWith('forecast') ? 'forecast' : 'capture';
   const text = normalise(String(e.text ?? ''));
+  // v10.145.0: a lakh read ten times too big (or too small) is the person's own figure, when exactly one of their
+  // stated amounts is the model's divided (or multiplied) by ten. Anything else is left to the check below.
+  if (typeof e.amount === 'number' && !amountIsStated(text, e.amount)) {
+    const said = statedAmounts(text);
+    const near = said.filter(v => Math.abs(v * 10 - (e.amount as number)) < 0.5 || Math.abs(v / 10 - (e.amount as number)) < 0.005);
+    if (near.length === 1) {
+      intent = { ...intent, entities: { ...e, amount: near[0] } };
+      e = intent.entities;
+    }
+  }
 
   if (typeof e.amount === 'number' && amountLooksLikeIdentifier(text, e.amount)) {
     return {
@@ -2822,6 +2872,8 @@ export async function runAssistant(
     if (err instanceof OffScopeReplyError) return unavailableTurn('off_scope');
     throw err;
   }
+
+  reply = withRequiredStatements(reply, effective, result, ctx);
 
   return {
     reply,
