@@ -2,6 +2,7 @@
 // Shown only to staff (admin_roles). On: each of YOUR Pip turns (question, answer, what you did with its card) is
 // kept 30 days for review in the admin console. Off: nothing is kept, and what was kept is deleted.
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useStore } from '../../store';
 import { pipTranscriptStatus, setPipTranscript, type TranscriptStatus } from '../../lib/pipTranscript';
 
@@ -40,6 +41,7 @@ export default function PipTranscriptToggle() {
             Your own questions, Pip's answers and what you did with its cards, kept 30 days for review in the admin
             console. Only staff accounts have this; nobody else's words are ever stored.
           </p>
+          <Link to="/staff/pip-eval" className="inline-block mt-1 text-[0.74rem] font-medium text-accent hover:underline">Run Pip eval (staff) →</Link>
         </div>
         <button type="button" role="switch" aria-checked={status.on} aria-label="Keep my Pip transcript"
           onClick={() => void toggle()} disabled={busy}

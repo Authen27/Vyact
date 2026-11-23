@@ -13,7 +13,7 @@
 
 Three independently-versioned deliverables:
 - **Consumer (React)** — `react/`. Vite + React 18 + TS + Tailwind + Zustand + Recharts.
-  **v10.144.0**. Live: **https://vyact.app**. Cloud (Supabase) is
+  **v10.144.1**. Live: **https://vyact.app**. Cloud (Supabase) is
   opt-in — **without `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` it runs
   localStorage-only** (single anon household, no auth). Both modes share the
   `DataAdapter` interface.
@@ -34,6 +34,13 @@ Authoritative changelogs: [`VERSIONS.md`](VERSIONS.md) (master index),
 `scripts/version-drift-check.mjs` fails the build if the version drifts across
 README / VERSIONS / CHANGELOG / package.json — bump all together. Dated
 per-version history is archived in [`docs/HISTORY.md`](docs/HISTORY.md).
+
+**How a release is numbered — binding (owner, 23 Nov 2026; [`docs/VERSIONING.md`](docs/VERSIONING.md)).** PATCH by
+default. MINOR only when a customer can do something new or something they use works noticeably differently
+(including figures they have seen changing). MAJOR only for a milestone or a change customers must relearn or act
+on (launch = 11.0.0). One program = one minor, its later steps are patches; at most one minor a day; security
+fixes, staff tools, tests, CI, docs and infrastructure are patches. Changelog from v10.144: one `##` per minor,
+each release a `###` under it. Tag every minor and major on `main`.
 
 ## Technical debt — one register, deprioritized
 
@@ -1099,6 +1106,10 @@ for what is done vs pending there. Do not start TD work unless explicitly asked.
   - **Entries are listed by the app (v10.144.0).** A lookup that asks for transactions, "when", "which account" or
     "where is it recorded" is `entryListReply` (no model: given totals, the model invented a date). A stated paid day
     rides on `bill_paid.paidOn` into `payRecurringNow(id, due, paidOn)`; never today when they named another day.
+  - **Pip eval (v10.144.1; docs/PIP_EVAL.md).** A Pip change ships with its question-bank case (`lib/pipEval`):
+    the facts check (CI) must stay 100%; run Understanding + Answers on `/staff/pip-eval` before a Pip release.
+    `pip-eval` is staff-only (admin_roles), uses made-up households only, and never touches ai_limits/ai_usage.
+    Pip has ONE persona for everyone: no per-customer personalisation (owner, 23 Nov 2026).
   - A popup that must escape a clipping card (`overflow-hidden`) is drawn in a portal at a fixed position,
     as `OverflowMenu` is (v10.106.0); never an absolutely placed menu inside such a card.
   - The Dashboard ends with "Learn in a minute" (`components/dashboard/LearnShelf`, lazy so the lesson JSON

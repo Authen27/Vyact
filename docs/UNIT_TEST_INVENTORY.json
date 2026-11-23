@@ -2166,6 +2166,30 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipEvalFacts.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 13,
+      "tests": [
+        "Pip eval — facts (v10.144.1) PIP-EVAL-FACTS · boundary: every non-gap case gives the expected outcome, card, reply and facts",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-FACTS · change: every non-gap case gives the expected outcome, card, reply and facts",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-FACTS · conversation: every non-gap case gives the expected outcome, card, reply and facts",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-FACTS · explain: every non-gap case gives the expected outcome, card, reply and facts",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-FACTS · forecast: every non-gap case gives the expected outcome, card, reply and facts",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-FACTS · lookup: every non-gap case gives the expected outcome, card, reply and facts",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-FACTS · plan: every non-gap case gives the expected outcome, card, reply and facts",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-FACTS · record: every non-gap case gives the expected outcome, card, reply and facts",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-FACTS · teach: every non-gap case gives the expected outcome, card, reply and facts",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-FACTS · the bank covers every skill, and every gap says what is missing",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-SCORE · a perfect reader scores 100% on every wording (the bank agrees with itself)",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-SCORE · details are compared by meaning, not by form",
+        "Pip eval — facts (v10.144.1) PIP-EVAL-SCORE · the answer rules"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipGatewayOneTrip.test.ts",
       "feature": "Pip answer timings",
       "availability": "conditional",
