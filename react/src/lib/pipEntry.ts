@@ -12,9 +12,9 @@ import type { Transaction } from '../types';
 import type { ProposedAction, ResolveResult } from './askVyactResponses';
 import type { IntentResult } from './askVyactIntents';
 import type { AssistantContext } from './askVyactBackend';
-import { amountIsStated, matchAccountId, normalise, parseDateEntity, resolveCategoryId, resolveDayWindow, resolvePeriod } from './askVyactParser';
+import { amountIsStated, matchAccountId, matchCategory, normalise, parseDateEntity, resolveCategoryId, resolveDayWindow, resolvePeriod } from './askVyactParser';
 import { fmt, nowMonthKey, wallClock } from './format';
-import { getCat } from '../constants';
+import { getCat, INCOME_CATEGORIES } from '../constants';
 
 export type EntryAction = Extract<ProposedAction, { kind: 'entry' }>;
 export type EntryChanges = NonNullable<EntryAction['changes']>;
@@ -290,7 +290,10 @@ export function entryListReply(e: IntentResult['entities'], ctx: AssistantContex
   const text = normalise(utterance);
   const now = wallClock(ctx.tz);
   const base = ctx.baseCurrency;
-  const category = typeof e.category === 'string' ? resolveCategoryId(e.category) : undefined;
+  // v10.145.0: the category the words name when the model gave none ("utilities entries with dates"); never an income one.
+  const inWords = matchCategory(text);
+  const category = (typeof e.category === 'string' ? resolveCategoryId(e.category) : undefined)
+    ?? (inWords && !INCOME_CATEGORIES.some(c => c.id === inWords) ? inWords : undefined);
   const merchant = typeof e.merchant === 'string' ? e.merchant.trim() : '';
   const words = nameWords(merchant);
   const stated = typeof e.period === 'string' ? e.period : typeof e.date === 'string' ? e.date : undefined;

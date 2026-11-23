@@ -13,7 +13,7 @@
 
 Three independently-versioned deliverables:
 - **Consumer (React)** — `react/`. Vite + React 18 + TS + Tailwind + Zustand + Recharts.
-  **v10.144.2**. Live: **https://vyact.app**. Cloud (Supabase) is
+  **v10.145.0**. Live: **https://vyact.app**. Cloud (Supabase) is
   opt-in — **without `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` it runs
   localStorage-only** (single anon household, no auth). Both modes share the
   `DataAdapter` interface.
@@ -1110,6 +1110,11 @@ for what is done vs pending there. Do not start TD work unless explicitly asked.
     the facts check (CI) must stay 100%; run Understanding + Answers on `/staff/pip-eval` before a Pip release.
     `pip-eval` is staff-only (admin_roles), uses made-up households only, and never touches ai_limits/ai_usage.
     Pip has ONE persona for everyone: no per-customer personalisation (owner, 23 Nov 2026).
+  - **What an answer must say is enforced, not just prompted (v10.145.0).** `withRequiredStatements` (askVyactBackend):
+    a basis forecast that leaves out its basis gets it added from facts (or "less than a month of history"), and a
+    "say it more simply" answer is cut to three sentences. The rules live in `lib/pipAnswerRules` and the eval scores
+    with the same ones. Time words are normalised once (`normaliseTimeWords`: Hinglish and shorthand); a debt or a
+    stated balance is checked against the person's own words like every other amount.
   - A popup that must escape a clipping card (`overflow-hidden`) is drawn in a portal at a fixed position,
     as `OverflowMenu` is (v10.106.0); never an absolutely placed menu inside such a card.
   - The Dashboard ends with "Learn in a minute" (`components/dashboard/LearnShelf`, lazy so the lesson JSON

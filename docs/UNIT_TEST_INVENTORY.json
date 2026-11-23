@@ -2190,6 +2190,24 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipEvalFixes.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 7,
+      "tests": [
+        "Pip eval fixes (v10.145.0) PIP-FIX-001 · Hinglish and shorthand time words",
+        "Pip eval fixes (v10.145.0) PIP-FIX-002 · \"is mahine kitna kharcha hua?\" is answered for this month, not \"can't do that period\"",
+        "Pip eval fixes (v10.145.0) PIP-FIX-003 · category words: plurals, Hinglish, and the category name itself",
+        "Pip eval fixes (v10.145.0) PIP-FIX-004 · a lookup with no category entity uses the one its words name; the entry list too",
+        "Pip eval fixes (v10.145.0) PIP-FIX-005 · a lakh read ten times too big is the person's own figure; an invented amount is dropped",
+        "Pip eval fixes (v10.145.0) PIP-FIX-006 · a forecast says what it rests on: short history for a new user, assumptions otherwise",
+        "Pip eval fixes (v10.145.0) PIP-FIX-007 · \"that was confusing, rephrase\" is at most three sentences"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipGatewayOneTrip.test.ts",
       "feature": "Pip answer timings",
       "availability": "conditional",
