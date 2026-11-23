@@ -368,6 +368,10 @@ function BillPaidProposal({ action, allowed, onSettled, onLeave }: ProposalProps
   const toast = useStore(s => s.toast);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const todayIso = new Date().toLocaleDateString('en-CA');
+  // v10.144.0 (owner, 23 Nov): the day they said they paid, which they can change; today when they named none.
+  const [paidOn, setPaidOn] = useState(action.paidOn ?? todayIso);
+  const validDay = /^\d{4}-\d{2}-\d{2}$/.test(paidOn) && paidOn <= todayIso;
 
   // The card holds for the occurrence it was made for: paid or moved on since, it says so.
   if (!schedule || !schedule.active || schedule.nextDueDate !== action.dueDate) {
@@ -382,7 +386,7 @@ function BillPaidProposal({ action, allowed, onSettled, onLeave }: ProposalProps
     setBusy(true);
     setError(null);
     try {
-      const txn = await payRecurringNow(schedule.id, action.dueDate);
+      const txn = await payRecurringNow(schedule.id, action.dueDate, paidOn);
       if (!txn) { setError('Not recorded: this bill has moved on since. Check Recurring.'); return; }
       toast(`${action.name} marked paid: ${fmt(action.amount, base)}`, 'success', { label: 'Undo', run: () => {
         void (async () => { await removeTransaction(txn.id); await unskipRecurring(before); })()
@@ -405,7 +409,12 @@ function BillPaidProposal({ action, allowed, onSettled, onLeave }: ProposalProps
         <Row label="Was due" value={formatShort(action.dueDate)} />
         {from && <Row label="Paid from" value={from} />}
       </div>
-      <Buttons confirmLabel="Mark paid" busy={busy} error={error} allowed={allowed}
+      <label className="block mt-2">
+        <span className="ui-label block mb-1">Paid on</span>
+        <Input type="date" value={paidOn} max={todayIso} onChange={e => { setPaidOn(e.target.value); setError(null); }} aria-label="Paid on" />
+      </label>
+      {!validDay && <p className="mt-2 text-[12px] text-ink-mid">The day it was paid can't be in the future.</p>}
+      <Buttons confirmLabel="Mark paid" busy={busy} error={error} allowed={allowed} disabled={!validDay}
         onConfirm={() => void approve()} onEdit={() => { onLeave(); appNavigate('/recurring'); }} onCancel={() => onSettled('cancelled')} />
     </>
   );

@@ -2222,6 +2222,27 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipLearnings.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 10,
+      "tests": [
+        "payRecurringNow on a stated day (v10.144.0) PIP-LRN-010 · recorded on the day they paid; a future day falls back to today",
+        "saying it again, and the statement (v10.144.0) PIP-LRN-008 · \"your statements were confusing, rephrase\" is answered simpler; a fresh question is not",
+        "saying it again, and the statement (v10.144.0) PIP-LRN-009 · \"Can I upload my bank statement?\" says what a statement can and cannot do today",
+        "the day a bill was paid (v10.144.0) PIP-LRN-001 · \"on Saturday - 21st Nov\": the card carries that day, and says so",
+        "the day a bill was paid (v10.144.0) PIP-LRN-002 · already recorded on another day: that entry, with its date changed (a month-old one is left alone)",
+        "the day a bill was paid (v10.144.0) PIP-LRN-003 · \"The payment was done on 21st Nov, not today\": the entry just recorded, to that day",
+        "the day a bill was paid (v10.144.0) PIP-LRN-004 · entryDay reads a day named twice",
+        "the entries themselves (v10.144.0) PIP-LRN-005 · which questions want entries, not a total",
+        "the entries themselves (v10.144.0) PIP-LRN-006 · \"where did I spend on utilities and when?\": each entry with its day and account, and the total; no model",
+        "the entries themselves (v10.144.0) PIP-LRN-007 · \"show the most recent transaction you recorded\": by when it was added; \"current month\": this month's"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipMemoryHonesty.test.ts",
       "feature": "Pip confirmed actions",
       "availability": "conditional",

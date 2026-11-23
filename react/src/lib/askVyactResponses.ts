@@ -138,7 +138,9 @@ export type ProposedAction =
       /** v10.143.0 — the next payment date, from a stated day ("interest on the 5th"). */
       nextDue?: string }
   /** v10.143.0 — "I paid the Jio bill": that scheduled bill's due payment, recorded paid on the card. */
-  | { kind: 'bill_paid'; scheduleId: string; name: string; amount: number; dueDate: string }
+  | { kind: 'bill_paid'; scheduleId: string; name: string; amount: number; dueDate: string;
+      /** v10.144.0 — the day the person said they paid ("on Saturday, 21st Nov"); today when they named none. */
+      paidOn?: string }
   /** v10.144.0 — an entry already recorded, corrected or deleted (lib/pipEntry). `candidates` are the entries that fit
    *  the person's words, best first; the card asks which when there is more than one. */
   | { kind: 'entry'; mode: 'edit' | 'delete'; candidates: string[];

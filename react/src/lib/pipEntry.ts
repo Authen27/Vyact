@@ -12,8 +12,8 @@ import type { Transaction } from '../types';
 import type { ProposedAction, ResolveResult } from './askVyactResponses';
 import type { IntentResult } from './askVyactIntents';
 import type { AssistantContext } from './askVyactBackend';
-import { amountIsStated, matchAccountId, normalise, parseDateEntity, resolveCategoryId, resolveDayWindow } from './askVyactParser';
-import { fmt, wallClock } from './format';
+import { amountIsStated, matchAccountId, normalise, parseDateEntity, resolveCategoryId, resolveDayWindow, resolvePeriod } from './askVyactParser';
+import { fmt, nowMonthKey, wallClock } from './format';
 import { getCat } from '../constants';
 
 export type EntryAction = Extract<ProposedAction, { kind: 'entry' }>;
@@ -26,7 +26,9 @@ const SEARCH_DAYS = 90;
 
 const DELETE_WORDS = /\b(delete|remove|erase|get rid of|undo|cancel (?:that|it|the) entry|take (?:it|that) (?:off|out))\b/;
 const DUPLICATE_WORDS = /\b(duplicate|duplicated|twice|double|two of)\b/;
-const LAST_ONE = /\b(last|latest|recent|just)\b.*\b(entry|one|transaction|expense|thing|added|recorded|logged|entered)\b|\b(undo|delete|remove) (that|it|this)\b/;
+const LAST_ONE = /\b(last|latest|recent|just)\b.*\b(entry|one|transaction|expense|thing|added|recorded|logged|entered)\b|\b(undo|delete|remove) (that|it|this)\b|\byou (just )?(recorded|added|saved|logged)\b|\bnot today\b/;
+/** Entries added this recently count as "the one just recorded" when a correction names nothing else. */
+const JUST_NOW_MS = 24 * 60 * 60 * 1000;
 
 const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_WORDS = new Set(['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october',
@@ -43,6 +45,18 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  */
 export function entryDay(raw: unknown, now: Date): string | null {
   if (typeof raw !== 'string') return null;
+  // v10.144.0 (owner, 23 Nov): "Saturday - 21st Nov" names one day twice; read each part, the most exact first.
+  const parts = raw.split(/\s*(?:[-–,]|\bon\b)\s*/).map(p => p.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    for (const part of [...parts].sort((a, b) => b.length - a.length)) {
+      const found = oneDay(part, now);
+      if (found) return found;
+    }
+  }
+  return oneDay(raw, now);
+}
+
+function oneDay(raw: string, now: Date): string | null {
   const text = raw.trim().toLowerCase().replace(/^(on|dated|from)\s+/, '').replace(/^(last|this)\s+(?=[a-z]+day$)/, '');
   if (!text) return null;
   const exact = parseDateEntity(text, now);
@@ -179,13 +193,19 @@ export function resolveEntryChange(intent: IntentResult, ctx: AssistantContext):
 
   let found: Transaction[];
   if (!words.length && amount == null && !category && !day && !span && !accountId) {
-    // "Delete the last entry", "undo that": the one added most recently. Otherwise, ask which.
-    if (!LAST_ONE.test(text)) {
+    // "Delete the last entry", "undo that": the one added most recently. v10.144.0 (owner, 23 Nov): a correction
+    // that names nothing ("the payment was on 21st Nov, not today") is about what was just recorded — the entry the
+    // person named a turn earlier, else the one added last — but only one added in the last day. Otherwise, ask which.
+    const byNewest = [...pool].sort((a, b) => String(b.created_at ?? b.date).localeCompare(String(a.created_at ?? a.date)));
+    const recent = byNewest.filter(t => t.created_at && Date.now() - Date.parse(t.created_at) < JUST_NOW_MS);
+    const named = nameWords(earlier);
+    const fromEarlier = named.length ? recent.find(t => nameMatches(t, named)) : undefined;
+    const pick = fromEarlier ?? (LAST_ONE.test(text) ? byNewest[0] : Object.keys(changes).length ? recent[0] : undefined);
+    if (!pick) {
       return { kind: 'capture', outcome: 'needs_detail', vars: { question:
         `Which entry should I ${mode === 'delete' ? 'delete' : 'change'}? Tell me the shop or the amount, like "the 450 Swiggy order on Friday".` } };
     }
-    const latest = [...pool].sort((a, b) => String(b.created_at ?? b.date).localeCompare(String(a.created_at ?? a.date)))[0];
-    found = latest ? [latest] : [];
+    found = [pick];
   } else {
     const fits = (t: Transaction, strict: { amount: boolean; category: boolean; account: boolean }) =>
       (day ? dayGap(t.date, day) <= 1 : span ? t.date >= span.start && t.date <= span.end : t.date >= since)
@@ -243,4 +263,80 @@ export function entryAcknowledgement(action: EntryAction, ctx: AssistantContext)
   return action.changes
     ? `Here's ${what} with your change. ${editTail}`
     : `Here's ${what}. Change what's wrong below and tap Save. Nothing changes until you do.`;
+}
+
+// ── v10.144.0 (owner, 23 Nov 2026) — "show the most recent transaction", "current month transactions", "where did I
+// spend on utilities and when?", "where is the Jio bill recorded?": the ENTRIES, each with its day, name, amount and
+// account, written here. A category total cannot answer "when" or "which account", and the model, given only totals,
+// invented a date. Entry names are the household's own text and never go to the model.
+const LIST_WORDS = /\b(transactions?|entries|entry|recorded|logged)\b|\bwhen\b|\b(which|what) (account|card)\b|\b(most recent|latest|last \d+)\b/;
+const NOT_A_LIST = /\b(breakdown|by category|categories|compare|compared|why|usual|budget|how much|total)\b/;
+const RECENT_WORDS = /\b(most recent|latest|recently|last (one|entry|transaction|\d+))\b/;
+/** Lines in a list before "…and N more". */
+const LIST_MAX = 10;
+const LIST_DAYS = 60;
+
+/** True when the question asks to SEE entries (their days, names, accounts), not a total. */
+export function wantsEntryList(text: string): boolean {
+  const t = normalise(text);
+  if (!LIST_WORDS.test(t)) return false;
+  // "How much … and when?" still wants the entries; "how much in total this month" does not.
+  return !NOT_A_LIST.test(t) || /\b(when|which account|what account|recorded|transactions|entries)\b/.test(t);
+}
+
+/** The entries a question asks to see, newest first, as a reply. Null when the household has no entries at all. */
+export function entryListReply(e: IntentResult['entities'], ctx: AssistantContext, utterance: string): string | null {
+  if (!ctx.transactions.length) return null;
+  const text = normalise(utterance);
+  const now = wallClock(ctx.tz);
+  const base = ctx.baseCurrency;
+  const category = typeof e.category === 'string' ? resolveCategoryId(e.category) : undefined;
+  const merchant = typeof e.merchant === 'string' ? e.merchant.trim() : '';
+  const words = nameWords(merchant);
+  const stated = typeof e.period === 'string' ? e.period : typeof e.date === 'string' ? e.date : undefined;
+  const day = entryDay(stated, now);
+  const span = day ? null : resolveDayWindow(stated, now);
+  const month = day || span || !stated ? null : resolvePeriod(stated, now);
+  const filtered = !!(category || words.length);
+  const recent = RECENT_WORDS.test(text) && !day && !span && !month && !filtered && !/\b(this|current) month\b/.test(text);
+  const accountOf = (t: Transaction) => {
+    const name = (id?: string) => (id ? (ctx.accounts ?? []).find(a => a.id === id)?.name : undefined);
+    if (t.type === 'transfer') { const from = name(t.accountId), to = name(t.toAccountId); return from && to ? `${from} → ${to}` : from ?? to; }
+    return name(t.type === 'income' ? t.toAccountId : t.accountId) ?? name(t.accountId) ?? name(t.toAccountId);
+  };
+
+  let rows: Transaction[];
+  let when: string;
+  if (recent) {
+    rows = [...ctx.transactions].sort((a, b) => String(b.created_at ?? b.date).localeCompare(String(a.created_at ?? a.date)));
+    when = 'recorded most recently';
+  } else {
+    let start: string, end: string;
+    if (day) { start = end = day; when = `on ${dayMonth(day)}`; }
+    else if (span) { start = span.start; end = span.end; when = span.label; }
+    else if (month) { start = `${month.monthKey}-01`; end = `${month.monthKey}-31`; when = month.isCurrent ? 'this month' : `in ${month.label}`; }
+    else if (filtered && !/\b(this|current) month\b/.test(text)) {
+      start = isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - LIST_DAYS)); end = isoDay(now); when = `in the last ${LIST_DAYS} days`;
+    } else { const key = nowMonthKey(ctx.tz); start = `${key}-01`; end = `${key}-31`; when = 'this month'; }
+    rows = ctx.transactions
+      .filter(t => t.date >= start && t.date <= end && (!category || t.category === category) && (!words.length || nameMatches(t, words)))
+      .sort(newestFirst);
+  }
+  const what = category ? `${getCat(category).label} ` : merchant ? `${merchant} ` : '';
+  if (!rows.length) return `There are no ${what}entries ${when}.`;
+  const shown = rows.slice(0, recent ? 5 : LIST_MAX);
+  const head = recent ? `Here are the ${shown.length} entries ${when}, newest first:`
+    : rows.length === 1 ? `Here's your one ${what}entry ${when}:`
+    : rows.length > shown.length ? `Here are the latest ${shown.length} of your ${rows.length} ${what}entries ${when}:`
+    : `Here are your ${rows.length} ${what}entries ${when}, newest first:`;
+  const lines = shown.map(t => {
+    const where = accountOf(t);
+    return `• ${dayMonth(t.date)} · ${entryName(t)} · ${t.type === 'income' ? '+' : ''}${fmt(t.amount, t.currency || base)}${where ? ` · ${where}` : ''}`;
+  });
+  const out = [head, ...lines];
+  if (!recent && rows.length > shown.length) out.push(`…and ${rows.length - shown.length} more on the Transactions page.`);
+  if (filtered && rows.length > 1 && rows.every(t => t.type === 'expense')) {
+    out.push(`Together: ${fmt(Math.round(rows.reduce((s, t) => s + t.amount, 0) * 100) / 100, base)}.`);
+  }
+  return out.join('\n');
 }

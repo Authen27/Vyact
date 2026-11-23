@@ -3075,7 +3075,11 @@ RULES
 - A request to ADD, CAPTURE, RECORD or UPDATE something in their records is never interpret.*: a loan,
   overdraft or credit line they have ("add my Bajaj overdraft, 9 lakh used") is capture.debt.
 - Fixing, changing, moving or deleting something ALREADY recorded (a wrong amount, category, date or account, a
-  duplicate, "undo that") is act.entry, never capture.*: nothing new is recorded.
+  duplicate, "undo that") is act.entry, never capture.*: nothing new is recorded. A correction right after you
+  recorded something ("the payment was done on 21st Nov, not today") is act.entry about that entry: carry its merchant
+  forward and put the corrected value in new* (newDate "21st Nov").
+- "That was confusing", "rephrase", "explain again" asks for the LAST answer again: give it the earlier request's
+  intent and entities.
 - Reading their SMS, emails or bank account, or importing a statement, is unsupported: the app cannot read
   them. A bank or card message pasted into the chat is itself a capture (capture.expense / capture.income).
 - A phone, account, card or reference number is never the amount. If the only
@@ -3361,6 +3365,12 @@ HOW TO ANSWER
   then what it \`assumes\`. A bills review: the \`total_over_next_12_months\` and \`about_per_month\`, the
   two costliest, and any \`next_amount_compared_with_last\` or \`categories_with_more_than_one_bill\`
   as something worth checking — never call a bill unnecessary; the choice is theirs.
+- Comparing a figure with their usual: say this period's figure first, then the usual figure by name, then the
+  difference, in that order: "₹17,000 this month; usually ₹22,709, so ₹5,709 less". Never put a difference next to
+  another figure ("₹5,709 below your usual at ₹17,000" reads as if ₹17,000 were the usual). "Usual" is their average
+  over recent months; say so once if it helps.
+- \`answer_style: "simpler"\`: the person found your last answer confusing. Answer the same question again in at
+  most three short sentences, with no more than two figures and no figure they did not need. No new analysis.
 - Two to five sentences (unless \`answer_length\` is "detailed"), and prefer the shorter
   end: one idea per sentence, no preamble, no restating the question.
 - Plain language, warm and direct. Speak to the user as "you".
@@ -3419,6 +3429,7 @@ async function phraseViaModel(intent, result, call, prevAllowed = [], channel = 
 		channel,
 		...detailed ? { answer_length: "detailed" } : {},
 		...language ? { answer_language: language } : {},
+		...intent.entities.simpler ? { answer_style: "simpler" } : {},
 		outcome: result.outcome,
 		facts: result.facts ?? {},
 		data
@@ -3466,7 +3477,9 @@ async function phraseViaModel(intent, result, call, prevAllowed = [], channel = 
 const SEARCH_DAYS = 90;
 const DELETE_WORDS = /\b(delete|remove|erase|get rid of|undo|cancel (?:that|it|the) entry|take (?:it|that) (?:off|out))\b/;
 const DUPLICATE_WORDS = /\b(duplicate|duplicated|twice|double|two of)\b/;
-const LAST_ONE = /\b(last|latest|recent|just)\b.*\b(entry|one|transaction|expense|thing|added|recorded|logged|entered)\b|\b(undo|delete|remove) (that|it|this)\b/;
+const LAST_ONE = /\b(last|latest|recent|just)\b.*\b(entry|one|transaction|expense|thing|added|recorded|logged|entered)\b|\b(undo|delete|remove) (that|it|this)\b|\byou (just )?(recorded|added|saved|logged)\b|\bnot today\b/;
+/** Entries added this recently count as "the one just recorded" when a correction names nothing else. */
+const JUST_NOW_MS = 864e5;
 const MONTH_ABBR$1 = [
 	"Jan",
 	"Feb",
@@ -3526,6 +3539,14 @@ const round2 = (n) => Math.round(n * 100) / 100;
 */
 function entryDay(raw, now) {
 	if (typeof raw !== "string") return null;
+	const parts = raw.split(/\s*(?:[-–,]|\bon\b)\s*/).map((p) => p.trim()).filter(Boolean);
+	if (parts.length > 1) for (const part of [...parts].sort((a, b) => b.length - a.length)) {
+		const found = oneDay(part, now);
+		if (found) return found;
+	}
+	return oneDay(raw, now);
+}
+function oneDay(raw, now) {
 	const text = raw.trim().toLowerCase().replace(/^(on|dated|from)\s+/, "").replace(/^(last|this)\s+(?=[a-z]+day$)/, "");
 	if (!text) return null;
 	const exact = parseDateEntity(text, now);
@@ -3726,13 +3747,16 @@ function resolveEntryChange(intent, ctx) {
 	const pool = ctx.transactions;
 	let found;
 	if (!words.length && amount == null && !category && !day && !span && !accountId) {
-		if (!LAST_ONE.test(text)) return {
+		const byNewest = [...pool].sort((a, b) => String(b.created_at ?? b.date).localeCompare(String(a.created_at ?? a.date)));
+		const recent = byNewest.filter((t) => t.created_at && Date.now() - Date.parse(t.created_at) < JUST_NOW_MS);
+		const named = nameWords$1(earlier);
+		const pick = (named.length ? recent.find((t) => nameMatches(t, named)) : void 0) ?? (LAST_ONE.test(text) ? byNewest[0] : Object.keys(changes).length ? recent[0] : void 0);
+		if (!pick) return {
 			kind: "capture",
 			outcome: "needs_detail",
 			vars: { question: `Which entry should I ${mode === "delete" ? "delete" : "change"}? Tell me the shop or the amount, like "the 450 Swiggy order on Friday".` }
 		};
-		const latest = [...pool].sort((a, b) => String(b.created_at ?? b.date).localeCompare(String(a.created_at ?? a.date)))[0];
-		found = latest ? [latest] : [];
+		found = [pick];
 	} else {
 		const fits = (t, strict) => (day ? dayGap(t.date, day) <= 1 : span ? t.date >= span.start && t.date <= span.end : t.date >= since) && (!words.length || nameMatches(t, words)) && (!strict.amount || amount == null || near(t.amount, amount)) && (!strict.category || !category || t.category === category) && (!strict.account || !accountId || t.accountId === accountId || t.toAccountId === accountId);
 		found = pool.filter((t) => fits(t, {
@@ -3799,6 +3823,82 @@ function entryAcknowledgement(action, ctx) {
 	if (lock) return `${what} is ${lock.reason}, so it's changed in its own form. Open it below.`;
 	if (action.mode === "delete") return `Here's ${what} to delete. ${deleteTail}`;
 	return action.changes ? `Here's ${what} with your change. ${editTail}` : `Here's ${what}. Change what's wrong below and tap Save. Nothing changes until you do.`;
+}
+const LIST_WORDS = /\b(transactions?|entries|entry|recorded|logged)\b|\bwhen\b|\b(which|what) (account|card)\b|\b(most recent|latest|last \d+)\b/;
+const NOT_A_LIST = /\b(breakdown|by category|categories|compare|compared|why|usual|budget|how much|total)\b/;
+const RECENT_WORDS = /\b(most recent|latest|recently|last (one|entry|transaction|\d+))\b/;
+/** Lines in a list before "…and N more". */
+const LIST_MAX = 10;
+const LIST_DAYS = 60;
+/** True when the question asks to SEE entries (their days, names, accounts), not a total. */
+function wantsEntryList(text) {
+	const t = normalise(text);
+	if (!LIST_WORDS.test(t)) return false;
+	return !NOT_A_LIST.test(t) || /\b(when|which account|what account|recorded|transactions|entries)\b/.test(t);
+}
+/** The entries a question asks to see, newest first, as a reply. Null when the household has no entries at all. */
+function entryListReply(e, ctx, utterance) {
+	if (!ctx.transactions.length) return null;
+	const text = normalise(utterance);
+	const now = wallClock(ctx.tz);
+	const base = ctx.baseCurrency;
+	const category = typeof e.category === "string" ? resolveCategoryId(e.category) : void 0;
+	const merchant = typeof e.merchant === "string" ? e.merchant.trim() : "";
+	const words = nameWords$1(merchant);
+	const stated = typeof e.period === "string" ? e.period : typeof e.date === "string" ? e.date : void 0;
+	const day = entryDay(stated, now);
+	const span = day ? null : resolveDayWindow(stated, now);
+	const month = day || span || !stated ? null : resolvePeriod(stated, now);
+	const filtered = !!(category || words.length);
+	const recent = RECENT_WORDS.test(text) && !day && !span && !month && !filtered && !/\b(this|current) month\b/.test(text);
+	const accountOf = (t) => {
+		const name = (id) => id ? (ctx.accounts ?? []).find((a) => a.id === id)?.name : void 0;
+		if (t.type === "transfer") {
+			const from = name(t.accountId), to = name(t.toAccountId);
+			return from && to ? `${from} → ${to}` : from ?? to;
+		}
+		return name(t.type === "income" ? t.toAccountId : t.accountId) ?? name(t.accountId) ?? name(t.toAccountId);
+	};
+	let rows;
+	let when;
+	if (recent) {
+		rows = [...ctx.transactions].sort((a, b) => String(b.created_at ?? b.date).localeCompare(String(a.created_at ?? a.date)));
+		when = "recorded most recently";
+	} else {
+		let start, end;
+		if (day) {
+			start = end = day;
+			when = `on ${dayMonth$1(day)}`;
+		} else if (span) {
+			start = span.start;
+			end = span.end;
+			when = span.label;
+		} else if (month) {
+			start = `${month.monthKey}-01`;
+			end = `${month.monthKey}-31`;
+			when = month.isCurrent ? "this month" : `in ${month.label}`;
+		} else if (filtered && !/\b(this|current) month\b/.test(text)) {
+			start = isoDay$1(new Date(now.getFullYear(), now.getMonth(), now.getDate() - LIST_DAYS));
+			end = isoDay$1(now);
+			when = `in the last ${LIST_DAYS} days`;
+		} else {
+			const key = nowMonthKey(ctx.tz);
+			start = `${key}-01`;
+			end = `${key}-31`;
+			when = "this month";
+		}
+		rows = ctx.transactions.filter((t) => t.date >= start && t.date <= end && (!category || t.category === category) && (!words.length || nameMatches(t, words))).sort(newestFirst);
+	}
+	const what = category ? `${getCat(category).label} ` : merchant ? `${merchant} ` : "";
+	if (!rows.length) return `There are no ${what}entries ${when}.`;
+	const shown = rows.slice(0, recent ? 5 : LIST_MAX);
+	const out = [recent ? `Here are the ${shown.length} entries ${when}, newest first:` : rows.length === 1 ? `Here's your one ${what}entry ${when}:` : rows.length > shown.length ? `Here are the latest ${shown.length} of your ${rows.length} ${what}entries ${when}:` : `Here are your ${rows.length} ${what}entries ${when}, newest first:`, ...shown.map((t) => {
+		const where = accountOf(t);
+		return `• ${dayMonth$1(t.date)} · ${entryName(t)} · ${t.type === "income" ? "+" : ""}${fmt(t.amount, t.currency || base)}${where ? ` · ${where}` : ""}`;
+	})];
+	if (!recent && rows.length > shown.length) out.push(`…and ${rows.length - shown.length} more on the Transactions page.`);
+	if (filtered && rows.length > 1 && rows.every((t) => t.type === "expense")) out.push(`Together: ${fmt(Math.round(rows.reduce((s, t) => s + t.amount, 0) * 100) / 100, base)}.`);
+	return out.join("\n");
 }
 /**
 * Build the transport, or null when the app has no cloud backend at all
@@ -4295,12 +4395,15 @@ const FEEDBACK_WORDS = /\b(not what i (expected|asked|wanted|meant)|wasn'?t (the
 */
 function unsupportedReply(text) {
 	const t = normalise(text);
+	if (/\b(upload|statement|pdf|csv|excel|spreadsheet|file)\b/.test(t) && !/\b(sms|email|e-mail|gmail|inbox)\b/.test(t)) return "I can't read a bank statement file yet, so uploading one won't record anything. Here's what works today: paste one bank or card message (or one line of the statement) into this chat and I'll turn it into an entry for you to confirm. Or tell me what you spent, like \"450 lunch hdfc yesterday\".";
 	if (/\b(sms|text messages?|messages|inbox|email|e-mail|gmail|bank (account|statement)|statement|net ?banking|upi app)\b/.test(t)) return "I can't read your SMS, emails or bank account from here. Here's what works: paste a bank or card message into this chat and I'll turn it into an entry for you to confirm, one at a time. Or tell me what you spent, like \"450 lunch hdfc yesterday\".";
 	if (/\b(pay|send|transfer|move) .*\b(to|for)\b|\bpay (my|the|off)\b/.test(t)) return "I can't move real money. I can record a payment once you've made it: tell me what you paid and from which account, and confirm the entry.";
 	if (/\b(buy|sell|invest in|which (fund|stock|policy))\b/.test(t)) return "I don't pick or trade investments. I can record an investment you've made, or show where your money goes so you can decide what to put aside.";
 	return `I can't do that from here. Here's what I can do:\n${capabilitySummary()}`;
 }
 /** Not about money: one line, and what Pip does instead (the chips). Never a lecture. */
+/** v10.144.0 — the person asks for the last answer again, more simply. */
+const REPHRASE_WORDS = /\b(rephrase|re-phrase|confusing|confused|simpler|simply|plain(er)? (words|english)|say (that|it) again|explain (that|it) again|didn'?t (get|understand)|don'?t understand|not clear|unclear)\b/;
 const OFF_TOPIC_REPLY = "I only help with your household's money, so I'll leave that one. I can tell you what you spent, check your budgets and bills, or plan your cushion and savings.";
 /** Intents the low-confidence check does not apply to: each already answers "I'm not sure" itself. */
 const NO_CONFIDENCE_GATE = /* @__PURE__ */ new Set([
@@ -4889,6 +4992,18 @@ function paidBillOf(e, ctx) {
 	const nameWords = billWords(name);
 	const lookalike = fromSchedule ? void 0 : ctx.transactions.find((t) => t.type === "expense" && Math.abs(t.amount - amount) < .5 && t.date >= addDaysISO(today, -5) && billWords(t.description).some((w) => nameWords.includes(w)));
 	const already = fromSchedule ?? lookalike;
+	const paidOn = entryDay(typeof e.date === "string" ? e.date : void 0, wallClock(ctx.tz)) ?? dayInText(e.text, ctx);
+	if (already && paidOn && paidOn !== today && already.date !== paidOn && !already.emiSplit && Math.abs(Date.parse(`${already.date}T00:00:00Z`) - Date.parse(`${paidOn}T00:00:00Z`)) <= 864e6) return {
+		kind: "capture",
+		outcome: "proposed",
+		vars: { amount: money(already.amount, ctx) },
+		action: {
+			kind: "entry",
+			mode: "edit",
+			candidates: [already.id],
+			changes: { date: paidOn }
+		}
+	};
 	if (already) return {
 		kind: "capture",
 		outcome: "needs_detail",
@@ -4903,9 +5018,28 @@ function paidBillOf(e, ctx) {
 			scheduleId: r.id,
 			name,
 			amount,
-			dueDate: r.nextDueDate
+			dueDate: r.nextDueDate,
+			...paidOn && paidOn !== today ? { paidOn } : {}
 		}
 	};
+}
+/** A day named in free text ("on Saturday - 21st Nov", "on the 21st", "yesterday"), or undefined. */
+function dayInText(text, ctx) {
+	const t = normalise(text);
+	const now = wallClock(ctx.tz);
+	const MON = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*";
+	const patterns = [
+		new RegExp(`\\b(\\d{1,2}(?:st|nd|rd|th)?\\s+${MON})\\b`),
+		new RegExp(`\\b(${MON}\\s+\\d{1,2})(?:st|nd|rd|th)?\\b`),
+		/\bon (?:the )?(\d{1,2}(?:st|nd|rd|th))\b/,
+		/\b(yesterday|today)\b/,
+		/\bon (?:last )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/
+	];
+	for (const re of patterns) {
+		const m = re.exec(t);
+		const day = m ? entryDay(m[1], now) : null;
+		if (day) return day;
+	}
 }
 /** The deterministic sentence above a proposal card: what will change, and that nothing has yet. */
 function proposalAcknowledgement(action, ctx) {
@@ -4915,7 +5049,7 @@ function proposalAcknowledgement(action, ctx) {
 		case "account": return action.change === "rename" ? `Here's ${action.accountName} renamed to ${action.newName}.${tail}` : action.change === "default" ? `Here's ${action.accountName} as your default account.${tail}` : action.change === "archive" ? `Here's ${action.accountName} archived: it leaves your pickers, and its history stays.${tail}` : `Here's ${action.accountName} restored to your accounts.${tail}`;
 		case "debt": return action.direction === "owed_to_me" ? `Here's ${money(action.amount, ctx)} owed to you by ${action.name}.${tail}` : action.debtType === "line_of_credit" ? `Here's ${action.name}, with ${money(action.amount, ctx)} used. Add the rate if you know it.${tail}` : `Here's a debt of ${money(action.amount, ctx)}${action.name !== "Loan" ? ` to ${action.name}` : ""}.${tail}`;
 		case "entry": return entryAcknowledgement(action, ctx);
-		case "bill_paid": return `Got it: ${action.name}, ${money(action.amount, ctx)}, paid today (it was due ${dayMonth(action.dueDate)}). Check it below and tap Confirm. Nothing is recorded until you do.`;
+		case "bill_paid": return `Got it: ${action.name}, ${money(action.amount, ctx)}, paid ${action.paidOn ? `on ${dayMonth(action.paidOn)}` : "today"} (it was due ${dayMonth(action.dueDate)}). Check it below and tap Confirm. Nothing is recorded until you do.`;
 	}
 }
 /** The next date on day `day` of a month, from today (a 31st → the month's last day). */
@@ -6407,6 +6541,13 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 		clarify: true,
 		allowedFigures: []
 	};
+	if (earlier.length && REPHRASE_WORDS.test(normalise(utterance))) intent = {
+		...intent,
+		entities: {
+			...intent.entities,
+			simpler: true
+		}
+	};
 	const gated = intent.bucket !== "none" && !isAskVyactBucketEnabled(intent.bucket);
 	const effective = gated ? {
 		...intent,
@@ -6453,6 +6594,16 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 				label: "Best way to pay them off",
 				prompt: "What is the best way to pay off my debts?"
 			}]),
+			allowedFigures: [...new Set(list.match(/\d[\d,]*(?:\.\d+)?/g) ?? [])]
+		};
+	}
+	if ((effective.id === "interpret.lookup" || effective.id === "interpret.diagnostic") && wantsEntryList(utterance)) {
+		const list = entryListReply(effective.entities, ctx, utterance);
+		if (list) return {
+			reply: list,
+			bucket: effective.bucket,
+			intentId: effective.id,
+			clarify: false,
 			allowedFigures: [...new Set(list.match(/\d[\d,]*(?:\.\d+)?/g) ?? [])]
 		};
 	}

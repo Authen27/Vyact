@@ -268,7 +268,11 @@ RULES
 - A request to ADD, CAPTURE, RECORD or UPDATE something in their records is never interpret.*: a loan,
   overdraft or credit line they have ("add my Bajaj overdraft, 9 lakh used") is capture.debt.
 - Fixing, changing, moving or deleting something ALREADY recorded (a wrong amount, category, date or account, a
-  duplicate, "undo that") is act.entry, never capture.*: nothing new is recorded.
+  duplicate, "undo that") is act.entry, never capture.*: nothing new is recorded. A correction right after you
+  recorded something ("the payment was done on 21st Nov, not today") is act.entry about that entry: carry its merchant
+  forward and put the corrected value in new* (newDate "21st Nov").
+- "That was confusing", "rephrase", "explain again" asks for the LAST answer again: give it the earlier request's
+  intent and entities.
 - Reading their SMS, emails or bank account, or importing a statement, is unsupported: the app cannot read
   them. A bank or card message pasted into the chat is itself a capture (capture.expense / capture.income).
 - A phone, account, card or reference number is never the amount. If the only
@@ -649,6 +653,12 @@ HOW TO ANSWER
   then what it \`assumes\`. A bills review: the \`total_over_next_12_months\` and \`about_per_month\`, the
   two costliest, and any \`next_amount_compared_with_last\` or \`categories_with_more_than_one_bill\`
   as something worth checking — never call a bill unnecessary; the choice is theirs.
+- Comparing a figure with their usual: say this period's figure first, then the usual figure by name, then the
+  difference, in that order: "₹17,000 this month; usually ₹22,709, so ₹5,709 less". Never put a difference next to
+  another figure ("₹5,709 below your usual at ₹17,000" reads as if ₹17,000 were the usual). "Usual" is their average
+  over recent months; say so once if it helps.
+- \`answer_style: "simpler"\`: the person found your last answer confusing. Answer the same question again in at
+  most three short sentences, with no more than two figures and no figure they did not need. No new analysis.
 - Two to five sentences (unless \`answer_length\` is "detailed"), and prefer the shorter
   end: one idea per sentence, no preamble, no restating the question.
 - Plain language, warm and direct. Speak to the user as "you".
@@ -735,6 +745,7 @@ export async function phraseViaModel(
     channel,
     ...(detailed ? { answer_length: 'detailed' } : {}),
     ...(language ? { answer_language: language } : {}),
+    ...(intent.entities.simpler ? { answer_style: 'simpler' } : {}),
     outcome: result.outcome,
     facts: result.facts ?? {},
     data,

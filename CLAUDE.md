@@ -1096,6 +1096,9 @@ for what is done vs pending there. Do not start TD work unless explicitly asked.
     `removeTransaction` only; delete asks twice (`deleteTransactionRequest`); Undo re-saves the old version, or
     re-records a deleted entry under a NEW id (a tombstone is never revived). Splits, loan legs, transfers,
     investments and multi-account entries are `entryLock`ed: the card opens their own form.
+  - **Entries are listed by the app (v10.144.0).** A lookup that asks for transactions, "when", "which account" or
+    "where is it recorded" is `entryListReply` (no model: given totals, the model invented a date). A stated paid day
+    rides on `bill_paid.paidOn` into `payRecurringNow(id, due, paidOn)`; never today when they named another day.
   - A popup that must escape a clipping card (`overflow-hidden`) is drawn in a portal at a fixed position,
     as `OverflowMenu` is (v10.106.0); never an absolutely placed menu inside such a card.
   - The Dashboard ends with "Learn in a minute" (`components/dashboard/LearnShelf`, lazy so the lesson JSON
