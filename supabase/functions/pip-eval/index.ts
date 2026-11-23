@@ -118,6 +118,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   console.log('[pip-eval] call', {
     op: body.op === 'classify' || body.op === 'phrase' ? body.op : 'other', ok: result.ok,
     tokens: result.ok ? result.usage : undefined, costUsd: result.ok ? result.costUsd : undefined, latencyMs: result.latencyMs,
+    // v10.144.2: why a call failed (a provider throttling a burst showed only as ok:false).
+    ...(result.ok ? {} : { code: result.code, status: result.status }),
   });
   if (!result.ok) return respond({ ok: false, error: result.code, message: result.message }, 502, origin);
   return respond({ ok: true, text: result.text, usage: result.usage, costUsd: result.costUsd, latencyMs: result.latencyMs }, 200, origin);

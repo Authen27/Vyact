@@ -20,21 +20,44 @@ import {
 } from '../lib/pipEval/score';
 
 const DEV = import.meta.env.DEV;
-const CONCURRENCY = 4;
+// v10.144.2: one call at a time, spaced. The first live run (23 Nov) sent four at once and the model provider
+// throttled 296 of 460 within ~180 ms; spaced calls all succeeded. A throttled call is retried with backoff.
+const CONCURRENCY = 1;
+const MIN_GAP_MS = 1_200;
+const RETRY_DELAYS_MS = [2_000, 4_000, 8_000];
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 interface Run { check: Check; results: CaseResult[]; done: number; total: number; costUsd: number; startedAt: string; finishedAt?: string; dry: boolean }
 
 /** The live transport: Pip's own prompts on the server, the production model, staff only. */
 function evalCall(onCost: (usd: number) => void): ModelCall {
-  return async ({ op, user, offending }) => {
+  let last = 0;
+  const once = async (body: Record<string, unknown>): Promise<string> => {
     if (!supabase) throw new Error('No cloud connection');
-    const { data, error } = await supabase.functions.invoke<{ ok: boolean; text?: string; message?: string; costUsd?: number | null }>('pip-eval', {
-      body: { op, input: user, ...(offending?.length ? { offending } : {}) },
-    });
-    if (error) throw new Error(error.message);
+    const wait = last + MIN_GAP_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    last = Date.now();
+    const { data, error } = await supabase.functions.invoke<{ ok: boolean; text?: string; message?: string; error?: string; costUsd?: number | null }>('pip-eval', { body });
+    if (error) {
+      // The function's own answer (error code and message), not the client's "non-2xx status".
+      const ctx = (error as { context?: Response }).context;
+      const detail = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) as { error?: string; message?: string } | null : null;
+      throw new Error(detail?.message ? `${detail.error ?? 'error'}: ${detail.message}` : error.message);
+    }
     if (!data?.ok || !data.text) throw new Error(data?.message ?? 'no answer');
     if (typeof data.costUsd === 'number') onCost(data.costUsd);
     return data.text;
+  };
+  return async ({ op, user, offending }) => {
+    const body = { op, input: user, ...(offending?.length ? { offending } : {}) };
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await once(body);
+      } catch (err) {
+        if (attempt >= RETRY_DELAYS_MS.length) throw err;
+        await sleep(RETRY_DELAYS_MS[attempt]);
+      }
+    }
   };
 }
 
@@ -95,7 +118,7 @@ export default function StaffPipEval() {
       } else {
         const items = answerItems();
         setRun({ check, results: [], done: 0, total: items.length, costUsd: 0, startedAt, dry });
-        await inPool(items, 2, () => stop.current, async k => {
+        await inPool(items, CONCURRENCY, () => stop.current, async k => {
           push(await answerCheck(k, dry ? dryCall(k) : live), items.length);
         });
       }
@@ -139,7 +162,7 @@ export default function StaffPipEval() {
         <div className="grid gap-3 sm:grid-cols-3">
           <CheckButton title="Facts" note="No model. Pip's own logic on the ideal reading. Also runs in CI." disabled={running}
             onRun={() => void start('facts', false)} />
-          <CheckButton title="Understanding" note={`${counts.wordings} real-model reads of each wording (a few cents).`} disabled={running || (!staff && !DEV)}
+          <CheckButton title="Understanding" note={`${counts.wordings} real-model reads, one at a time (about 12 minutes, a few cents).`} disabled={running || (!staff && !DEV)}
             onRun={() => void start('understanding', false)} onDry={DEV ? () => void start('understanding', true) : undefined} />
           <CheckButton title="Answers" note={`${counts.answers} questions answered end to end by the real model.`} disabled={running || (!staff && !DEV)}
             onRun={() => void start('answers', false)} onDry={DEV ? () => void start('answers', true) : undefined} />
