@@ -6,8 +6,9 @@
 //   · reconcile  → reconcileAccount (the Reconcile sheet's path: an offset with a dated log, never a transaction)
 //   · account    → upsertAccount (a patch over the account; the store keeps one default and its guards)
 //   · debt       → lib/debtBuild.ts buildDebt, then upsertDebt (the loan form's one builder)
+//   · entry      → upsertTransaction / removeTransaction, as the transaction form saves and deletes (v10.144.0)
 // The person needs the same permission the app asks for. A rename, a default, an archive and a new debt offer Undo.
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Check, PencilLine, X } from 'lucide-react';
 import { useStore } from '../../store';
 import { Input, Select } from '../ui/Input';
@@ -19,9 +20,13 @@ import { confirmSheet } from '../../lib/confirmSheet';
 import { appNavigate } from '../../lib/appNavigation';
 import { formPath } from '../../lib/formRoutes';
 import { can } from '../../lib/permissions';
-import { DEBT_TYPES } from '../../constants';
+import { DEBT_TYPES, EXPENSE_CATEGORIES, INCOME_CATEGORIES, getCat } from '../../constants';
+import { accountValueOf } from '../../lib/accountBalance';
+import { txnAccountLabel } from '../../lib/accounts';
+import { deleteTransactionRequest } from '../../lib/confirmCopy';
+import { entryLock, entryName } from '../../lib/pipEntry';
 import type { ProposedAction } from '../../lib/askVyactResponses';
-import type { Account } from '../../types';
+import type { Account, Transaction } from '../../types';
 
 export type ActionStatus = 'saved' | 'cancelled';
 
@@ -36,11 +41,13 @@ export default function ActionCard({ action, status, onSettled, onLeave }: {
 }) {
   const myRole = useStore(s => s.myRole);
   const allowed = action.kind === 'debt' ? can(myRole, 'manage_debts')
+    : action.kind === 'entry' ? can(myRole, action.mode === 'delete' ? 'delete_transaction' : 'edit_transaction')
     : action.kind === 'bill_paid' ? can(myRole, 'add_transaction') : can(myRole, 'edit_transaction');
 
   let body: React.ReactNode;
   if (action.kind === 'reconcile') body = <ReconcileProposal action={action} allowed={allowed} onSettled={onSettled} onLeave={onLeave} />;
   else if (action.kind === 'account') body = <AccountProposal action={action} allowed={allowed} onSettled={onSettled} onLeave={onLeave} />;
+  else if (action.kind === 'entry') body = <EntryProposal action={action} allowed={allowed} onSettled={onSettled} onLeave={onLeave} />;
   else if (action.kind === 'bill_paid') body = <BillPaidProposal action={action} allowed={allowed} onSettled={onSettled} onLeave={onLeave} />;
   else body = <DebtProposal action={action} allowed={allowed} onSettled={onSettled} onLeave={onLeave} />;
 
@@ -361,6 +368,10 @@ function BillPaidProposal({ action, allowed, onSettled, onLeave }: ProposalProps
   const toast = useStore(s => s.toast);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const todayIso = new Date().toLocaleDateString('en-CA');
+  // v10.144.0 (owner, 23 Nov): the day they said they paid, which they can change; today when they named none.
+  const [paidOn, setPaidOn] = useState(action.paidOn ?? todayIso);
+  const validDay = /^\d{4}-\d{2}-\d{2}$/.test(paidOn) && paidOn <= todayIso;
 
   // The card holds for the occurrence it was made for: paid or moved on since, it says so.
   if (!schedule || !schedule.active || schedule.nextDueDate !== action.dueDate) {
@@ -375,7 +386,7 @@ function BillPaidProposal({ action, allowed, onSettled, onLeave }: ProposalProps
     setBusy(true);
     setError(null);
     try {
-      const txn = await payRecurringNow(schedule.id, action.dueDate);
+      const txn = await payRecurringNow(schedule.id, action.dueDate, paidOn);
       if (!txn) { setError('Not recorded: this bill has moved on since. Check Recurring.'); return; }
       toast(`${action.name} marked paid: ${fmt(action.amount, base)}`, 'success', { label: 'Undo', run: () => {
         void (async () => { await removeTransaction(txn.id); await unskipRecurring(before); })()
@@ -398,7 +409,12 @@ function BillPaidProposal({ action, allowed, onSettled, onLeave }: ProposalProps
         <Row label="Was due" value={formatShort(action.dueDate)} />
         {from && <Row label="Paid from" value={from} />}
       </div>
-      <Buttons confirmLabel="Mark paid" busy={busy} error={error} allowed={allowed}
+      <label className="block mt-2">
+        <span className="ui-label block mb-1">Paid on</span>
+        <Input type="date" value={paidOn} max={todayIso} onChange={e => { setPaidOn(e.target.value); setError(null); }} aria-label="Paid on" />
+      </label>
+      {!validDay && <p className="mt-2 text-[12px] text-ink-mid">The day it was paid can't be in the future.</p>}
+      <Buttons confirmLabel="Mark paid" busy={busy} error={error} allowed={allowed} disabled={!validDay}
         onConfirm={() => void approve()} onEdit={() => { onLeave(); appNavigate('/recurring'); }} onCancel={() => onSettled('cancelled')} />
     </>
   );
@@ -407,4 +423,224 @@ function BillPaidProposal({ action, allowed, onSettled, onLeave }: ProposalProps
 const SHORT_MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function formatShort(iso: string): string {
   return `${Number(iso.slice(8, 10))} ${SHORT_MONTH[Number(iso.slice(5, 7)) - 1] ?? ''}`.trim();
+}
+
+// ── Entry: correct or delete one already recorded (v10.144.0) ──────────────────────────────────────────────
+// The entry is chosen from the ones that fit (when more than one does); a split, a loan payment, a transfer or an
+// investment opens its own form instead. An edit shows each change as was → now; a delete asks again (the form's
+// own sheet). Both offer Undo.
+type EntryAction = Extract<ProposedAction, { kind: 'entry' }>;
+
+function EntryProposal({ action, allowed, onSettled, onLeave }: ProposalProps<EntryAction>) {
+  const transactions = useStore(s => s.transactions);
+  const accounts = useStore(s => s.accounts);
+  const rows = useMemo(() => action.candidates.map(id => transactions.find(t => t.id === id)).filter((t): t is Transaction => !!t),
+    [action.candidates, transactions]);
+  const [pickedId, setPickedId] = useState(action.candidates[0]);
+  const group = useId();
+  const t = rows.find(r => r.id === pickedId) ?? rows[0];
+  if (!t) return <p className="text-[13px] text-ink-mid">That entry is no longer in your records, so nothing was changed.</p>;
+
+  const accountName = (r: Transaction) => accounts.find(a => a.id === (r.type === 'income' ? r.toAccountId : r.accountId))?.name;
+  const picker = rows.length > 1 && (
+    <fieldset className="mb-3 space-y-1.5" data-testid="pip-entry-picker">
+      <legend className="ui-label block mb-1">Which entry?</legend>
+      {rows.map(r => (
+        <label key={r.id} className="flex items-center gap-2 text-[13px] text-ink min-h-[32px]">
+          <input type="radio" name={group} checked={r.id === t.id} onChange={() => setPickedId(r.id)} />
+          <span className="min-w-0 truncate">
+            {formatShort(r.date)} · {entryName(r)} · <span className="num">{fmt(r.amount, r.currency)}</span>
+            {accountName(r) ? ` · ${accountName(r)}` : ''}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+
+  const lock = entryLock(t);
+  if (lock) {
+    const open = () => {
+      onLeave();
+      appNavigate(lock.opens === 'split' ? formPath.splitEdit(t.id) : lock.opens === 'loan' ? '/debts' : formPath.transactionEdit(t.id));
+    };
+    return (
+      <>
+        <div className="text-[13.5px] font-semibold text-ink mb-2">{action.mode === 'delete' ? 'Delete entry' : 'Change entry'}</div>
+        {picker}
+        <p className="text-[13px] text-ink-mid">{entryName(t)} is {lock.reason}, so it's changed in its own form, where everything it moves changes with it.</p>
+        <div className="flex flex-wrap gap-2 mt-3">
+          <button type="button" className="btn-primary flex-1" onClick={open}>Open it</button>
+          <button type="button" className="btn-ghost" onClick={() => onSettled('cancelled')} data-testid="pip-action-cancel">Cancel</button>
+        </div>
+      </>
+    );
+  }
+  return action.mode === 'delete'
+    ? <EntryDelete key={t.id} t={t} picker={picker} allowed={allowed} onSettled={onSettled} onLeave={onLeave} />
+    : <EntryEdit key={t.id} t={t} changes={action.changes} picker={picker} allowed={allowed} onSettled={onSettled} onLeave={onLeave} />;
+}
+
+interface EntryPartProps {
+  t: Transaction;
+  picker: React.ReactNode;
+  allowed: boolean;
+  onSettled: (status: ActionStatus) => void;
+  onLeave: () => void;
+}
+
+function EntryEdit({ t, changes, picker, allowed, onSettled, onLeave }: EntryPartProps & { changes?: EntryAction['changes'] }) {
+  const accounts = useStore(s => s.accounts);
+  const upsertTransaction = useStore(s => s.upsertTransaction);
+  const toast = useStore(s => s.toast);
+  const currentAccount = (t.type === 'income' ? t.toAccountId : t.accountId) ?? '';
+  const [description, setDescription] = useState(changes?.description ?? t.description ?? '');
+  const [amount, setAmount] = useState(String(changes?.amount ?? t.amount));
+  const [category, setCategory] = useState(changes?.category ?? t.category);
+  const [date, setDate] = useState(changes?.date ?? t.date);
+  const [accountId, setAccountId] = useState(changes?.accountId ?? currentAccount);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const categories = (t.type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).filter(c => c.id !== 'loan_emi');
+  const categoryOptions = !t.category || categories.some(c => c.id === t.category) ? categories : [getCat(t.category), ...categories];
+  const accountOptions = accounts.filter(a => (!a.isArchived && a.kind !== 'loan') || a.id === currentAccount);
+  const nameOf = (id: string) => accounts.find(a => a.id === id)?.name ?? '—';
+  const todayIso = new Date().toLocaleDateString('en-CA');
+  const amt = Number(amount.replace(/,/g, ''));
+  const validAmount = Number.isFinite(amt) && amt > 0;
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= todayIso;
+  const diff = {
+    description: description.trim() !== (t.description ?? '').trim(),
+    amount: validAmount && round2(amt) !== round2(t.amount),
+    category: category !== t.category,
+    date: date !== t.date,
+    account: accountId !== currentAccount,
+  };
+  const changed = Object.values(diff).some(Boolean);
+  const problem = !validAmount ? 'Enter an amount above zero.'
+    : !validDate ? "The date can't be in the future."
+    : !description.trim() ? 'Give the entry a name.' : null;
+  const was = (show: boolean, value: string) => show && <span className="block mt-0.5 text-[11.5px] text-ink-dim">Was {value}</span>;
+
+  async function approve() {
+    if (problem || !changed) return;
+    const before = t;
+    const account = accounts.find(a => a.id === accountId);
+    const accountPatch: Partial<Transaction> = !diff.account || !account ? {}
+      : t.type === 'income' ? { toAccountId: account.id, paymentMethod: accountValueOf(account) }
+      : { accountId: account.id, paymentMethod: accountValueOf(account) };
+    setBusy(true);
+    setError(null);
+    try {
+      const saved = await upsertTransaction({ ...t, description: description.trim(), amount: round2(amt), category, date, ...accountPatch });
+      toast(`${description.trim()} updated`, 'success', { label: 'Undo', run: () => {
+        // Back to what it was, over the version just saved (the edit's own concurrency check).
+        const now = useStore.getState().transactions.find(x => x.id === saved.id);
+        void upsertTransaction({ ...before, updated_at: now?.updated_at ?? saved.updated_at })
+          .catch(e => toast(`Undo failed: ${(e as Error).message}`, 'error'));
+      } });
+      onSettled('saved');
+    } catch (e) {
+      setError(`Not changed: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="text-[13.5px] font-semibold text-ink mb-2">Change entry</div>
+      {picker}
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2">
+        <label className="min-[420px]:col-span-2 block">
+          <span className="ui-label block mb-1">Name</span>
+          <Input value={description} onChange={e => { setDescription(e.target.value); setError(null); }} maxLength={80} aria-label="Entry name" />
+          {was(diff.description, t.description || '—')}
+        </label>
+        <label className="block">
+          <span className="ui-label block mb-1">Amount</span>
+          <Input inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setError(null); }} aria-label="Amount" />
+          {was(diff.amount, fmt(t.amount, t.currency))}
+        </label>
+        <label className="block">
+          <span className="ui-label block mb-1">Date</span>
+          <Input type="date" value={date} max={todayIso} onChange={e => { setDate(e.target.value); setError(null); }} aria-label="Date" />
+          {was(diff.date, formatShort(t.date))}
+        </label>
+        <label className="block">
+          <span className="ui-label block mb-1">Category</span>
+          <Select value={category} onChange={e => { setCategory(e.target.value); setError(null); }} aria-label="Category">
+            {categoryOptions.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </Select>
+          {was(diff.category, getCat(t.category).label)}
+        </label>
+        <label className="block">
+          <span className="ui-label block mb-1">{t.type === 'income' ? 'Paid into' : 'Paid from'}</span>
+          <Select value={accountId} onChange={e => { setAccountId(e.target.value); setError(null); }} aria-label="Account">
+            {!currentAccount && <option value="">—</option>}
+            {accountOptions.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </Select>
+          {was(diff.account, nameOf(currentAccount))}
+        </label>
+      </div>
+      {problem && <p className="mt-2 text-[12px] text-ink-mid">{problem}</p>}
+      {!problem && !changed && <p className="mt-2 text-[12px] text-ink-mid">Change what's wrong above, then tap Save.</p>}
+      <Buttons confirmLabel="Save" busy={busy} error={error} allowed={allowed} disabled={!!problem || !changed}
+        onConfirm={() => void approve()} onEdit={() => { onLeave(); appNavigate(formPath.transactionEdit(t.id)); }}
+        onCancel={() => onSettled('cancelled')} />
+    </>
+  );
+}
+
+function EntryDelete({ t, picker, allowed, onSettled }: EntryPartProps) {
+  const accounts = useStore(s => s.accounts);
+  const assets = useStore(s => s.assets);
+  const debts = useStore(s => s.debts);
+  const upsertTransaction = useStore(s => s.upsertTransaction);
+  const removeTransaction = useStore(s => s.removeTransaction);
+  const toast = useStore(s => s.toast);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const account = txnAccountLabel(t, accounts, assets, debts);
+  const category = t.category ? getCat(t.category).label : null;
+
+  async function approve() {
+    // Asked a second time, in the transaction form's own words.
+    const ok = await confirmSheet(deleteTransactionRequest({
+      name: t.description?.trim() ?? '', amount: fmt(Math.abs(t.amount), t.currency), where: [category, account].filter(Boolean).join(' and '),
+    }));
+    if (!ok) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await removeTransaction(t.id);
+      // Undo records it again as a new entry with the same details: a deleted row is a tombstone other devices
+      // have already been told about, and is never brought back.
+      const { id: _id, created_at: _c, updated_at: _u, created_by: _b, ...rest } = t;
+      toast(`${entryName(t)} deleted`, 'info', { label: 'Undo', run: () => {
+        void upsertTransaction({ ...rest, id: uid() }).catch(e => toast(`Undo failed: ${(e as Error).message}`, 'error'));
+      } });
+      onSettled('saved');
+    } catch (e) {
+      setError(`Not deleted: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="text-[13.5px] font-semibold text-ink mb-2">Delete entry</div>
+      {picker}
+      <div className="space-y-1">
+        <Row label="Entry" value={entryName(t)} strong />
+        <Row label="Amount" value={fmt(t.amount, t.currency)} />
+        <Row label="Date" value={formatShort(t.date)} />
+        {category && <Row label="Category" value={category} />}
+        {account && <Row label={t.type === 'income' ? 'Paid into' : 'Paid from'} value={account} />}
+      </div>
+      <Buttons confirmLabel="Delete" busy={busy} error={error} allowed={allowed}
+        onConfirm={() => void approve()} onCancel={() => onSettled('cancelled')} />
+    </>
+  );
 }

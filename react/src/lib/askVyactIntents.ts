@@ -141,6 +141,8 @@ export type AssistantIntentId =
   /** v10.141.0 (owner, 21 Nov 2026) — changes Pip proposes and the person confirms in the chat
    *  (ProposedAction): an account's real balance, an account's name / default / archive, a new debt. */
   | 'act.reconcile' | 'act.account' | 'capture.debt'
+  /** v10.144.0 — correcting or deleting an entry already recorded (lib/pipEntry), confirmed on a card. */
+  | 'act.entry'
   | 'fallback';
 
 export interface IntentResult {
@@ -168,6 +170,7 @@ const BUCKET_OF: Record<AssistantIntentId, AssistantBucket | 'none'> = {
   'learn.concept': 'none',
   'off_topic': 'none',
   'act.reconcile': 'capture', 'act.account': 'capture', 'capture.debt': 'capture',
+  'act.entry': 'capture',
   fallback: 'none',
 };
 

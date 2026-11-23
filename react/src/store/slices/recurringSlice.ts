@@ -23,7 +23,9 @@ export interface RecurringSlice {
   approveRecurring: (id: string, occurrenceDate: string) => Promise<boolean>;
   /** v10.143.0 — "I paid it": the due payment recorded as paid today, even before its date, and the schedule moved
    *  on. Returns the transaction written, or null when the occurrence is no longer the due one. */
-  payRecurringNow: (id: string, occurrenceDate: string) => Promise<Transaction | null>;
+  /** v10.143.0 — the due payment, recorded paid: on `paidOn` when the person named the day (v10.144.0), else today
+   *  (or the due day, when that has passed). Never a day in the future. */
+  payRecurringNow: (id: string, occurrenceDate: string, paidOn?: string) => Promise<Transaction | null>;
   /** Skip ONLY the occurrence named, and only while it is the one due (W4d); false when already handled. */
   skipRecurring: (id: string, occurrenceDate: string) => Promise<boolean>;
   /** Aurora 4.0 CF8 — Undo a skip: put the schedule back as it was before `skipRecurring`. */
@@ -126,11 +128,12 @@ export const createRecurringSlice: StateCreator<Store, [], [], RecurringSlice> =
   // v10.143.0 (owner, 22 Nov 2026) — Pip's "Mark paid": the same as Approve, but paid on the day it was actually
   // paid (today), which may be before it was due. The id stays the occurrence's own (recurringInstanceId), so the
   // server's posting and another device can never record it twice.
-  payRecurringNow: async (id, occurrenceDate) => {
+  payRecurringNow: async (id, occurrenceDate, statedDay) => {
     const schedule = get().recurringSchedules.find(row => row.id === id);
     if (!schedule?.active || schedule.nextDueDate !== occurrenceDate) return null;
     const paidOn = today();
-    const transaction = { ...generateTransaction(schedule), date: occurrenceDate < paidOn ? occurrenceDate : paidOn };
+    const stated = statedDay && /^\d{4}-\d{2}-\d{2}$/.test(statedDay) && statedDay <= paidOn ? statedDay : null;
+    const transaction = { ...generateTransaction(schedule), date: stated ?? (occurrenceDate < paidOn ? occurrenceDate : paidOn) };
     if (!get().transactions.some(row => row.id === transaction.id)) {
       await get().upsertTransaction(transaction);
     }

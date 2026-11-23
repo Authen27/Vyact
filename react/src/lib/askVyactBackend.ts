@@ -39,6 +39,7 @@ import {
   InventedFigureError, ModelLimitError, ModelUnavailableError, OffScopeReplyError, LOW_CONFIDENCE, type ModelCall,
 } from './askVyactLlm';
 import type { EarlierTurn } from './askVyactLlm';
+import { resolveEntryChange, entryAcknowledgement, entryDay, wantsEntryList, entryListReply } from './pipEntry';
 import { resolveConfiguredModelCall } from './askVyactModelCall';
 import { isAskVyactBucketEnabled, FEATURES } from '../config/features';
 
@@ -637,6 +638,12 @@ const FEEDBACK_WORDS = /\b(not what i (expected|asked|wanted|meant)|wasn'?t (the
  */
 function unsupportedReply(text: string): string {
   const t = normalise(text);
+  // v10.144.0 (owner, 23 Nov): "can I upload my bank statement?" is its own question, with its own answer.
+  if (/\b(upload|statement|pdf|csv|excel|spreadsheet|file)\b/.test(t) && !/\b(sms|email|e-mail|gmail|inbox)\b/.test(t)) {
+    return "I can't read a bank statement file yet, so uploading one won't record anything. Here's what works today: "
+      + 'paste one bank or card message (or one line of the statement) into this chat and I\'ll turn it into an entry for '
+      + 'you to confirm. Or tell me what you spent, like "450 lunch hdfc yesterday".';
+  }
   if (/\b(sms|text messages?|messages|inbox|email|e-mail|gmail|bank (account|statement)|statement|net ?banking|upi app)\b/.test(t)) {
     return "I can't read your SMS, emails or bank account from here. Here's what works: paste a bank or card "
       + "message into this chat and I'll turn it into an entry for you to confirm, one at a time. Or tell me what "
@@ -656,6 +663,9 @@ function unsupportedReply(text: string): string {
 // ── v10.107.0 — scope: replies that need no model ─────────────────────────────
 
 /** Not about money: one line, and what Pip does instead (the chips). Never a lecture. */
+/** v10.144.0 — the person asks for the last answer again, more simply. */
+const REPHRASE_WORDS = /\b(rephrase|re-phrase|confusing|confused|simpler|simply|plain(er)? (words|english)|say (that|it) again|explain (that|it) again|didn'?t (get|understand)|don'?t understand|not clear|unclear)\b/;
+
 const OFF_TOPIC_REPLY = "I only help with your household's money, so I'll leave that one. "
   + 'I can tell you what you spent, check your budgets and bills, or plan your cushion and savings.';
 
@@ -1203,12 +1213,38 @@ function paidBillOf(e: IntentResult['entities'], ctx: AssistantContext): Resolve
   const lookalike = fromSchedule ? undefined : ctx.transactions.find(t => t.type === 'expense' && Math.abs(t.amount - amount) < 0.5
     && t.date >= addDaysISO(today, -5) && billWords(t.description).some(w => nameWords.includes(w)));
   const already = fromSchedule ?? lookalike;
+  // v10.144.0 (owner, 23 Nov): "paid my jio fiber bill on Saturday - 21st Nov" is recorded ON the 21st, not today.
+  const paidOn = entryDay(typeof e.date === 'string' ? e.date : undefined, wallClock(ctx.tz)) ?? dayInText(e.text, ctx);
+  if (already && paidOn && paidOn !== today && already.date !== paidOn && !already.emiSplit
+    && Math.abs(Date.parse(`${already.date}T00:00:00Z`) - Date.parse(`${paidOn}T00:00:00Z`)) <= 10 * 86_400_000) {
+    // Already recorded, on another day: the correction is to that entry's date, shown on the entry card.
+    return { kind: 'capture', outcome: 'proposed', vars: { amount: money(already.amount, ctx) },
+      action: { kind: 'entry', mode: 'edit', candidates: [already.id], changes: { date: paidOn } } };
+  }
   if (already) {
     return { kind: 'capture', outcome: 'needs_detail', vars: { question:
       `${name} is already recorded: ${money(already.amount, ctx)} on ${dayMonth(already.date)}. Nothing to add, so there's no duplicate.` } };
   }
   return { kind: 'capture', outcome: 'proposed', vars: { amount: money(amount, ctx) },
-    action: { kind: 'bill_paid', scheduleId: r.id, name, amount, dueDate: r.nextDueDate } };
+    action: { kind: 'bill_paid', scheduleId: r.id, name, amount, dueDate: r.nextDueDate, ...(paidOn && paidOn !== today ? { paidOn } : {}) } };
+}
+
+/** A day named in free text ("on Saturday - 21st Nov", "on the 21st", "yesterday"), or undefined. */
+function dayInText(text: string, ctx: AssistantContext): string | undefined {
+  const t = normalise(text);
+  const now = wallClock(ctx.tz);
+  const MON = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*';
+  const patterns = [
+    new RegExp(`\\b(\\d{1,2}(?:st|nd|rd|th)?\\s+${MON})\\b`), new RegExp(`\\b(${MON}\\s+\\d{1,2})(?:st|nd|rd|th)?\\b`),
+    /\bon (?:the )?(\d{1,2}(?:st|nd|rd|th))\b/, /\b(yesterday|today)\b/,
+    /\bon (?:last )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/,
+  ];
+  for (const re of patterns) {
+    const m = re.exec(t);
+    const day = m ? entryDay(m[1], now) : null;
+    if (day) return day;
+  }
+  return undefined;
 }
 
 /** The deterministic sentence above a proposal card: what will change, and that nothing has yet. */
@@ -1227,8 +1263,9 @@ function proposalAcknowledgement(action: ProposedAction, ctx: AssistantContext):
         : action.debtType === 'line_of_credit'
           ? `Here's ${action.name}, with ${money(action.amount, ctx)} used. Add the rate if you know it.${tail}`
           : `Here's a debt of ${money(action.amount, ctx)}${action.name !== 'Loan' ? ` to ${action.name}` : ''}.${tail}`;
+    case 'entry': return entryAcknowledgement(action, ctx);
     case 'bill_paid':
-      return `Got it: ${action.name}, ${money(action.amount, ctx)}, paid today (it was due ${dayMonth(action.dueDate)}). Check it below and tap Confirm. Nothing is recorded until you do.`;
+      return `Got it: ${action.name}, ${money(action.amount, ctx)}, paid ${action.paidOn ? `on ${dayMonth(action.paidOn)}` : 'today'} (it was due ${dayMonth(action.dueDate)}). Check it below and tap Confirm. Nothing is recorded until you do.`;
   }
 }
 
@@ -1518,6 +1555,8 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       }
       return { kind: 'capture', outcome: 'proposed', action: { kind: 'account', change, accountId: id, accountName: name }, vars: { account: name } };
     }
+    // v10.144.0 — an entry already recorded, corrected or deleted on a card (lib/pipEntry).
+    case 'act.entry': return resolveEntryChange(intent, ctx);
     case 'capture.debt': {
       if (e.amount == null) return { kind: 'capture', outcome: 'missing_amount', vars: {} };
       const direction = debtDirectionOf(e);
@@ -2567,6 +2606,7 @@ const INTENT_LABEL: Record<string, string> = {
   'act.reconcile': "updating an account's balance",
   'act.account': 'changing an account',
   'capture.debt': 'adding a debt',
+  'act.entry': 'changing an entry',
 };
 
 export async function runAssistant(
@@ -2635,6 +2675,11 @@ export async function runAssistant(
     };
   }
 
+  // v10.144.0 (owner, 23 Nov): "your statements were confusing, rephrase" re-answered with MORE figures. A request to
+  // say the last answer again is marked, and the phrase step answers it in fewer, plainer sentences.
+  if (earlier.length && REPHRASE_WORDS.test(normalise(utterance))) {
+    intent = { ...intent, entities: { ...intent.entities, simpler: true } };
+  }
   // Per-bucket gate: a disabled bucket degrades to a clarifying fallback (§2).
   const gated = intent.bucket !== 'none' && !isAskVyactBucketEnabled(intent.bucket);
   const effective: IntentResult = gated
@@ -2696,6 +2741,17 @@ export async function runAssistant(
       return {
         reply: list, bucket: effective.bucket, intentId: effective.id, clarify: false,
         chips: normaliseChips([{ label: 'Best way to pay them off', prompt: 'What is the best way to pay off my debts?' }]),
+        allowedFigures: [...new Set(list.match(/\d[\d,]*(?:\.\d+)?/g) ?? [])],
+      };
+    }
+  }
+  // v10.144.0 (owner, 23 Nov 2026) — "show my transactions", "when", "which account", "where is it recorded": the
+  // entries themselves, written here (names never go to the model; the model, given totals, invented a date).
+  if ((effective.id === 'interpret.lookup' || effective.id === 'interpret.diagnostic') && wantsEntryList(utterance)) {
+    const list = entryListReply(effective.entities, ctx, utterance);
+    if (list) {
+      return {
+        reply: list, bucket: effective.bucket, intentId: effective.id, clarify: false,
         allowedFigures: [...new Set(list.match(/\d[\d,]*(?:\.\d+)?/g) ?? [])],
       };
     }

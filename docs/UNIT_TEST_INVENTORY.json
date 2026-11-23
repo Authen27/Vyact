@@ -2145,6 +2145,27 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipEditEntry.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 10,
+      "tests": [
+        "finding the entry and the change (v10.144.0) PIP-ENT-001 · \"that 4500 at DMart yesterday was groceries, not shopping\": that entry, with the category change",
+        "finding the entry and the change (v10.144.0) PIP-ENT-002 · \"I typed 1200 for chai, it was 120\": the 1,200 entry, to 120; an amount not in their words is dropped",
+        "finding the entry and the change (v10.144.0) PIP-ENT-003 · \"delete the duplicate Swiggy order\": the later of two lookalikes, said as such",
+        "finding the entry and the change (v10.144.0) PIP-ENT-004 · several fits: the latest four to choose from, newest first, with how many more",
+        "finding the entry and the change (v10.144.0) PIP-ENT-005 · \"delete the last entry\" is the one added last; nothing to go on asks; nothing found says so",
+        "finding the entry and the change (v10.144.0) PIP-ENT-006 · a detail they described wrongly is loosened; the name and the day never are",
+        "finding the entry and the change (v10.144.0) PIP-ENT-007 · a move to another account and a new date, read from the words",
+        "finding the entry and the change (v10.144.0) PIP-ENT-008 · a split, a loan payment or a transfer is offered to open in its own form",
+        "the day an entry was recorded (v10.144.0) PIP-ENT-009 · \"the 3rd\", \"20 Nov\", \"Nov 30\", \"Friday\", \"last friday\", \"yesterday\"; never ahead",
+        "through the assistant (v10.144.0) PIP-ENT-010 · act.entry comes back as a card, written with no model call"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipGatewayOneTrip.test.ts",
       "feature": "Pip answer timings",
       "availability": "conditional",
@@ -2197,6 +2218,27 @@
         "Pip turn timings (v10.106.3) PIP-LAT-015 · local-only mode writes nothing",
         "Pip turn timings (v10.106.3) PIP-LAT-016 · the chat times every model call of the turn and logs the stages with each outcome",
         "Pip turn timings (v10.106.3) T5C-001 · only a turn that called the model writes a row (FE-PIP-09: the gateway meters every call)"
+      ]
+    },
+    {
+      "app": "react",
+      "file": "react/src/lib/__tests__/pipLearnings.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 10,
+      "tests": [
+        "payRecurringNow on a stated day (v10.144.0) PIP-LRN-010 · recorded on the day they paid; a future day falls back to today",
+        "saying it again, and the statement (v10.144.0) PIP-LRN-008 · \"your statements were confusing, rephrase\" is answered simpler; a fresh question is not",
+        "saying it again, and the statement (v10.144.0) PIP-LRN-009 · \"Can I upload my bank statement?\" says what a statement can and cannot do today",
+        "the day a bill was paid (v10.144.0) PIP-LRN-001 · \"on Saturday - 21st Nov\": the card carries that day, and says so",
+        "the day a bill was paid (v10.144.0) PIP-LRN-002 · already recorded on another day: that entry, with its date changed (a month-old one is left alone)",
+        "the day a bill was paid (v10.144.0) PIP-LRN-003 · \"The payment was done on 21st Nov, not today\": the entry just recorded, to that day",
+        "the day a bill was paid (v10.144.0) PIP-LRN-004 · entryDay reads a day named twice",
+        "the entries themselves (v10.144.0) PIP-LRN-005 · which questions want entries, not a total",
+        "the entries themselves (v10.144.0) PIP-LRN-006 · \"where did I spend on utilities and when?\": each entry with its day and account, and the total; no model",
+        "the entries themselves (v10.144.0) PIP-LRN-007 · \"show the most recent transaction you recorded\": by when it was added; \"current month\": this month's"
       ]
     },
     {
