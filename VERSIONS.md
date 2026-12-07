@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | **Consumer (React)** | `react/` | **v10.145.1** | https://vyact.app | [`react/CHANGELOG.md`](react/CHANGELOG.md) |
 | **Android** | [Vyact-Android](https://github.com/Authen27/Vyact-Android) | **0.5** *(internal testing; ships consumer v10.107.1)* | Play internal testing | [`docs/VERSIONING.md`](docs/VERSIONING.md) |
-| **Admin** | `admin/` | **v1.6.2** | https://admin.vyact.app | [`admin/CHANGELOG.md`](admin/CHANGELOG.md) |
+| **Admin** | `admin/` | **v1.6.3** | https://admin.vyact.app | [`admin/CHANGELOG.md`](admin/CHANGELOG.md) |
 | **Database (Supabase)** | `supabase/migrations/` | **td-08-09-13-honest-residuals** | n/a — auto-applied by `deploy.yml` via `supabase db push` (TD-20 / PR #16) | [`db/MIGRATIONS.md`](db/MIGRATIONS.md) |
 | **Vanilla shell (archived)** | removed in v7.0.1 | **v5.0** *(final)* | archived — see git history | [§ Vanilla shell history](#vanilla-shell-history-v10--v50) below |
 

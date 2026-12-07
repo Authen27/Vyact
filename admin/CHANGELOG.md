@@ -4,10 +4,15 @@
 >
 > The admin app is a **standalone product**, separate from the consumer app at `react/`. It shares no code with the v1.0–v5.0 vanilla shell at the repo root (which is the *consumer* legacy app). Admin's version line starts at **v1.0.0**.
 >
-> **Current production version: `v1.6.2`**
+> **Current production version: `v1.6.3`**
 > **Live URL:** https://admin.vyact.app
 
 ---
+
+## v1.6.3 — React Router 7 (security) *(2026-12-07)*
+
+Ships with consumer v10.145.1. React Router 6.30.6 → **7.18.7**: December's advisories rated an open redirect high
+and no 6.x fix exists (docs/SECURITY_AUDIT_TRIAGE.md). Pages and links work as before.
 
 ## v1.6.2 — Installs run no package scripts *(2026-10-26)*
 
