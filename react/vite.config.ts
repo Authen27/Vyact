@@ -206,7 +206,10 @@ export default defineConfig({
           groups: [
             { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
             { name: 'motion', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/ },
-            { name: 'vendor-core', test: /node_modules[\\/](react-router|react-router-dom|@remix-run|zustand|dinero\.js|@dinero\.js)[\\/]/ },
+            // v10.145.1: React Router 7 imports react-dom, so React gets its own eager chunk; while it stayed in
+            // the entry, vendor-core and the entry imported each other and the group was folded into the entry.
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'vendor-core', test: /node_modules[\\/](react-router|react-router-dom|@remix-run|cookie|set-cookie-parser|zustand|dinero\.js|@dinero\.js)[\\/]/ },
           ],
         },
       },

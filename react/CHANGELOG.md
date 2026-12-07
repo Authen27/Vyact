@@ -31,6 +31,9 @@ The numbering history has some non-monotonic stretches that we keep documented h
   It was never used (Pip serves only the top row), but turning Bedrock off would have sent every Pip question
   to a free endpoint that may log or train on prompts. The database now refuses to switch on any `:free` model
   (`ai_model_configs_no_free_models_chk`), and the model router never picks one even if it were switched on.
+- **Security:** React Router 6 → **7.18.7** in the app and the admin app. December's advisories rated an open
+  redirect high and no 6.x fix exists (docs/SECURITY_AUDIT_TRIAGE.md). Pages and links work as before; React now
+  has its own cached chunk, so the app entry stays under its budget.
 
 ### v10.145.0 — Fixes from Pip's first live eval *(2026-11-23)*
 
