@@ -266,8 +266,8 @@ export default function Splits() {
     const unsettled = split.participants.filter((p: SplitParticipant) => !p.paid && !p.isYou);
     // v7.3 — polarity inverts on income (see splitsOutstanding for the
     // matching aggregator branches).
-    let owedHere = 0;
-    let youOweHere = 0;
+    let owedHere: number;
+    let youOweHere: number;
     if (!isIncome) {
       owedHere = split.paidBy === 'me'
         ? unsettled.reduce((s: number, p: SplitParticipant) => s + convert(p.share, txn.currency, c, rates), 0)
