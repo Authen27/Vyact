@@ -123,12 +123,12 @@ function SignInPage() {
           <div>
             <label className="font-mono text-[0.58rem] tracking-[0.14em] uppercase text-ink-mid mb-1.5 block">Email</label>
             <input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoFocus
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-none focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-claude" />
           </div>
           <div>
             <label className="font-mono text-[0.58rem] tracking-[0.14em] uppercase text-ink-mid mb-1.5 block">Password</label>
             <input type="password" value={password} onChange={e => setPassword(e.target.value)} required
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-none focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-claude" />
           </div>
           {error && <div className="text-danger text-[0.78rem]">{error}</div>}
           <button type="submit" disabled={submitting}

@@ -90,7 +90,7 @@ export default function Households() {
             <div key={h.id} className="panel p-4">
               <div className="flex items-start justify-between mb-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Home size={14} className="text-ink-dim flex-shrink-0" />
+                  <Home size={14} className="text-ink-dim shrink-0" />
                   <span className="text-[0.92rem] font-semibold text-ink truncate">{h.name}</span>
                 </div>
                 <span className={`inline-block px-2 py-0.5 rounded-pill font-mono text-[0.55rem] tracking-wider uppercase ${TYPE_COLOR[h.type] ?? 'bg-line2 text-ink-dim'}`}>

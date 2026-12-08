@@ -120,7 +120,7 @@ export default function Help() {
             value={query}
             onChange={e => { setQuery(e.target.value); setOpenIdx(null); }}
             placeholder="Search topics…"
-            className="w-full bg-elev border border-line rounded-md pl-8 pr-3 py-2 text-[0.84rem] outline-none focus:border-claude"
+            className="w-full bg-elev border border-line rounded-md pl-8 pr-3 py-2 text-[0.84rem] outline-hidden focus:border-claude"
           />
         </div>
         <div className="flex gap-1.5">
@@ -160,7 +160,7 @@ export default function Help() {
                     ))}
                   </div>
                 </div>
-                <span className="text-ink-dim flex-shrink-0 transition-transform"
+                <span className="text-ink-dim shrink-0 transition-transform"
                   style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}>▾</span>
               </button>
               {isOpen && (

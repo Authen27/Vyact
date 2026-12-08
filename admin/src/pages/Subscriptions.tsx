@@ -77,7 +77,7 @@ export default function Subscriptions() {
       {!loading && rows.length === 0 && !error && (
         <div className="panel p-5 mb-5 border-info/40 bg-info/5">
           <div className="flex items-start gap-3">
-            <Info size={18} className="text-info flex-shrink-0 mt-0.5" />
+            <Info size={18} className="text-info shrink-0 mt-0.5" />
             <div>
               <div className="font-semibold text-ink text-[0.95rem] mb-1">Billing not wired yet</div>
               <p className="text-[0.85rem] text-ink-mid leading-relaxed">
