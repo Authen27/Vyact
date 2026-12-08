@@ -257,11 +257,14 @@ export default function Accounts() {
   );
 }
 
+/** Status TEXT colours: the readable text shade of each status fill (light theme: >= 4.5:1). */
+const STATUS_TEXT = { sage: 'var(--good-text)', honey: 'var(--warn-text)' } as const;
+
 function SummaryTile({ label, amount, currency, tone }: { label: string; amount: number; currency: string; tone?: 'sage' | 'honey' }) {
   return (
     <div className="rounded-r3 p-4 min-w-0" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
       <div className="ui-label mb-2">{label}</div>
-      <span style={tone ? { color: `hsl(var(--${tone}))` } : undefined}>
+      <span style={tone ? { color: STATUS_TEXT[tone] } : undefined}>
         <AnimatedMoney amount={amount} currency={currency} className="num font-bold text-[22px]" />
       </span>
     </div>
@@ -277,7 +280,7 @@ function GroupBar({ icon, name, count, unit, total, tone }: {
         style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }} aria-hidden>{icon}</span>
       <h2 className="font-bold text-[14px] text-ink">{name}</h2>
       {count !== undefined && unit && <span className="text-[12px] text-ink-dim">{count} {count === 1 ? unit[0] : unit[1]}</span>}
-      {total !== undefined && <span className="ml-auto num font-bold text-[15px]" style={{ color: `hsl(var(--${tone}))` }}>{total}</span>}
+      {total !== undefined && <span className="ml-auto num font-bold text-[15px]" style={{ color: STATUS_TEXT[tone] }}>{total}</span>}
     </div>
   );
 }
@@ -371,7 +374,7 @@ function AccountRow({ acc, balance, currency, now, ledgerOpen, onOpen, onReconci
 
         <div className="text-right flex-shrink-0">
           <div className="num font-bold text-[17px]"
-            style={{ color: isCard && balance < 0 ? 'hsl(var(--honey))' : undefined }}>
+            style={{ color: isCard && balance < 0 ? 'var(--warn-text)' : undefined }}>
             {signedMoney(acc, balance, currency)}
           </div>
           {!isCash && (
@@ -447,7 +450,7 @@ function AccountLedger({ account, txns, baseCur, rates }: {
           <span className="flex-1 truncate text-ink-mid">
             {receipt ? `${receipt} paid you back · ${t.description || 'split'}` : (t.description || getCat(t.category).label)}
           </span>
-          <span className="num" style={{ color: impact < 0 ? 'hsl(var(--terra))' : 'hsl(var(--sage))' }}>
+          <span className="num" style={{ color: impact < 0 ? 'var(--crit-text)' : 'var(--good-text)' }}>
             {fmtSigned(impact, baseCur)}
           </span>
           <span className="num text-ink-dim w-20 text-right">{fmtNet(runningAfter, baseCur)}</span>

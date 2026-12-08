@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.147.0`** (consumer)
+> **Current production version: `v10.147.1`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,17 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.147 — One answer about your month, the same words everywhere, and easier to read
+
+### v10.147.1 — Readable status text in light mode *(2026-12-09)*
+
+- **Selected tabs are readable in light mode.** The selected filter tab (All / Month / For You…) used a coral at
+  4.1:1 on its tint; the light theme's coral text is now #9E3D32 (5.1:1 on the tint, 5.6:1 on the page). Dark mode is
+  unchanged.
+- **Found with a real household, not the demo:** the top bar's selected section (Track / Plan / Analyze), positive
+  totals on the Dashboard, card balances on Accounts, the net-worth impact line and bill statuses ("Posts
+  automatically") coloured their TEXT with the status fill colour — 2.6–2.8:1 in light mode. They now use the text
+  shades (good / warn / crit / info), which equal the fills in dark mode.
+- A test now works the ratios out from the theme's own colours and refuses a fill colour used as text.
 
 ### v10.147.0 — Fixes from the UX audit *(2026-12-09)*
 

@@ -429,7 +429,7 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
       <div className="flex justify-between items-start">
         <Link to={`/transactions?month=${mk}`} className="block min-w-0">
           <div className="mono-label mb-1.5">Cash flow · 6 months</div>
-          <div className="num font-bold text-[30px] leading-tight" style={{ color: tone }}>
+          <div className="num font-bold text-[30px] leading-tight" style={{ color: good ? 'var(--good-text)' : 'var(--crit-text)' }}>
             {good ? '+' : ''}<AnimatedMoney amount={net} currency={baseCur} maxChars={10} />
           </div>
         </Link>
@@ -448,7 +448,7 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
           className="glass-panel absolute top-0 z-[2] px-2.5 py-1.5 rounded-r2 text-center whitespace-nowrap pointer-events-none"
           style={{ left: `${(X(sel) / 320) * 100}%`, transform: `translateX(${sel === 0 ? '-8%' : sel === series.length - 1 ? '-92%' : '-50%'})` }}
         >
-          <div className="num text-[12px] font-bold leading-tight" style={{ color: selPt.net >= 0 ? 'hsl(var(--sage))' : 'hsl(var(--terra))' }}>
+          <div className="num text-[12px] font-bold leading-tight" style={{ color: selPt.net >= 0 ? 'var(--good-text)' : 'var(--crit-text)' }}>
             {monLabel(selPt.mk)} · {selPt.net >= 0 ? '+' : '−'}{fmtShort(Math.abs(selPt.net), baseCur)}
           </div>
           {vsAvg !== null && (

@@ -313,7 +313,7 @@ export default function AccountFormModal(props: Props) {
         <Labelled label="Balance">
           <div className="flex items-center gap-3 min-h-[54px] px-4 rounded-r2"
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-            <span className="num font-bold text-[20px] flex-1" style={{ color: liveBalance < 0 ? 'hsl(var(--honey))' : undefined }}>
+            <span className="num font-bold text-[20px] flex-1" style={{ color: liveBalance < 0 ? 'var(--warn-text)' : undefined }}>
               {liveBalance < 0 ? `−${fmt(-liveBalance, baseCurrency)}` : fmt(liveBalance, baseCurrency)}
             </span>
             <Button variant="ghost" onClick={openReconcile}>Reconcile</Button>
@@ -409,7 +409,7 @@ function DayField({ id, label, value, onChange, warn }: {
     <div className="min-w-0">
       <label htmlFor={id} className="block ui-label mb-related">{label}</label>
       <Select id={id} value={value} onChange={e => onChange(e.target.value)}
-        style={{ color: warn && value ? 'hsl(var(--honey))' : undefined }}>
+        style={{ color: warn && value ? 'var(--warn-text)' : undefined }}>
         <option value="">Choose day…</option>
         {DAYS.map(d => <option key={d} value={d}>{ordinal(d)} monthly</option>)}
       </Select>

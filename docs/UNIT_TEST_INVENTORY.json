@@ -154,10 +154,11 @@
       "availability": "available",
       "layer": "contract-unit",
       "owner": "Aurora 4.0 A1: three surface tiers + 12/18/26 radii, Mist text shades + flat wells, one SegRail, underline sub-nav, dark ink on coral, readable toast, calm crash screen, offline strip, Needs you group, copy without Pulse/Goals/custom plans, one-line method notes",
-      "count": 13,
+      "count": 14,
       "tests": [
         "A1 · Aurora 4.0 foundations A1-ER1-001 · the crash screen is calm: what happened, nothing lost, two ways out, copy details",
         "A1 · Aurora 4.0 foundations A1-MIST1-001 · Mist has darker text-only status shades; Nocturne text equals its fills",
+        "A1 · Aurora 4.0 foundations A1-MIST1-002 · Mist accent text is >= 4.5:1 on the canvas and on a selected tab's tint (v10.147.1)",
         "A1 · Aurora 4.0 foundations A1-MIST2-001 · Mist wells are a flat fill with a hairline; Nocturne keeps the inset",
         "A1 · Aurora 4.0 foundations A1-NAV-001 · sub-nav is an underline tab row: 13.5px phones, 14px desktop, no mono cap",
         "A1 · Aurora 4.0 foundations A1-NT1-001 · \"Needs you\" holds unread action cards until handled, above Today and Earlier",

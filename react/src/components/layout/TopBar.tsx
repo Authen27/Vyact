@@ -44,7 +44,7 @@ export function SectionTabs() {
             role="tab" aria-selected={on}
             onClick={() => navigate(s.routes[0].to)}
             className="relative z-[1] border-none bg-transparent px-4 sm:px-5 py-2 font-display font-semibold text-[13.5px] whitespace-nowrap cursor-pointer transition-colors"
-            style={{ color: on ? 'var(--accent)' : 'var(--ff-ink-3)' }}
+            style={{ color: on ? 'var(--accent-text)' : 'var(--ff-ink-3)' }}
           >
             {s.label}
           </button>

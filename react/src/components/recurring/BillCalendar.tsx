@@ -16,6 +16,9 @@ import { offerUndo } from '../../lib/undoable';
 const HORIZONS = [7, 30, 60] as const;
 type Horizon = typeof HORIZONS[number];
 
+/** The readable text shade of each status fill (light theme: >= 4.5:1). */
+const STATUS_TEXT: Record<string, string> = { honey: 'var(--warn-text)', sage: 'var(--good-text)', denim: 'var(--info-text)' };
+
 const STATUS: Record<BillStatus, { label: string; tone: string }> = {
   'awaiting-approval': { label: 'Awaiting your approval', tone: 'honey' },
   auto: { label: 'Posts automatically', tone: 'sage' },
@@ -122,7 +125,7 @@ export default function BillCalendar() {
                       <span className="text-lg leading-none w-6 text-center" aria-hidden>{item.type === 'investment' ? '📈' : cat.icon}</span>
                       <div className="flex-1 min-w-[10rem]">
                         <div className="text-sm text-ink [overflow-wrap:anywhere]">{item.description || cat.label}</div>
-                        <div className={`text-xs ${status.tone === 'ink-dim' ? 'text-ink-dim' : ''}`} style={status.tone === 'ink-dim' ? undefined : { color: `hsl(var(--${status.tone}))` }}>{status.label}</div>
+                        <div className={`text-xs ${status.tone === 'ink-dim' ? 'text-ink-dim' : ''}`} style={status.tone === 'ink-dim' ? undefined : { color: STATUS_TEXT[status.tone] }}>{status.label}</div>
                       </div>
                       <span className={`num text-sm ${isIncome ? 'text-sage' : 'text-ink'}`}>
                         {isIncome ? '+' : item.type === 'expense' ? '−' : ''}{fmt(item.amount, baseCurrency)}
