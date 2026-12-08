@@ -197,6 +197,26 @@ jobs:
             echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "::notice title=Lane B not configured::Set the SUPABASE_TEST_SERVICE_ROLE_KEY repository secret (service_role key of the vyact-test project) to enable the cloud lane. Skipping — NOT passing."
           fi
+      # v10.147.1 — say WHY when the project is down. A paused vyact-test made every
+      # spec fail with "could not create …: fetch failed" after a minute of npm ci.
+      # Free-plan projects pause after ~7 days without traffic, and the org allows
+      # two active free projects. Still a failure (never a silent pass) — but a
+      # readable one, before the install.
+      - name: Is vyact-test reachable?
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          KEY: ${{ secrets.SUPABASE_TEST_SERVICE_ROLE_KEY }}
+          REF: xdbfzwltqocyljbgztmv   # = TEST_PROJECT_REF in e2e/lane-b/env.ts
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
+            -H "apikey: $KEY" "https://$REF.supabase.co/auth/v1/health") || true
+          if [ "$code" != "200" ]; then
+            msg="vyact-test ($REF) answered HTTP ${code:-000}: it is paused or down. Restore it in the Supabase dashboard (free plan: 2 active projects per org, auto-pause after ~7 idle days), then re-run this job."
+            echo "::error title=Lane B did not run — vyact-test unreachable::$msg"
+            { echo "### Lane B did not run"; echo; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "vyact-test is up (HTTP 200)."
       - run: npm ci
         if: steps.cfg.outputs.configured == 'true'
       - name: Run Lane B against vyact-test
