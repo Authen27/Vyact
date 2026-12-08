@@ -2328,6 +2328,24 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipThrottleFixes.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 7,
+      "tests": [
+        "Pip within the provider limit and the eval fixes (v10.145.2) PIP-BUSY-001 · a throttled call is retried once after a short wait; other failures are not retried",
+        "Pip within the provider limit and the eval fixes (v10.145.2) PIP-BUSY-002 · still throttled → the person is told Pip is busy, and when to ask again",
+        "Pip within the provider limit and the eval fixes (v10.145.2) PIP-BUSY-003 · the eval quick run asks every question once",
+        "Pip within the provider limit and the eval fixes (v10.145.2) PIP-DATE-001 · \"yesterday\", \"yday\" and \"kal\" date the entry when the model leaves the date out",
+        "Pip within the provider limit and the eval fixes (v10.145.2) PIP-NOCAT-001 · a category with no entries is said plainly, with no model call",
+        "Pip within the provider limit and the eval fixes (v10.145.2) PIP-REPHRASE-001 · \"that was confusing, rephrase\" re-reads the earlier question and answers it more simply",
+        "Pip within the provider limit and the eval fixes (v10.145.2) PIP-RULES-001 · the classifier has rules for the remaining misreads and for B03"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipTranscript.test.ts",
       "feature": "Pip confirmed actions",
       "availability": "conditional",

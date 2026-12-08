@@ -1,7 +1,7 @@
 {
   "name": "vyact-react",
   "private": true,
-  "version": "10.145.1",
+  "version": "10.145.2",
   "type": "module",
   "engines": {
     "node": "22.x"
