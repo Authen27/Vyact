@@ -99,7 +99,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
         <div className="text-[0.86rem] font-medium text-ink">{label}</div>
         {hint && <div className="text-[0.74rem] text-ink-dim mt-0.5">{hint}</div>}
       </div>
-      <div className="flex-shrink-0">{children}</div>
+      <div className="shrink-0">{children}</div>
     </div>
   );
 }

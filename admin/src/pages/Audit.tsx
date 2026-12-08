@@ -72,7 +72,7 @@ function StaffActions() {
             <div key={r.id} className="grid grid-cols-[140px_1fr_2fr_1fr] gap-3 px-4 py-3 row-hover items-start">
               <div className="font-mono text-[0.7rem] text-ink-mid">{new Date(r.at).toISOString().replace('T', ' ').slice(0, 19)}</div>
               <div className="text-[0.84rem] font-semibold text-ink">{STAFF_TABLE_LABEL[r.target_table]} · {r.action}</div>
-              <div className="text-[0.78rem] text-ink-mid break-words">{staffChangeSummary(r)}</div>
+              <div className="text-[0.78rem] text-ink-mid wrap-break-word">{staffChangeSummary(r)}</div>
               <div className="font-mono text-[0.7rem] text-ink-mid truncate">{staffActorLabel(r)}</div>
             </div>
           ))}

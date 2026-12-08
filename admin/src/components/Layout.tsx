@@ -63,7 +63,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <aside className="hidden lg:flex flex-col w-60 bg-surface border-r border-line">
         <div className="px-5 py-5 border-b border-line">
           <Link to="/" className="flex items-center gap-2.5">
-            <svg viewBox="0 0 36 36" width={32} height={32} className="flex-shrink-0">
+            <svg viewBox="0 0 36 36" width={32} height={32} className="shrink-0">
               <defs>
                 <radialGradient id="ff-logo-grad" cx="50%" cy="40%" r="60%">
                   <stop offset="0%" stopColor="#F4B6A8" />
@@ -170,11 +170,11 @@ export default function Layout({ children }: { children: ReactNode }) {
       {/* Main */}
       <main className="flex-1 flex flex-col min-w-0">
         {/* Top bar */}
-        <header className="h-14 bg-surface border-b border-line flex items-center justify-between gap-3 px-4 sm:px-5 flex-shrink-0">
+        <header className="h-14 bg-surface border-b border-line flex items-center justify-between gap-3 px-4 sm:px-5 shrink-0">
           <button
             onClick={() => setMobileNavOpen(true)}
             aria-label="Open menu"
-            className="lg:hidden flex-shrink-0 text-ink-mid hover:text-ink p-1 -ml-1"
+            className="lg:hidden shrink-0 text-ink-mid hover:text-ink p-1 -ml-1"
           >
             <Menu size={20} />
           </button>
@@ -184,7 +184,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search users, households, articles…"
-              className="w-full bg-elev border border-line rounded-md pl-8 pr-3 py-1.5 outline-none focus:border-claude text-[0.84rem]"
+              className="w-full bg-elev border border-line rounded-md pl-8 pr-3 py-1.5 outline-hidden focus:border-claude text-[0.84rem]"
             />
           </div>
             <div className="hidden sm:block font-mono text-[0.6rem] tracking-[0.14em] uppercase text-ink-dim">

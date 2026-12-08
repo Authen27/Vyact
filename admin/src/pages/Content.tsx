@@ -160,16 +160,16 @@ export default function Content() {
             <div key={a.id} className="grid grid-cols-[3fr_1fr_1fr_1fr_120px] gap-3 px-4 py-3 row-hover items-center">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-0.5">
-                  <span className="text-base flex-shrink-0">{a.coverEmoji}</span>
+                  <span className="text-base shrink-0">{a.coverEmoji}</span>
                   <span className="text-[0.86rem] font-semibold text-ink truncate">{a.title}</span>
                   {a.videoUrl && (
                     <span title={`Video linked${a.videoUpdatedAt ? ` · ${new Date(a.videoUpdatedAt).toLocaleDateString()}` : ''}`}>
-                      <SquarePlay size={14} className="text-danger flex-shrink-0" />
+                      <SquarePlay size={14} className="text-danger shrink-0" />
                     </span>
                   )}
                   {a.infographicUrl && (
                     <span title={`Infographic uploaded${a.infographicUpdatedAt ? ` · ${new Date(a.infographicUpdatedAt).toLocaleDateString()}` : ''}`}>
-                      <ImageIcon size={14} className="text-claude flex-shrink-0" />
+                      <ImageIcon size={14} className="text-claude shrink-0" />
                     </span>
                   )}
                 </div>
@@ -318,40 +318,40 @@ function ArticleFormModal({ initial, authorName, onClose, onSaved }: FormProps) 
           <FormField label="Title">
             <input value={title}
               onChange={e => { setTitle(e.target.value); if (!initial) setSlug(slugify(e.target.value)); }}
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-none focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-claude" />
           </FormField>
           <FormField label="Slug" hint="auto-generated from title; you can edit">
             <input value={slug} onChange={e => setSlug(slugify(e.target.value))}
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] font-mono outline-none focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] font-mono outline-hidden focus:border-claude" />
           </FormField>
           <FormField label="Summary" hint="1 sentence shown on the consumer card">
             <textarea value={summary} onChange={e => setSummary(e.target.value)} rows={2}
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-none focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-claude" />
           </FormField>
           <FormField label="Body">
             <textarea value={body} onChange={e => setBody(e.target.value)} rows={8}
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] leading-relaxed outline-none focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] leading-relaxed outline-hidden focus:border-claude" />
           </FormField>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <FormField label="Topic">
               <select value={topic} onChange={e => setTopic(e.target.value as Article['topic'])}
-                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-none focus:border-claude">
+                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-hidden focus:border-claude">
                 {TOPICS.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </FormField>
             <FormField label="Status">
               <select value={status} onChange={e => setStatus(e.target.value as ContentStatus)}
-                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-none focus:border-claude">
+                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-hidden focus:border-claude">
                 {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </FormField>
             <FormField label="Read mins">
               <input type="number" min="1" max="60" value={readMin} onChange={e => setReadMin(e.target.value)}
-                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-none focus:border-claude" />
+                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-hidden focus:border-claude" />
             </FormField>
             <FormField label="Cover emoji">
               <input value={emoji} onChange={e => setEmoji(e.target.value.slice(0, 4))} maxLength={4}
-                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.86rem] text-center outline-none focus:border-claude" />
+                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.86rem] text-center outline-hidden focus:border-claude" />
             </FormField>
           </div>
           <VideoUrlField value={videoUrl} onChange={setVideoUrl} updatedAt={initial?.videoUpdatedAt ?? null} />
@@ -638,8 +638,8 @@ function ExternalFormModal({ initial, authorName, onClose, onSaved }: FormProps)
 }
 
 // ── Shared modal chrome ──────────────────────────────────────────────────────
-const inp = 'w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-none focus:border-claude';
-const inpSm = 'w-full bg-elev border border-line rounded-md px-2 py-1.5 text-[0.8rem] outline-none focus:border-claude';
+const inp = 'w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-claude';
+const inpSm = 'w-full bg-elev border border-line rounded-md px-2 py-1.5 text-[0.8rem] outline-hidden focus:border-claude';
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
@@ -675,7 +675,7 @@ function VideoUrlField({ value, onChange, updatedAt }: { value: string; onChange
   return (
     <FormField label="YouTube short URL" hint="watch / shorts / youtu.be link — optional">
       <div className="flex items-center gap-2">
-        <SquarePlay size={15} className="text-ink-dim flex-shrink-0" />
+        <SquarePlay size={15} className="text-ink-dim shrink-0" />
         <input value={value} onChange={e => onChange(e.target.value)}
           placeholder="https://youtube.com/shorts/…" className={`${inp} font-mono`} />
       </div>

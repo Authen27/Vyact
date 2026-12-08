@@ -75,7 +75,7 @@ export default function Health() {
                 </div>
                 <div className="font-mono text-[0.7rem] text-ink-mid">{agoLabel(r.last_started_at)}</div>
                 <div><StatusPill status={r.last_status} /></div>
-                <div className="text-[0.78rem] break-words">
+                <div className="text-[0.78rem] wrap-break-word">
                   {r.problem
                     ? <span className="text-danger">{problemLabel(r.problem)}{r.last_error ? `: ${r.last_error}` : ''}</span>
                     : <span className="text-ink-dim">{summaryText(r.last_summary)}</span>}
@@ -112,7 +112,7 @@ function RecentRuns({ job }: { job: string }) {
         <div key={run.id} className="grid grid-cols-[160px_90px_1fr] gap-3 py-1.5 items-start">
           <div className="font-mono text-[0.68rem] text-ink-mid">{run.started_at.replace('T', ' ').slice(0, 19)}</div>
           <div><StatusPill status={run.status} /></div>
-          <div className="text-[0.76rem] text-ink-mid break-words">{run.error ? `${run.error} · ` : ''}{summaryText(run.summary)}</div>
+          <div className="text-[0.76rem] text-ink-mid wrap-break-word">{run.error ? `${run.error} · ` : ''}{summaryText(run.summary)}</div>
         </div>
       ))}
     </div>

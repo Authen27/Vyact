@@ -1,129 +1,202 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-/* ════════════════════════════════════════════════════════════════
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-bg: hsl(var(--bg));
+  --color-surface: hsl(var(--surface));
+  --color-elev: hsl(var(--elev));
+  --color-sunken: hsl(var(--sunken));
+  --color-ink: hsl(var(--ink));
+  --color-ink-mid: hsl(var(--ink-mid));
+  --color-ink-dim: hsl(var(--ink-dim));
+  --color-claude: hsl(var(--claude));
+  --color-claude-2: hsl(var(--claude-2));
+  --color-tan: hsl(var(--tan));
+  --color-positive: hsl(var(--positive));
+  --color-warn: hsl(var(--warn));
+  --color-danger: hsl(var(--danger));
+  --color-info: hsl(var(--info));
+  --color-line: hsl(var(--line));
+  --color-line2: hsl(var(--line2));
+
+  --font-display: 'Source Serif 4', Georgia, serif;
+  --font-ui: Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+
+  --shadow-1: 0 1px 3px hsl(var(--shadow) / 0.04);
+  --shadow-2: 0 4px 12px hsl(var(--shadow) / 0.06);
+  --shadow-3: 0 12px 32px hsl(var(--shadow) / 0.1);
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@utility display-serif {
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+
+@utility mono-label {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: hsl(var(--ink-mid));
+}
+
+@utility panel {
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--line));
+  border-radius: 10px;
+  box-shadow: 0 1px 3px hsl(var(--shadow) / 0.04);
+}
+
+@utility row-hover {
+  transition: background 0.15s;
+  &:hover {
+    background: hsl(var(--sunken));
+  }
+}
+
+@layer utilities {
+  /* ════════════════════════════════════════════════════════════════
    Claude Native Theme
    Inspired by claude.ai's warm-paper aesthetic.
    Background: cream off-white. Primary: terracotta. Text: warm dark.
    Default = light. Dark mode flips via .dark class.
    ════════════════════════════════════════════════════════════════ */
 
-:root {
-  /* Light · Claude default */
-  --bg:        45  35% 96%;     /* #FAF9F5 cream paper */
-  --surface:    0   0% 100%;    /* white card */
-  --elev:      45  20% 98%;
-  --sunken:    40  18% 92%;     /* sunken / hover */
-  --ink:        15  9% 13%;     /* #251F1A warm dark */
-  --ink-mid:    20  6% 38%;     /* #6B6258 */
-  --ink-dim:    20  5% 55%;
-  --claude:     14 64% 56%;     /* #D97757 terracotta — Anthropic Claude orange */
-  --claude-2:   14 70% 64%;
-  --tan:        30 35% 78%;
-  --positive:  142 47% 38%;     /* sage green */
-  --warn:       30 80% 50%;
-  --danger:    354 65% 50%;
-  --info:      210 50% 48%;
-  --line:       15  9% 13% / .08;
-  --line2:      15  9% 13% / .16;
-  --shadow:     15  9% 13%;
-}
-
-.dark {
-  /* Dark · Claude */
-  --bg:         28 12%  9%;
-  --surface:    25 11% 12%;
-  --elev:       25 11% 14%;
-  --sunken:     25 11% 16%;
-  --ink:        45 35% 96%;
-  --ink-mid:    45 25% 78%;
-  --ink-dim:    45 15% 60%;
-  --claude:     14 70% 65%;
-  --claude-2:   14 75% 72%;
-  --tan:        30 30% 60%;
-  --positive:  142 40% 55%;
-  --warn:       30 75% 60%;
-  --danger:    354 65% 60%;
-  --info:      210 60% 65%;
-  --line:       45 35% 96% / .08;
-  --line2:      45 35% 96% / .18;
-  --shadow:      0  0%  0%;
-}
-
-* { box-sizing: border-box; }
-html, body, #root { height: 100%; }
-
-body {
-  margin: 0;
-  background: hsl(var(--bg));
-  color: hsl(var(--ink));
-  font-family: 'Inter', system-ui, sans-serif;
-  font-size: 14px;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-  transition: background-color .25s, color .25s;
-}
-
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: hsl(var(--line2)); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: hsl(var(--ink-dim)); }
-
-/* Recharts — match Claude theme */
-.recharts-tooltip-wrapper { outline: none !important; }
-.recharts-default-tooltip {
-  background: hsl(var(--surface)) !important;
-  border: 1px solid hsl(var(--line2)) !important;
-  border-radius: 6px !important;
-  box-shadow: 0 4px 12px hsl(var(--shadow) / .10) !important;
-  font-family: 'Inter', system-ui, sans-serif !important;
-  padding: 8px 12px !important;
-}
-.recharts-tooltip-label {
-  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
-  font-size: 0.62rem !important;
-  letter-spacing: 0.06em !important;
-  color: hsl(var(--ink-dim)) !important;
-  margin-bottom: 4px !important;
-}
-.recharts-tooltip-item {
-  font-size: 0.84rem !important;
-  color: hsl(var(--ink)) !important;
-}
-.recharts-cartesian-axis-tick-value {
-  fill: hsl(var(--ink-dim)) !important;
-  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
-  font-size: 10px !important;
-}
-.recharts-cartesian-grid-horizontal line,
-.recharts-cartesian-grid-vertical line {
-  stroke: hsl(var(--line)) !important;
-}
-
-@layer components {
-  .display-serif {
-    font-family: 'Source Serif 4', Georgia, serif;
-    font-weight: 600;
-    letter-spacing: -0.018em;
+  :root {
+    /* Light · Claude default */
+    --bg: 45 35% 96%; /* #FAF9F5 cream paper */
+    --surface: 0 0% 100%; /* white card */
+    --elev: 45 20% 98%;
+    --sunken: 40 18% 92%; /* sunken / hover */
+    --ink: 15 9% 13%; /* #251F1A warm dark */
+    --ink-mid: 20 6% 38%; /* #6B6258 */
+    --ink-dim: 20 5% 55%;
+    --claude: 14 64% 56%; /* #D97757 terracotta — Anthropic Claude orange */
+    --claude-2: 14 70% 64%;
+    --tan: 30 35% 78%;
+    --positive: 142 47% 38%; /* sage green */
+    --warn: 30 80% 50%;
+    --danger: 354 65% 50%;
+    --info: 210 50% 48%;
+    --line: 15 9% 13% / 0.08;
+    --line2: 15 9% 13% / 0.16;
+    --shadow: 15 9% 13%;
   }
-  .mono-label {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.62rem;
-    letter-spacing: 0.10em;
-    text-transform: uppercase;
-    color: hsl(var(--ink-mid));
+
+  .dark {
+    /* Dark · Claude */
+    --bg: 28 12% 9%;
+    --surface: 25 11% 12%;
+    --elev: 25 11% 14%;
+    --sunken: 25 11% 16%;
+    --ink: 45 35% 96%;
+    --ink-mid: 45 25% 78%;
+    --ink-dim: 45 15% 60%;
+    --claude: 14 70% 65%;
+    --claude-2: 14 75% 72%;
+    --tan: 30 30% 60%;
+    --positive: 142 40% 55%;
+    --warn: 30 75% 60%;
+    --danger: 354 65% 60%;
+    --info: 210 60% 65%;
+    --line: 45 35% 96% / 0.08;
+    --line2: 45 35% 96% / 0.18;
+    --shadow: 0 0% 0%;
   }
-  .panel {
-    background: hsl(var(--surface));
-    border: 1px solid hsl(var(--line));
-    border-radius: 10px;
-    box-shadow: 0 1px 3px hsl(var(--shadow) / 0.04);
+
+  * {
+    box-sizing: border-box;
   }
-  .row-hover {
-    transition: background 0.15s;
+  html,
+  body,
+  #root {
+    height: 100%;
   }
-  .row-hover:hover {
-    background: hsl(var(--sunken));
+
+  body {
+    margin: 0;
+    background: hsl(var(--bg));
+    color: hsl(var(--ink));
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    transition:
+      background-color 0.25s,
+      color 0.25s;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--line2));
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--ink-dim));
+  }
+
+  /* Recharts — match Claude theme */
+  .recharts-tooltip-wrapper {
+    outline: none !important;
+  }
+  .recharts-default-tooltip {
+    background: hsl(var(--surface)) !important;
+    border: 1px solid hsl(var(--line2)) !important;
+    border-radius: 6px !important;
+    box-shadow: 0 4px 12px hsl(var(--shadow) / 0.1) !important;
+    font-family: 'Inter', system-ui, sans-serif !important;
+    padding: 8px 12px !important;
+  }
+  .recharts-tooltip-label {
+    font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+    font-size: 0.62rem !important;
+    letter-spacing: 0.06em !important;
+    color: hsl(var(--ink-dim)) !important;
+    margin-bottom: 4px !important;
+  }
+  .recharts-tooltip-item {
+    font-size: 0.84rem !important;
+    color: hsl(var(--ink)) !important;
+  }
+  .recharts-cartesian-axis-tick-value {
+    fill: hsl(var(--ink-dim)) !important;
+    font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+    font-size: 10px !important;
+  }
+  .recharts-cartesian-grid-horizontal line,
+  .recharts-cartesian-grid-vertical line {
+    stroke: hsl(var(--line)) !important;
   }
 }
