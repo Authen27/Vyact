@@ -13,7 +13,7 @@
 
 Three independently-versioned deliverables:
 - **Consumer (React)** — `react/`. Vite + React 18 + TS + Tailwind + Zustand + Recharts.
-  **v10.146.0**. Live: **https://vyact.app**. Cloud (Supabase) is
+  **v10.147.0**. Live: **https://vyact.app**. Cloud (Supabase) is
   opt-in — **without `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` it runs
   localStorage-only** (single anon household, no auth). Both modes share the
   `DataAdapter` interface.
@@ -1218,6 +1218,15 @@ is invalid CSS the browser silently drops — verify new decorative properties v
 computed style, and grep before shipping:
 `(?<!hsl\()var\(--(coral|sage|honey|denim|plum|terra|olive|line2?|bg\d?|ink)`.
 Palette/nav/typography detail: see CLAUDE-1.md § Design System.
+
+**v10.147.0 (UX audit, binding):**
+- **One month projection.** Every "where will this month land" figure or verdict (Dashboard banner, Budgets badge and
+  line, Insights forecast, Pip) reads `monthOutlook()` in `lib/budgetProgress.ts`: bills paid count once, bills still
+  due are added, everyday spending runs at its daily rate. Never write a second run-rate projection.
+- **One name per figure.** Labels for figures shown in more than one place come from `lib/glossary.ts` (`METRIC`,
+  `pctWhole`, `loanPaymentWord`: "EMI" only for INR households). No literal "Liquid assets", "kept", "DTI".
+- **Readable text.** Smallest text is 11px; `--ink-dim` stays at 4.5:1 or better in both themes; page add buttons
+  are `{ label: 'Add x', icon: true }` (sentence case, never a typed "+").
 
 ## DB gotchas
 

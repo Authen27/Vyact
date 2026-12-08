@@ -7,11 +7,14 @@ import { Field, Input, Textarea } from '../components/ui/Input';
 import { HELP_TOPICS, searchHelpTopics, type HelpTopic } from '../lib/helpContent';
 import HelpTopicBody from '../components/help/HelpTopicBody';
 import PageHead from '../components/ui/PageHead';
+import { useStore } from '../store';
 
 const SUPPORT_EMAIL = 'support@vyact.app';
 const GROUPS: HelpTopic['group'][] = ['Start here', 'Everyday money', 'Planning', 'Access and support'];
 
 export default function Help() {
+  const hasAccounts = useStore(st => st.accounts.some(a => !a.isArchived));
+  const hasSchedules = useStore(st => st.recurringSchedules.some(r => r.active));
   const [query, setQuery] = useState('');
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketMessage, setTicketMessage] = useState('');
@@ -37,9 +40,14 @@ export default function Help() {
       <Panel className="mb-6">
         <div className="grid sm:grid-cols-3">
           {[
-            { to: '/accounts', label: 'Set up an account', detail: 'Start with the money you use.', icon: Banknote },
+            // v10.147.0 (UX audit F): the next step follows what is set up — no "Set up an account" when accounts exist.
+            hasAccounts
+              ? { to: '/accounts', label: 'Check your balances', detail: 'Match each account to its statement.', icon: Banknote }
+              : { to: '/accounts', label: 'Set up an account', detail: 'Start with the money you use.', icon: Banknote },
             { to: '/transactions', label: 'Record an entry', detail: 'An expense, income or money move.', icon: ArrowRight },
-            { to: '/recurring', label: 'Plan a repeating bill', detail: 'Keep its next date in view.', icon: CalendarClock },
+            hasSchedules
+              ? { to: '/recurring', label: 'Review your bills', detail: 'See what is due next.', icon: CalendarClock }
+              : { to: '/recurring', label: 'Plan a repeating bill', detail: 'Keep its next date in view.', icon: CalendarClock },
           ].map(({ to, label, detail, icon: Icon }) => (
             <Link key={to} to={to} className="flex items-start gap-3 p-4 min-h-[44px] text-ink hover:text-coral border-b sm:border-b-0 sm:border-r last:border-0 border-line">
               <Icon size={18} aria-hidden className="shrink-0 mt-0.5 text-coral" />

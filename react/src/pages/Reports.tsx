@@ -26,6 +26,7 @@ import SavedViewsBar from '../components/savedViews/SavedViewsBar';
 import InfoNote from '../components/ui/InfoNote';
 import SegRail from '../components/ui/SegRail';
 import PageHead from '../components/ui/PageHead';
+import { METRIC } from '../lib/glossary';
 
 type Period = ReportPeriod;
 const PERIOD_LABELS: Record<Period, string> = { day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' };
@@ -222,14 +223,14 @@ export default function Reports() {
           <dl className="col-span-2 sm:col-span-1 grid grid-cols-2 gap-5 min-w-0">
             {[
               { label: 'Net worth', value: position.netWorth },
-              { label: 'Liquid assets', value: position.liquidAssets },
+              { label: METRIC.cashAvailable.label, value: position.liquidAssets },
             ].map(item => <div key={item.label} className="min-w-0"><dt className="text-[12px] text-ink-dim">{item.label}</dt><dd className="num text-lg font-semibold text-ink mt-0.5 [overflow-wrap:anywhere]">{item.value < 0 ? fmtSigned(item.value, baseCur) : fmt(item.value, baseCur)}</dd></div>)}
           </dl>
 
           {/* v10.31.0 — essential-spend runway with a STATED completed-month baseline (lib/essentialRunway.ts). */}
           <section aria-label="Essential-spend runway" className="col-span-2 sm:col-span-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h3 className="text-[12px] font-normal text-ink-dim">Runway on essentials</h3>
+              <h3 className="text-[12px] font-normal text-ink-dim">{METRIC.monthsCoveredEssentials.label}</h3>
               <EstimatedTag confidence="estimated" title="An estimate from recorded spending. Review the calculation basis." />
             </div>
             <div className="num text-lg font-semibold text-ink mt-0.5">
@@ -251,14 +252,14 @@ export default function Reports() {
                 : `Uses up to ${RUNWAY_BASELINE_MONTHS} completed months with recorded spending.`} The current month is never included.</li>
               <li>Essential spending is reportable spending in categories classified as needs. Wants, categories with no classification, transfers, investments and private entries are excluded, and so are bills or minimum payments that are not recorded. A loan payment counts in full as Loan / EMI.</li>
               <li>Net Worth shows the other figure, at your usual spending (all spending), from the same months. Pip uses both and says which.</li>
-              <li>Liquid assets are cash, bank accounts and liquid assets from the household position; credit limits and investments are not counted.</li>
+              <li>Cash available is cash, bank accounts and other liquid assets from the household position; credit limits and investments are not counted.</li>
               </ul>
             </details>
           </section>
 
           <Link to="/networth" className="empty-link col-span-2 sm:col-span-1 sm:self-center whitespace-nowrap">Net Worth →</Link>
           <InfoNote className="col-span-2 sm:col-span-3 -mt-2" line="Current ledger position, not a historical valuation." label="About the household position">
-            <p>Liquid assets are not automatically spare cash.</p>
+            <p>Cash available is not automatically spare cash.</p>
           </InfoNote>
       </section>
 

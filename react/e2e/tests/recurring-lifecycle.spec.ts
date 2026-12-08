@@ -24,7 +24,7 @@ const DOM = 28;              // safely after the 22nd, so it is still ahead
 const PAST_DOM = 2;          // safely before the 22nd, so it must roll forward
 
 async function openForm(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: '+ Add Schedule' }).click();
+  await page.getByRole('button', { name: 'Add schedule', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Add Recurring Schedule' })).toBeVisible();
 }
 

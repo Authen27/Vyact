@@ -70,10 +70,13 @@ export default function MobileHeader() {
           aria-label={plus.label}
           title={plus.label.replace(/^\+\s*/, '')}
           data-testid="header-plus"
-          className="flex-shrink-0 w-[38px] h-[38px] rounded-full flex items-center justify-center border cursor-pointer bg-transparent"
+          className="flex-shrink-0 h-[38px] px-3 rounded-full flex items-center justify-center gap-1 border cursor-pointer bg-transparent text-[13px] font-semibold"
           style={{ borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)', color: 'var(--accent-text)' }}
         >
-          <Plus size={18} strokeWidth={2.2} aria-hidden />
+          {/* v10.147.0 (UX audit G): a word beside the + ("+ Budget"), so it is not mistaken for the tab bar's
+              + (which adds a transaction). */}
+          <Plus size={16} strokeWidth={2.2} aria-hidden />
+          <span aria-hidden>{shortAddLabel(plus.label)}</span>
         </button>
       )}
 
@@ -81,4 +84,10 @@ export default function MobileHeader() {
       <AccountMenu trigger="avatar" />
     </div>
   );
+}
+
+/** "Add budget" → "Budget", "Create household" → "Household": the noun of the page's own add action. */
+function shortAddLabel(label: string): string {
+  const noun = label.replace(/^\+\s*/, '').replace(/^(add|create|new)\s+(an?\s+)?/i, '').trim();
+  return noun ? noun.charAt(0).toUpperCase() + noun.slice(1) : 'Add';
 }

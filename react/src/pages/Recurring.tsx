@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Repeat, Trash2, Pencil, ChevronRight } from 'lucide-react';
+import { Repeat, Trash2, Pencil, ChevronRight, Plus } from 'lucide-react';
 import CategoryTile from '../components/ui/CategoryTile';
 import { useStore } from '../store';
 import { Panel } from '../components/ui/Card';
@@ -29,6 +29,7 @@ import PageHead from '../components/ui/PageHead';
 import { writeSetupFlag } from '../lib/setupChecklist';
 import { confirmSheet } from '../lib/confirmSheet';
 import { deleteScheduleRequest } from '../lib/confirmCopy';
+import { METRIC } from '../lib/glossary';
 
 type SchedType = 'expense' | 'income' | 'investment';
 type MonthlyMode = 'dom' | 'nth';
@@ -214,7 +215,7 @@ export default function Recurring() {
     if (type === 'expense' && category === 'loan_emi') {
       const emi = parseAmount(amount);
       setOpen(false); setEditing(null);
-      toast('An EMI is paid by its loan — add the loan, and its EMIs show here under Loan EMIs', 'info');
+      toast('A loan payment is made by its loan — add the loan, and its payments show here under Loan payments', 'info');
       openAddDebt({ mode: 'new', name: name.trim() || 'Loan', ...(emi > 0 ? { emi } : {}), autoRecord: true });
       return;
     }
@@ -392,7 +393,7 @@ export default function Recurring() {
     <div className="ui-pilot">
       <PageHead
         title="Recurring"
-        action={{ label: '+ Add Schedule', entity: 'schedule', onClick: () => { resetForm(); setEditing(null); setOpen(true); } }}
+        action={{ label: 'Add schedule', icon: true, entity: 'schedule', onClick: () => { resetForm(); setEditing(null); setOpen(true); } }}
       />
 
       {/* v10.32.0 — the approval-aware bill calendar replaces the 7-day strip. */}
@@ -404,9 +405,9 @@ export default function Recurring() {
           shows once a loan exists: an empty panel pushed the schedule list under the floating Add button
           (Lane A, recurring-lifecycle CON-E2E-038 at 1280×720). */}
       {loanRows.length > 0 && (
-        <Panel title="Loan EMIs" sub="From your loans · paid by the loan, never by a schedule"
+        <Panel title={METRIC.loanPayments.label} sub="From your loans · paid by the loan, never by a schedule"
           action={<button type="button" className="btn-secondary text-sm min-h-[36px] px-3" data-testid="add-loan-emi"
-            onClick={() => openAddDebt({ mode: 'new', name: 'Loan', autoRecord: true })}>+ Add loan EMI</button>}>
+            onClick={() => openAddDebt({ mode: 'new', name: 'Loan', autoRecord: true })}><Plus size={14} aria-hidden /> Add loan payment</button>}>
           {loanRows.map(row => {
             const cat = getCat('loan_emi');
             const clears = clearsLabel(row.clearsOn);
@@ -453,7 +454,7 @@ export default function Recurring() {
         {listed.length === 0
           ? <EmptyState icon={<Repeat size={22} />} title="No recurring schedules yet"
               message="Set up rent, salary and subscriptions once, and each one is posted or asked for on its date."
-              action={{ label: '+ Add a schedule', onClick: () => { resetForm(); setEditing(null); setOpen(true); } }} />
+              action={{ label: 'Add a schedule', onClick: () => { resetForm(); setEditing(null); setOpen(true); } }} />
           : listed.map(s => {
               const cat = getCat(s.transactionTemplate.category);
               return (

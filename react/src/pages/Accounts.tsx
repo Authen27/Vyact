@@ -36,6 +36,7 @@ import {
 } from '../lib/accountsView';
 import type { Account, Transaction } from '../types';
 import PageHead from '../components/ui/PageHead';
+import { METRIC } from '../lib/glossary';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const ordinal = (n: number) => {
@@ -142,12 +143,12 @@ export default function Accounts() {
               <AnimatedMoney amount={view.summary.spendableNow} currency={baseCurrency} className="num font-bold text-[27px] text-ink" />
             </div>
             <div className="text-right text-[12px] leading-[1.75] text-ink-dim">
-              <div>Available cash <span className="num font-semibold" style={{ color: 'var(--good-text)' }}>{fmtNet(view.summary.cashAvailable, baseCurrency)}</span></div>
+              <div>{METRIC.cashAvailable.label} <span className="num font-semibold" style={{ color: 'var(--good-text)' }}>{fmtNet(view.summary.cashAvailable, baseCurrency)}</span></div>
               <div>On card <span className="num font-semibold" style={{ color: 'var(--warn-text)' }}>{fmt(view.summary.cardOutstanding, baseCurrency)}</span></div>
             </div>
           </div>
           <div className="hidden lg:grid grid-cols-3 gap-3">
-            <SummaryTile label="Available cash" amount={view.summary.cashAvailable} currency={baseCurrency} tone="sage" />
+            <SummaryTile label={METRIC.cashAvailable.label} amount={view.summary.cashAvailable} currency={baseCurrency} tone="sage" />
             <SummaryTile label="Card outstanding" amount={view.summary.cardOutstanding} currency={baseCurrency} tone="honey" />
             <SummaryTile label="Spendable now" amount={view.summary.spendableNow} currency={baseCurrency} />
           </div>
@@ -226,8 +227,9 @@ export default function Accounts() {
         {/* Desktop rail. */}
         <aside className="hidden lg:flex flex-col gap-3.5">
           <div className="rounded-r3 px-[22px] py-5" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
-            <div className="ui-label mb-3" style={{ color: 'var(--warn-text)' }}>
-              Needs your attention
+            {/* v10.147.0 (UX audit C): the heading follows the state — no amber "Needs your attention" over "all checked". */}
+            <div className="ui-label mb-3" style={{ color: view.stale.length === 0 ? 'var(--good-text)' : 'var(--warn-text)' }}>
+              {view.stale.length === 0 ? 'All balances checked' : 'Needs your attention'}
             </div>
             {view.stale.length === 0 ? (
               <p className="text-[12.5px] text-ink-dim leading-snug">

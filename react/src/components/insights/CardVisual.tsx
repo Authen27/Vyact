@@ -88,7 +88,7 @@ function Stack({ ref_ }: { ref_: StackRef }) {
       </div>
       <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-0.5">
         {ref_.parts.map(([label, v], i) => (
-          <span key={i} className="flex items-center gap-1 text-[0.62rem] text-ink-mid">
+          <span key={i} className="flex items-center gap-1 text-[0.6875rem] text-ink-mid">
             <span className="inline-block w-2 h-2 rounded-sm" style={{ background: hsl(PALETTE[i % PALETTE.length]) }} />
             {label} {v}
           </span>
@@ -103,7 +103,7 @@ function Bar2({ ref_ }: { ref_: Bar2Ref }) {
   const bar = ([label, v]: [string, number], i: number) => (
     <div className="flex flex-col items-center justify-end gap-1 h-full">
       <div className="w-9 rounded-t" style={{ height: `${(v / max) * 64}px`, minHeight: 6, background: hsl(PALETTE[i % PALETTE.length]) }} />
-      <span className="text-[0.6rem] text-ink-mid text-center max-w-[64px] leading-tight">{label}</span>
+      <span className="text-[0.6875rem] text-ink-mid text-center max-w-[64px] leading-tight">{label}</span>
     </div>
   );
   return <div className="flex items-end gap-5 h-[88px] pb-1">{bar(ref_.a, 0)}{bar(ref_.b, 1)}</div>;
@@ -120,7 +120,7 @@ function Arc({ ref_ }: { ref_: ArcRef }) {
           strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform="rotate(-90 40 40)" />
         <text x="40" y="45" textAnchor="middle" className="num" fontSize="15" fill={hsl('ink')} fontWeight="600">{pct}%</text>
       </svg>
-      {ref_.label && <div className="text-[0.62rem] text-ink-mid mt-0.5">{ref_.label}</div>}
+      {ref_.label && <div className="text-[0.6875rem] text-ink-mid mt-0.5">{ref_.label}</div>}
     </div>
   );
 }
@@ -133,14 +133,14 @@ function Arrow({ ref_ }: { ref_: ArrowRef }) {
       <svg width="48" height="48" viewBox="0 0 48 48" style={{ transform: up ? 'none' : 'scaleY(-1)' }}>
         <path d="M24 40 L24 12 M14 22 L24 12 L34 22" fill="none" stroke={hsl(color)} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      {ref_.label && <div className="text-[0.62rem] text-ink-mid mt-1 text-center max-w-[140px]">{ref_.label}</div>}
+      {ref_.label && <div className="text-[0.6875rem] text-ink-mid mt-1 text-center max-w-[140px]">{ref_.label}</div>}
     </div>
   );
 }
 
 function Compare2({ ref_ }: { ref_: Compare2Ref }) {
   const box = (label: string, i: number) => (
-    <div className="flex-1 flex items-center justify-center rounded-md px-2 py-3 text-[0.66rem] font-medium text-center min-w-0"
+    <div className="flex-1 flex items-center justify-center rounded-md px-2 py-3 text-[0.6875rem] font-medium text-center min-w-0"
       style={{ background: hsl(PALETTE[i % PALETTE.length], 0.12), color: hsl(PALETTE[i % PALETTE.length]) }}>
       {label}
     </div>
@@ -148,7 +148,7 @@ function Compare2({ ref_ }: { ref_: Compare2Ref }) {
   return (
     <div className="flex items-center gap-2 w-full px-4">
       {box(ref_.a, 0)}
-      <span className="text-[0.6rem] font-mono text-ink-dim">vs</span>
+      <span className="text-[0.6875rem] font-mono text-ink-dim">vs</span>
       {box(ref_.b, 3)}
     </div>
   );

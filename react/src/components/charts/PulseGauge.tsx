@@ -46,7 +46,7 @@ export default function PulseGauge({ score }: Props) {
             >
               {score.total === null ? '—' : score.total}
             </div>
-            <div className="font-mono text-[0.5rem] tracking-[0.14em] uppercase text-ink-dim mt-0.5">
+            <div className="font-mono text-[0.6875rem] tracking-[0.14em] uppercase text-ink-dim mt-0.5">
               {status.label}
             </div>
           </div>
@@ -63,8 +63,8 @@ export default function PulseGauge({ score }: Props) {
           const color = !ok ? 'var(--ink-dim)' : val >= 70 ? 'var(--sage)' : val >= 45 ? 'var(--honey)' : 'var(--terra)';
           return (
             <div key={label} className="flex justify-between items-center">
-              <span className="font-mono text-[0.57rem] text-ink-mid tracking-wider">{label}</span>
-              <span className="font-mono text-[0.62rem] font-medium" style={{ color: `hsl(${color})` }}>
+              <span className="font-mono text-[0.6875rem] text-ink-mid tracking-wider">{label}</span>
+              <span className="font-mono text-[0.6875rem] font-medium" style={{ color: `hsl(${color})` }}>
                 {ok ? val : '—'}
               </span>
             </div>

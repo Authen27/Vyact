@@ -19,7 +19,7 @@ import {
 } from '../lib/selectors';
 import { fmtShort, monthName, nowMonthKey, today, formatDate } from '../lib/format';
 import { monthlyData } from '../lib/calculations';
-import { budgetLinesNow, budgetPace } from '../lib/budgetProgress';
+import { budgetLinesNow, monthOutlook } from '../lib/budgetProgress';
 import { debtToIncomePct, pctLabel } from '../lib/ratios';
 import Money from '../components/ui/Money';
 import AnimatedMoney from '../components/ui/AnimatedMoney';
@@ -67,6 +67,7 @@ export default function Dashboard() {
   const donutData = Object.entries(spend).map(([catId, amount]) => ({ catId, amount }));
   const recent = useStore(selectRecentTxns);
   const transactions = useStore(s => s.transactions);
+  const recurringSchedules = useStore(s => s.recurringSchedules);
 
   // Audit F3 — the dashboard's Net Worth figures come from the ONE canonical
   // projection (live account balances, liabilities, unlinked assets/debts),
@@ -111,13 +112,12 @@ export default function Dashboard() {
     });
   }, [transactions, mk, baseCur, rates]);
 
-  // Board M1 pace banner — month-to-date spend vs the current-month budget,
-  // pro-rated by day. Pure arithmetic over the existing aggregates; hidden when
-  // no current-month budget exists (never fabricate a pace).
-  const pace = useMemo(() => {
-    const p = budgetPace(budgetNow.month);
-    return p ? { under: p.under, amt: p.amount } : null;
-  }, [budgetNow]);
+  // v10.147.0 — the month outlook (lib/budgetProgress monthOutlook): the SAME projection and verdict the Budgets
+  // page, Insights and Pip use. Bills already paid count once; bills still due are added; everyday spending is
+  // projected at its daily rate. Hidden when no current-month budget exists (never a fabricated pace).
+  const outlook = useMemo(() => (budgetNow.month
+    ? monthOutlook({ transactions, schedules: recurringSchedules, debts, limit: budgetNow.month.limit, baseCurrency: baseCur, rates })
+    : null), [budgetNow, transactions, recurringSchedules, debts, baseCur, rates]);
 
 
   // Board M1 status banner. Prefer the budget-pace nudge; when there's no
@@ -126,15 +126,18 @@ export default function Dashboard() {
   // existing aggregates — no new money math. Null only when there's nothing
   // truthful to say (no budget AND no income this month).
   const banner = useMemo((): { good: boolean; text: ReactNode } | null => {
-    if (pace) {
+    if (outlook?.verdict && outlook.limit != null) {
+      const good = outlook.verdict === 'under';
+      const lead = outlook.verdict === 'under' ? 'On track: spending heads for about '
+        : outlook.verdict === 'close' ? 'Close to budget: spending heads for about '
+        : 'Heading over budget: spending heads for about ';
       return {
-        good: pace.under,
+        good,
         text: (
           <>
-            {pace.under ? "You're on track this month — " : "You're running hot — "}
-            <b style={{ color: `hsl(var(${pace.under ? '--sage' : '--honey'}))` }}>
-              {fmtShort(pace.amt, baseCur)} {pace.under ? 'under' : 'over'}
-            </b>{' '}budget pace.
+            {lead}
+            <b style={{ color: good ? 'var(--good-text)' : 'var(--warn-text)' }}>{fmtShort(outlook.projected, baseCur)}</b>
+            {' '}of your {fmtShort(outlook.limit, baseCur)} budget{outlook.billsDue > 0 ? ', bills included' : ''}.
           </>
         ),
       };
@@ -152,7 +155,7 @@ export default function Dashboard() {
       };
     }
     return null;
-  }, [pace, month.income, month.expense, rate, baseCur]);
+  }, [outlook, month.income, month.expense, rate, baseCur]);
 
   return (
     <div className="ui-pilot dashboard-stack" data-testid="dashboard-pilot">
@@ -290,7 +293,7 @@ export default function Dashboard() {
                 const cat = getCat(line.category);
                 const pct = Math.min(100, Math.round(line.pct ?? 0));
                 // Board trough bands: <80 good · 80–99 warn · 100 crit.
-                const color = pct >= 100 ? 'hsl(var(--terra))' : pct >= 80 ? 'hsl(var(--honey))' : 'hsl(var(--sage))';
+                const color = pct > 100 ? 'hsl(var(--terra))' : pct >= 80 ? 'hsl(var(--honey))' : 'hsl(var(--sage))';
                 return (
                   <div key={`${line.budgetId}:${line.category}`} className="mb-3 last:mb-1.5">
                     <div className="flex justify-between items-center mb-1.5 text-[12.5px] gap-2">
@@ -331,7 +334,7 @@ export default function Dashboard() {
           action={<Link to="/transactions" className="text-[13px] font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
         >
           {recent.length === 0 ? (
-            <EmptyState compact message="Nothing logged yet." action={{ label: '+ Add your first expense', onClick: () => openAddTxn({ type: 'expense' }) }} />
+            <EmptyState compact message="Nothing logged yet." action={{ label: 'Add your first expense', onClick: () => openAddTxn({ type: 'expense' }) }} />
           ) : (
             recent.map(txn => <RecentRow key={txn.id} txn={txn} onEdit={openEditTxn} />)
           )}
@@ -430,10 +433,8 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
             {good ? '+' : ''}<AnimatedMoney amount={net} currency={baseCur} maxChars={10} />
           </div>
         </Link>
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-pill font-display font-semibold text-[11.5px] flex-shrink-0"
-          style={{ background: `color-mix(in srgb, ${rate >= 0 ? 'hsl(var(--sage))' : 'hsl(var(--terra))'} 14%, transparent)`, color: rate >= 0 ? 'hsl(var(--sage))' : 'hsl(var(--terra))' }}>
-          {rate >= 0 ? '↗' : '↘'} {Math.abs(rate)}% kept
-        </span>
+        {/* v10.147.0 (UX audit B) — the "74% kept" pill is gone: the footer below already says "Savings rate 74%",
+            and one figure gets one name. */}
       </div>
 
       {/* Scrubbable trend — tap or drag anywhere on the chart to pin a month. */}
@@ -451,7 +452,7 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
             {monLabel(selPt.mk)} · {selPt.net >= 0 ? '+' : '−'}{fmtShort(Math.abs(selPt.net), baseCur)}
           </div>
           {vsAvg !== null && (
-            <div className="text-[9.5px] text-ink-mid leading-tight">✦ {Math.abs(vsAvg)}% {vsAvg >= 0 ? 'above' : 'below'} your 6-mo average</div>
+            <div className="text-[11px] text-ink-mid leading-tight">✦ {Math.abs(vsAvg)}% {vsAvg >= 0 ? 'above' : 'below'} your 6-mo average</div>
           )}
         </div>
         <svg viewBox="0 0 320 96" className="block w-full h-[72px] sm:h-[58px]" preserveAspectRatio="none">
@@ -466,7 +467,7 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
           <path className="chart-line" d={line} fill="none" stroke={tone} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           <circle cx={X(sel)} cy={Y(selPt.net)} r="4.5" fill={tone} stroke="var(--canvas)" strokeWidth="2" />
         </svg>
-        <div className="flex justify-between px-0.5 font-mono text-[8.5px] tracking-[0.08em] uppercase text-ink-dim">
+        <div className="flex justify-between px-0.5 font-mono text-[11px] tracking-[0.08em] uppercase text-ink-dim">
           {series.map((s, i) => (
             <span key={s.mk} style={i === sel ? { color: 'var(--ff-ink-2)' } : undefined}>{monLabel(s.mk)}</span>
           ))}

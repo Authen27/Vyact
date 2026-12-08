@@ -89,7 +89,7 @@ describe('A4 · states and first run', () => {
   it('A4-FR3-001 · empty Dashboard panels say what is missing and offer one action', () => {
     const dash = read('pages/Dashboard.tsx');
     expect(dash).toMatch(/\{ label: 'Set a budget', onClick: openAddBudget \}/);
-    expect(dash).toMatch(/message="Nothing logged yet\." action=\{\{ label: '\+ Add your first expense'/);
+    expect(dash).toMatch(/message="Nothing logged yet\." action=\{\{ label: 'Add your first expense'/);
   });
 
   it('A4-D1-D2-001 · phones get "What to look at" (top two insights, See all); every panel says "View all"', () => {

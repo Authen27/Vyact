@@ -237,7 +237,7 @@ export default function Onboarding() {
               A clear money picture,<br />in two minutes.
             </h1>
             <p className="text-ink-mid mb-7 max-w-sm leading-relaxed">
-              Hi, I'm pip. Tell me a little about your money and I'll set up your dashboard — everything stays editable.
+              Hi, I'm Pip. Tell me a little about your money and I'll set up your dashboard — everything stays editable.
             </p>
             <div className="w-full space-y-3 mb-7 text-left">
               <div className="flex items-start gap-3 rounded-r3 p-3.5" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>

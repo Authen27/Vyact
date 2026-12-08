@@ -70,14 +70,14 @@ export default function FlippableCardDetail({ infographicUrl, fallbackVisual, ti
                 className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/75 via-black/30 to-transparent px-5 pt-6 pb-10 transition-opacity duration-500"
                 style={{ opacity: titleVisible ? 1 : 0 }}
               >
-                <span className="font-mono text-[0.58rem] tracking-wider uppercase text-white/70">{meta}</span>
+                <span className="font-mono text-[0.6875rem] tracking-wider uppercase text-white/70">{meta}</span>
                 <h2 className="display-italic text-xl leading-tight text-white mt-1">{title}</h2>
               </div>
             </div>
           ) : (
             <div className="h-full w-full flex flex-col items-center justify-center px-7 text-center bg-gradient-to-b from-coral/10 via-bg to-bg">
               {fallbackVisual}
-              <span className="font-mono text-[0.58rem] tracking-wider uppercase text-ink-dim mt-4">{meta}</span>
+              <span className="font-mono text-[0.6875rem] tracking-wider uppercase text-ink-dim mt-4">{meta}</span>
               <h2 className="display-italic text-[1.8rem] leading-tight text-ink max-w-md mt-1">{title}</h2>
               {teaser && <p className="text-[0.95rem] text-ink-mid mt-3 max-w-sm leading-relaxed">{teaser}</p>}
             </div>
@@ -127,7 +127,7 @@ export default function FlippableCardDetail({ infographicUrl, fallbackVisual, ti
 
           {side === 'text' && (
             <div className="h-full w-full overflow-y-auto px-6 pt-16 pb-10">
-              <span className="font-mono text-[0.58rem] tracking-wider uppercase text-ink-dim">{meta}</span>
+              <span className="font-mono text-[0.6875rem] tracking-wider uppercase text-ink-dim">{meta}</span>
               <h2 className="display-italic text-2xl leading-tight text-ink mt-1 mb-4">{title}</h2>
               {articleBody}
             </div>

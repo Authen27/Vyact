@@ -26,6 +26,7 @@ import { allEvergreenCards, evergreenByTag } from '../lib/evergreen';
 import SegRail from '../components/ui/SegRail';
 import PageHead from '../components/ui/PageHead';
 import OverflowMenu from '../components/ui/OverflowMenu';
+import { periodLabel } from '../lib/format';
 
 type Tab = 'for-you' | 'learn';
 
@@ -151,7 +152,7 @@ export default function Insights() {
                 <span className="text-xs font-normal text-ink-dim">{review.highlights.length}</span>
               </button>
             ) : <span />}
-            <p className="text-xs text-ink-dim">As of {review.asOf} · month to date unless stated</p>
+            <p className="text-xs text-ink-dim">As of {periodLabel(review.asOf, profile.dateFormat)} · month to date unless stated</p>
           </div>
           {loading ? <Panel><p role="status" className="px-4 py-5 text-sm text-ink-mid">Loading your review…</p></Panel> : !review.hasActivity ? (
             <Panel>
@@ -212,6 +213,7 @@ function ReviewPanel({ title, items, onLearn, columns = false }: { title: string
 }
 
 function InsightRow({ item, onLearn }: { item: PersonalInsight; onLearn: (id: string) => void }) {
+  const dateFormat = useStore(s => s.profile.dateFormat);
   // Aurora 4.0 INS2 — one primary link: the action, or the lesson when there is none. The lesson (when
   // the action took the slot) and the calculation basis move into ⋯; the basis opens under the row.
   const [showBasis, setShowBasis] = useState(false);
@@ -227,7 +229,7 @@ function InsightRow({ item, onLearn }: { item: PersonalInsight; onLearn: (id: st
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-medium text-ink leading-snug [overflow-wrap:anywhere]">{item.title}</h3>
           <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12px] text-ink-dim mt-0.5">
-            <span>{item.period}</span>
+            <span>{periodLabel(item.period, dateFormat)}</span>
             {item.severity && <span className={item.severity === 'critical' ? 'text-terra font-medium' : 'text-ink-dim'}>· {item.severity === 'critical' ? 'Priority' : item.severity === 'watch' ? 'Review' : 'Consider'}</span>}
             {item.estimated && <EstimatedTag confidence="estimated" title="Projection or unconfirmed inputs. Review the calculation basis." />}
           </div>

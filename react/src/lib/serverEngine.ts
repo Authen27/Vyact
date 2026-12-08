@@ -421,7 +421,7 @@ export function renderForWhatsApp(turn: AssistantTurn, appUrl: string): WhatsApp
   if (turn.loanSeed) {
     return { text: turn.loanSeed.mode === 'new'
       ? `A loan's EMI is set up on the loan, in the app: Debts › Add loan, with Record automatically on. Vyact then records each EMI on its date: ${appUrl}/debts`
-      : `Turn on Record automatically on the loan, in the app: Recurring › Loan EMIs. Vyact then records each EMI on its date: ${appUrl}/recurring`,
+      : `Turn on Record automatically on the loan, in the app: Recurring › Loan payments. Vyact then records each EMI on its date: ${appUrl}/recurring`,
       chipPrompts: [] };
   }
   if (turn.seed) {

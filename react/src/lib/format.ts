@@ -283,3 +283,14 @@ export function formatDate(dateStr: string, format: 'us' | 'eu' | 'iso' = 'us'):
   if (format === 'eu') return d.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
   return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
 }
+
+/**
+ * v10.147.0 (UX audit F) — a period as people read it: "2026-12" → "Dec 2026", "2026-12-08" → "Dec 8, 2026" (in the
+ * person's date format). Anything else is returned unchanged. Insights showed raw ISO periods and dates.
+ */
+export function periodLabel(value: string | undefined | null, format: 'us' | 'eu' | 'iso' = 'us'): string {
+  if (!value) return '';
+  if (/^\d{4}-\d{2}$/.test(value)) return monthName(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value, format === 'iso' ? 'us' : format);
+  return value;
+}

@@ -152,7 +152,10 @@ describe('one budget-progress basis (Track E, E5; owner E-6)', () => {
     expect(budgets).not.toMatch(/allocs\.reduce\(\(s, a\) => s \+ a\.spent/);
     expect(budgets).toMatch(/cumulativeSpendSeries\(transactions, null,/);
     expect(read('react/src/pages/Dashboard.tsx')).toMatch(/budgetLinesNow\(budgets, budgetAllocations, transactions,/);
-    expect(read('react/src/pages/Dashboard.tsx')).toMatch(/budgetPace\(budgetNow\.month\)/);
+    // v10.147.0 (UX audit A): the banner, the Budgets badge and line, and Insights read ONE projection.
+    expect(read('react/src/pages/Dashboard.tsx')).toMatch(/monthOutlook\(\{ transactions, schedules: recurringSchedules, debts, limit: budgetNow\.month\.limit/);
+    expect(read('react/src/pages/Budgets.tsx')).toMatch(/const outlook = monthOutlook\(/);
+    expect(read('react/src/lib/insightsFeed.ts')).toMatch(/monthOutlook\(\{ transactions, schedules: input\.recurring/);
     expect(read('react/src/lib/budgetTrends.ts')).toMatch(/budgetProgress\(budget, input\.allocations, input\.transactions,/);
     expect(read('react/src/lib/aiSummary.ts')).toMatch(/budgetLinesNow\(budgets, allocations, txns,/);
   });

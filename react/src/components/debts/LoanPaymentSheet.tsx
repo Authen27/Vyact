@@ -14,7 +14,7 @@ import { Field, Select, Input } from '../ui/Input';
 import { AmountField } from '../ui/NumericKeypad';
 import { parseAmount } from '../../lib/amountInput';
 import { useStore } from '../../store';
-import { fmt, today, uid } from '../../lib/format';
+import { fmt, formatDate, today, uid } from '../../lib/format';
 import { CURRENCIES } from '../../constants';
 import { LoanPaymentRefused, loanErrorMessage, type LoanPaymentKind, type PrepaymentChoice } from '../../lib/loanSchedule';
 import type { Debt, LoanDue } from '../../types';
@@ -122,7 +122,7 @@ export default function LoanPaymentSheet({ debt, open, onClose }: Props) {
 
           <p className="text-[0.78rem] text-ink-mid leading-snug" data-testid="loan-pay-explainer">
             {kind === 'emi' && (due.started
-              ? <>EMI #{due.instalmentNo} has {money(due.remaining)} left{due.dueDate ? ` (due ${due.dueDate})` : ''}. Paying less keeps it open.</>
+              ? <>EMI #{due.instalmentNo} has {money(due.remaining)} left{due.dueDate ? ` (due ${formatDate(due.dueDate)})` : ''}. Paying less keeps it open.</>
               : <>EMI #{due.instalmentNo}{due.dueDate ? ` due ${due.dueDate}` : ''}: {money(due.due)} — {money(due.interest)} interest, {money(Math.max(0, Math.round((due.due - due.interest) * 100) / 100))} off the loan. Paying less keeps it open.</>)}
             {kind === 'prepayment' && (due.started
               ? <>Finish EMI #{due.instalmentNo} first ({money(due.remaining)} left), then prepay.</>

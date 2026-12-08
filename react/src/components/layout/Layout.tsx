@@ -38,12 +38,14 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <PageActionContext.Provider value={pageActionCtx}>
     <div className="relative min-h-screen" style={{ background: 'var(--canvas)' }}>
+      {/* v10.147.0 (UX audit E, WCAG 2.4.1) — the first Tab stop skips the header and tabs. */}
+      <a href="#main-content" className="skip-link">Skip to content</a>
       <TopBar onOpenPalette={() => setPalette(true)} />
       {/* Board M1 — mobile chrome scrolls with the page (no fixed bar). */}
       <MobileHeader />
       <SubNav />
 
-      <main className="relative z-[1]">
+      <main id="main-content" tabIndex={-1} className="relative z-[1] focus:outline-none">
         <div className="max-w-[1320px] mx-auto px-4 lg:px-7 py-5 lg:py-7 pb-28 sm:pb-16">
           {/* TD-03 phase B — surfaces optimistic-concurrency conflicts. */}
           <SyncConflictBanner />

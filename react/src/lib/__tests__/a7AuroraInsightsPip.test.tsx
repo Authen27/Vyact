@@ -111,7 +111,7 @@ describe('A7 · Pip page', () => {
     expect(chat).toMatch(/<div className="ui-label mb-1\.5">Ask next<\/div>/);
     expect(chat).not.toMatch(/<span className="block text-xs text-ink-dim mt-1">Use question<\/span>/);
     expect(chat).toMatch(/data-testid="ask-listening"/);
-    expect(chat).toMatch(/placeholder="Ask me anything…"/);
+    expect(chat).toMatch(/placeholder="Ask about your money…"/);   // v10.147.0: Pip answers money questions only
   });
 });
 

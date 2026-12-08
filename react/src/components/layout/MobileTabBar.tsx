@@ -74,7 +74,7 @@ export default function MobileTabBar() {
         {/* ✦ Ask — coral, matching the desktop Ask chip. */}
         <button type="button" onClick={openAsk} aria-label="Ask Pip" className={tabCls} style={{ color: 'var(--accent-text)' }}>
           <Sparkles size={19} strokeWidth={1.9} />
-          <span className="font-display text-[10px] font-semibold">Ask</span>
+          <span className="font-display text-[11px] font-semibold">Ask</span>
         </button>
       </div>
     </nav>
@@ -100,7 +100,7 @@ function TabButton({ tab, on, onClick, className }: {
         : { color: 'var(--ff-ink-3)' }}
     >
       <tab.icon size={19} strokeWidth={on ? 2.2 : 1.8} />
-      <span className="font-display text-[10px] font-semibold">{tab.label}</span>
+      <span className="font-display text-[11px] font-semibold">{tab.label}</span>
     </button>
   );
 }

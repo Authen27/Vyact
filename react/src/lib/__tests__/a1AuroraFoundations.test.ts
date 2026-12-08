@@ -53,7 +53,7 @@ describe('A1 · Aurora 4.0 foundations', { timeout: 20_000 }, () => {
     expect(read('components/transactions/TransactionFormModal.tsx')).toMatch(/Exclude from household totals and charts/);
     expect(read('components/transactions/TransactionFormModal.tsx')).not.toMatch(/Pulse Score/);
     expect(read('pages/Settings.tsx')).not.toMatch(/label: 'Goals'/);
-    expect(read('pages/Budgets.tsx')).toMatch(/Month and annual plans/);
+    expect(read('pages/Budgets.tsx')).toMatch(/Monthly and yearly budgets, split by category/);   // v10.147.0: plain words
   });
 
   it('A1-X5-001 · one SegRail: the view switches are the shared component, active = accent tint + inset', () => {
@@ -78,7 +78,7 @@ describe('A1 · Aurora 4.0 foundations', { timeout: 20_000 }, () => {
 
   it('A1-MIST1-001 · Mist has darker text-only status shades; Nocturne text equals its fills', () => {
     const mist = mistBlock();
-    expect(mist).toMatch(/--accent-text: #B5483A; --good-text: #1E7D5E; --warn-text: #8A6418; --info-text: #1E6F80; --crit-text: #B83E3E;/);
+    expect(mist).toMatch(/--accent-text: #B5483A; --good-text: #1A6F53; --warn-text: #8A6418; --info-text: #1E6F80; --crit-text: #B83E3E;/);
     expect(read('index.css')).toMatch(/--accent-text: #EC8474; --good-text: #4FD9AE; --warn-text: #F2C978; --info-text: #63D6EA; --crit-text: #F58A8C;/);
     for (const c of ['sage', 'honey', 'coral', 'denim', 'terra']) {
       expect(read('index.css')).toMatch(new RegExp(`\\[data-theme="warm"\\] \\.text-${c} +\\{ color: var\\(--`));

@@ -305,7 +305,7 @@ export default function Transactions() {
       <PageHead
         title={t('transactions')}
         subtitle="All household income, expenses, investments & transfers"
-        action={{ label: `+ ${t('add-transaction')}`, entity: 'transaction', headerPlus: false, onClick: () => openAddTxn() }}
+        action={{ label: t('add-transaction'), icon: true, entity: 'transaction', headerPlus: false, onClick: () => openAddTxn() }}
       />
 
       {/* Board B M1 — search + calendar-toggle live on one row, above the

@@ -81,7 +81,7 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
 
   // HDR1/HDR2 — the household badge on the avatar: the active household's type icon.
   const badge = (
-    <span aria-hidden className="absolute -right-[3px] -bottom-[3px] w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] leading-none"
+    <span aria-hidden className="absolute -right-[3px] -bottom-[3px] w-[18px] h-[18px] rounded-full flex items-center justify-center text-[11px] leading-none"
       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
       {hhType.icon}
     </span>
@@ -179,7 +179,7 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
       </div>
 
       {/* Sync status. */}
-      <div className="flex items-center justify-between gap-2 px-1 pt-0.5 font-mono text-[0.6rem] tracking-wider uppercase text-ink-dim">
+      <div className="flex items-center justify-between gap-2 px-1 pt-0.5 font-mono text-[0.6875rem] tracking-wider uppercase text-ink-dim">
         <span className="truncate min-w-0">{cloudEnabled ? 'Cloud sync' : 'Local-only mode'}</span>
         <span className="flex-shrink-0"><SyncStatusBadge /></span>
       </div>
@@ -192,7 +192,7 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
             try { await authSignOut(); } catch { /* fault-ok: the auth listener clears the session either way */ }
           }}
           title={session.user?.email || ''}
-          className="w-full flex items-center justify-center gap-1.5 mt-0.5 py-2.5 font-mono text-[9px] tracking-[0.15em] uppercase cursor-pointer border-none bg-transparent"
+          className="w-full flex items-center justify-center gap-1.5 mt-0.5 py-2.5 font-mono text-[11px] tracking-[0.15em] uppercase cursor-pointer border-none bg-transparent"
           style={{ color: 'var(--crit-text)' }}
         >
           <LogOut size={12} /> Sign out

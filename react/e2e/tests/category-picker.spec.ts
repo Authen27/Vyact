@@ -37,7 +37,7 @@ test('CAT-FC-002 - category dropdown matches Debt Type without allowing text ent
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/debts');
       await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
-      await page.getByRole('button', { name: '+ Add Loan', exact: true }).click();
+      await page.getByRole('button', { name: 'Add loan', exact: true }).click();
       const debt = page.getByRole('main', { name: 'Add Loan', exact: true });
       const reference = await debt.getByRole('combobox', { name: 'Type', exact: true }).evaluate(element => {
         const style = getComputedStyle(element);
@@ -78,7 +78,7 @@ test('CAT-FC-002 - category dropdown matches Debt Type without allowing text ent
 });
 
 test('CAT-FC-003 - recurring and split forms use the same select-only category control', async ({ page }) => {
-  for (const surface of [{ path: '/recurring', button: '+ Add Schedule' }, { path: '/splits', button: '+ Add Split' }]) {
+  for (const surface of [{ path: '/recurring', button: 'Add schedule' }, { path: '/splits', button: 'Add split' }]) {
     await page.goto(surface.path);
     await page.getByRole('button', { name: surface.button, exact: true }).first().click();
     // The recurring schedule form is still a sheet; Add Split is a page (v10.28.0).

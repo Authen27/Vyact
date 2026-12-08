@@ -24,7 +24,7 @@ import { accountValueOf } from '../../lib/accountBalance';
 import { PAYMENT_MODE_LABEL } from '../../lib/accountsView';
 import { LoanPaymentRefused, loanErrorMessage } from '../../lib/loanSchedule';
 import { recentCategories, suggestCategory, type CategorySuggestion } from '../../lib/categorySuggest';
-import { buildTxn, undoableNewTxn } from '../../lib/txnBuild';
+import { buildTxn, undoableNewTxn, txnFieldErrors, type TxnField } from '../../lib/txnBuild';
 import type { Transaction, TxnType, Recurrence, PaymentMode, LoanDue } from '../../types';
 
 interface Props {
@@ -80,11 +80,12 @@ const DEFAULT_CAT_BY_TYPE: Record<TxnType, string> = {
 
 // Aurora type-chip metadata (v10.1) — the amount-first sheet replaces the
 // old 4-card TrackPicker / Track <Select> with a single chip row.
-const TYPE_CHIPS: { type: TxnType; label: string; emoji: string }[] = [
+const TYPE_CHIPS: { type: TxnType; label: string; chip?: string; emoji: string }[] = [
   { type: 'expense',    label: 'Expense',    emoji: '💸' },
   { type: 'income',     label: 'Income',     emoji: '💰' },
   { type: 'transfer',   label: 'Transfer',   emoji: '🔄' },
-  { type: 'investment', label: 'Investment', emoji: '📈' },
+  // v10.147.0 (UX audit G): the type selector says "Invest" (as Transactions' filter does) — "Investment" broke mid-word on phones.
+  { type: 'investment', label: 'Investment', chip: 'Invest', emoji: '📈' },
 ];
 
 const blank = (currency: string, memberId = '', type: TxnType = 'expense'): FormState => ({
@@ -176,6 +177,10 @@ export default function TransactionFormModal(props: Props) {
   const [suggestion, setSuggestion] = useState<CategorySuggestion | null>(null);
   const [catPicked, setCatPicked] = useState(false);
   const [catMissing, setCatMissing] = useState(false);
+  // v10.147.0 (UX audit D) — every missing field is shown under it at once (was: the first, as a corner toast).
+  const [fieldErr, setFieldErr] = useState<Partial<Record<TxnField, string>>>({});
+  useEffect(() => { setFieldErr(e => (e.amount ? { ...e, amount: undefined } : e)); }, [form.amount]);
+  useEffect(() => { setFieldErr(e => (e.account || e.destination ? { ...e, account: undefined, destination: undefined } : e)); }, [form.paymentMethod, form.paymentMethodTo]);
   // W4f (D19) — the loans an EMI can pay (not receivables, not closed), and what the chosen one has due.
   const payableLoans = useMemo(() => debts.filter(d => (d.direction ?? 'owed_by_me') === 'owed_by_me' && !d.paidOffAt), [debts]);
   const [emiDue, setEmiDue] = useState<LoanDue | null>(null);
@@ -386,6 +391,17 @@ export default function TransactionFormModal(props: Props) {
   async function persist(addAnother: boolean) {
     // Aurora 4.0 PIP2 — the build-and-check lives in lib/txnBuild.ts (moved unchanged), so Pip's inline
     // Save card refuses and builds exactly what this form does.
+    const missing = txnFieldErrors(form);
+    if (Object.keys(missing).length) {
+      setFieldErr(missing);
+      setCatMissing(!!missing.category);
+      const first = (['amount', 'category', 'account', 'destination'] as const).find(k => missing[k]);
+      const sel = first === 'amount' ? 'input[aria-label="Amount"]'
+        : first === 'category' ? '[data-testid="txn-category"]'
+        : first === 'account' ? '[data-testid="txn-source"]' : '[data-testid="txn-destination"]';
+      requestAnimationFrame(() => (document.querySelector(sel) as HTMLElement | null)?.focus());
+      return;
+    }
     const built = buildTxn(form, { initial, payingModes, newId: uid });
     if (!built.ok) {
       if (built.field === 'category') setCatMissing(true);
@@ -512,12 +528,12 @@ export default function TransactionFormModal(props: Props) {
       <div className="ui-form-stack">
       {/* Aurora 4.0 F1 — the amount first: most entries never change the type. */}
       <div className="py-1 mb-1">
-        <AmountField value={form.amount} currencySymbol={currencySymbol}
+        <AmountField value={form.amount} currencySymbol={currencySymbol} error={fieldErr.amount}
           onChange={v => setForm(f => ({ ...f, amount: v }))} />
       </div>
 
       <SegmentedControl label="Transaction type" value={form.type} onChange={setType}
-        options={TYPE_CHIPS.map(item => ({ value: item.type, label: item.label,
+        options={TYPE_CHIPS.map(item => ({ value: item.type, label: item.chip ?? item.label,
           disabled: !!initial && item.type !== form.type, testId: `txn-type-${item.type}` }))} />
 
       {/* CAT2 (B′) — the description comes before the category and suggests it. */}
@@ -528,7 +544,7 @@ export default function TransactionFormModal(props: Props) {
           value={form.description}
           aria-label="Description"
           onChange={e => setDescription(e.target.value)}
-          placeholder={isTransfer ? 'e.g. Move savings to brokerage' : isIncome ? 'e.g. July salary' : 'e.g. Tesco grocery run'}
+          placeholder={isTransfer ? 'e.g. Move savings to brokerage' : isIncome ? 'e.g. July salary' : 'e.g. Weekly groceries'}
         />
       </div>
 
@@ -606,7 +622,7 @@ export default function TransactionFormModal(props: Props) {
         )}
       </div>
 
-      <Field label={isWithdraw ? 'Investment' : accountLabel}>
+      <Field label={isWithdraw ? 'Investment' : accountLabel} error={fieldErr.account}>
         <Select data-testid="txn-source" value={isWithdraw ? form.paymentMethodTo : form.paymentMethod}
           required={accountRequired} onChange={e => setForm(f => isWithdraw
             ? { ...f, paymentMethodTo: e.target.value } : { ...f, paymentMethod: e.target.value })}>
@@ -630,7 +646,7 @@ export default function TransactionFormModal(props: Props) {
           investment "added" → the investment account (paymentMethodTo);
           investment "withdrew" → bank/cash destination (paymentMethod). */}
       {needsToAccount && (
-        <Field label={isInvestment && !isWithdraw ? 'Investment' : 'To account'}>
+        <Field label={isInvestment && !isWithdraw ? 'Investment' : 'To account'} error={fieldErr.destination}>
           <Select data-testid="txn-destination" value={isWithdraw ? form.paymentMethod : form.paymentMethodTo} required
             onChange={e => setForm(f => isWithdraw ? { ...f, paymentMethod: e.target.value } : { ...f, paymentMethodTo: e.target.value })}>
             <option value="">{isInvestment && !isWithdraw ? 'Choose investment' : 'Choose account'}</option>

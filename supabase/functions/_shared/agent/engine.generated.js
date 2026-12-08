@@ -4439,7 +4439,7 @@ function quickReply(utterance, ctx) {
 		const loans = loansNamedIn(auto[1], liveLoans(ctx));
 		if (loans.length === 1) {
 			const d = loans[0];
-			return d.autoRecord ? { reply: `${d.name}'s EMI is already recorded automatically on its date. It's in Recurring › Loan EMIs.` } : {
+			return d.autoRecord ? { reply: `${d.name}'s EMI is already recorded automatically on its date. It's in Recurring › Loan payments.` } : {
 				reply: `Opening ${d.name} with Record automatically on. Check the paying account and the next EMI date, then save.`,
 				loanSeed: {
 					mode: "edit",
@@ -5181,7 +5181,7 @@ function emiHandoff(e, ctx) {
 		return {
 			kind: "capture",
 			outcome: "loan_handoff",
-			vars: { message: d.autoRecord ? `Your ${d.name} EMI is already set up from the loan: Vyact records ${money(d.minimumPayment, ctx)} on its date${next}${from ? ` from ${from}` : ""}. It's in Recurring › Loan EMIs.` : `Your ${d.name} EMI (${money(d.minimumPayment, ctx)}${next}) is paid by the loan, so it's already in Recurring › Loan EMIs. Want Vyact to record it automatically on its date?` },
+			vars: { message: d.autoRecord ? `Your ${d.name} EMI is already set up from the loan: Vyact records ${money(d.minimumPayment, ctx)} on its date${next}${from ? ` from ${from}` : ""}. It's in Recurring › Loan payments.` : `Your ${d.name} EMI (${money(d.minimumPayment, ctx)}${next}) is paid by the loan, so it's already in Recurring › Loan payments. Want Vyact to record it automatically on its date?` },
 			...d.autoRecord ? {} : { chips: [recordChip(d)] }
 		};
 	}
@@ -5191,7 +5191,7 @@ function emiHandoff(e, ctx) {
 		return {
 			kind: "capture",
 			outcome: "loan_handoff",
-			vars: { message: `Your loans' EMIs are already in Recurring › Loan EMIs: ${list}.${off.length ? " Which one should Vyact record automatically?" : " Vyact records each of them on its date."}` },
+			vars: { message: `Your loans' EMIs are already in Recurring › Loan payments: ${list}.${off.length ? " Which one should Vyact record automatically?" : " Vyact records each of them on its date."}` },
 			...off.length ? { chips: off.slice(0, 3).map(recordChip) } : {}
 		};
 	}
@@ -6838,7 +6838,7 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 	};
 }
 const UNAVAILABLE_COPY = {
-	not_configured: "Pip isn't set up yet.",
+	not_configured: "Pip is switched off for now. You can still add and review entries yourself, on Transactions.",
 	unreachable: "I can't reach the assistant right now. Your data is untouched — please try again shortly.",
 	unverified_figures: "I couldn't verify the numbers in that answer, so I haven't shown it. Please ask again.",
 	off_scope: "That answer wasn't about your money, so I haven't shown it. Ask me about your spending, budgets, bills or plans."
@@ -7722,7 +7722,7 @@ function renderForWhatsApp(turn, appUrl) {
 		chipPrompts: []
 	};
 	if (turn.loanSeed) return {
-		text: turn.loanSeed.mode === "new" ? `A loan's EMI is set up on the loan, in the app: Debts › Add loan, with Record automatically on. Vyact then records each EMI on its date: ${appUrl}/debts` : `Turn on Record automatically on the loan, in the app: Recurring › Loan EMIs. Vyact then records each EMI on its date: ${appUrl}/recurring`,
+		text: turn.loanSeed.mode === "new" ? `A loan's EMI is set up on the loan, in the app: Debts › Add loan, with Record automatically on. Vyact then records each EMI on its date: ${appUrl}/debts` : `Turn on Record automatically on the loan, in the app: Recurring › Loan payments. Vyact then records each EMI on its date: ${appUrl}/recurring`,
 		chipPrompts: []
 	};
 	if (turn.seed) return {

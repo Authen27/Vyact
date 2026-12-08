@@ -88,7 +88,7 @@ export default function EvergreenReel({ cards, startIndex = 0, onClose }: Props)
           lessons a dot column overflows the viewport and collides with the
           flip-back control at the top-left of each card (v9.9.3). */}
       <div className="absolute top-5 inset-x-0 z-20 flex justify-center pointer-events-none">
-        <span className="num font-mono text-[0.62rem] tracking-widest px-2.5 py-1 rounded-full bg-ink/10 text-ink backdrop-blur-sm">
+        <span className="num font-mono text-[0.6875rem] tracking-widest px-2.5 py-1 rounded-full bg-ink/10 text-ink backdrop-blur-sm">
           {Math.min(active + 1, cards.length)} / {cards.length}
         </span>
       </div>
@@ -112,7 +112,7 @@ export default function EvergreenReel({ cards, startIndex = 0, onClose }: Props)
             {i === 0 && cards.length > 1 && (
               <div className={`absolute inset-x-0 flex flex-col items-center animate-bounce pointer-events-none ${c.infographic_url ? 'top-5 text-white/80' : 'bottom-7 text-ink-dim'}`}>
                 <ChevronUp size={18} className="rotate-180" />
-                <span className="font-mono text-[0.56rem] tracking-widest uppercase">Swipe up</span>
+                <span className="font-mono text-[0.6875rem] tracking-widest uppercase">Swipe up</span>
               </div>
             )}
           </section>
