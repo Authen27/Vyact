@@ -13,7 +13,7 @@ function safeUrl(u) {
 }
 
 self.addEventListener('push', function (event) {
-  var d = {};
+  var d;
   try { d = event.data ? event.data.json() : {}; } catch { d = { body: event.data ? event.data.text() : '' }; }
   var title = d.title || 'Vyact';
   event.waitUntil(self.registration.showNotification(title, {
