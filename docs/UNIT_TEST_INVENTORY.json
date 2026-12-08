@@ -466,7 +466,7 @@
       "availability": "conditional",
       "layer": "unit",
       "owner": "runAssistant / resolve facts / router (agentRouterContract: the Deno router test, run here since v10.136.0)",
-      "count": 15,
+      "count": 16,
       "tests": [
         "createConfigRowsCache — short-lived, never caches a failure concurrent cold requests share one read",
         "createConfigRowsCache — short-lived, never caches a failure keeps each seam apart",
@@ -474,6 +474,7 @@
         "createConfigRowsCache — short-lived, never caches a failure serves fresh rows from the cache and reads again once the TTL has passed",
         "secret handling never reads a denylisted env var name",
         "selectModelConfig — nothing enabled means OFF drops rows with a blank model or base_url",
+        "selectModelConfig — nothing enabled means OFF never selects a free-tier model, even when it is enabled and ranked first (owner, 7 Dec 2026)",
         "selectModelConfig — nothing enabled means OFF never serves one seam from another seam's row",
         "selectModelConfig — nothing enabled means OFF picks highest priority, breaking ties deterministically so evals reproduce",
         "selectModelConfig — nothing enabled means OFF returns null for an empty, null or undefined table",
