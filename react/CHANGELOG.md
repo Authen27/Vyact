@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.145.2`** (consumer)
+> **Current production version: `v10.146.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -22,6 +22,41 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.146 — Bank messages from the Android app, finished on WhatsApp
+
+### v10.146.0 — Bank messages from the Android app, finished on WhatsApp *(2026-12-08)*
+
+Built as v10.140.0 (PR #276) and renumbered at release.
+
+- **Fix: Reports keeps the range you picked.** Choosing a range and then a grouping quickly ("This month", then
+  "Day") could put the old range back, so Day stayed unavailable. Since React Router 7 (v10.145.1) a URL change
+  lands a moment later; every change is now built on the latest choice.
+
+
+The server half of the Android app's bank-message detection (owner, 3 Nov 2026). The phone reads each new bank, card
+or UPI text message, asks for the details it cannot read (category, account and how it was paid, what it was for) and
+saves nothing until the person confirms. This release lets the ones left unfinished be finished on WhatsApp instead.
+
+- **`sms-fallback` (new Edge Function).** A registered phone sends its unfinished items here with its own key. Only the
+  parsed fields are kept (amount, spent or received, merchant, when, account digits, how it was paid, and any answers),
+  never the message text; another currency is refused (nothing is converted). The phone can read back and close its
+  own items, so nothing is asked twice.
+- **"REVIEW" on WhatsApp** walks the waiting items one at a time and asks only what is missing: category, account,
+  how it was paid (when the account has more than one way), and what it was for. Then "Save it?" — YES saves it
+  (`sms_review_save`: one entry, the account by id, the note included, never twice), EDIT starts it again, SKIP leaves
+  it for later, IGNORE drops it, DONE ends. A category is a real one of the entry's type, never Loan / EMI.
+- **The evening prompt** ("You have three bank messages from today that still need a few details") is a new utility
+  template, **not submitted yet**: until Meta approves it, the phone is told `template_not_approved` and REVIEW works
+  on its own. "STOP SMS" mutes it.
+- **Database (migration `20261208120000`).** `sms_devices` and `sms_review_items` (server-only); `register_sms_device`
+  / `revoke_sms_device` for the app; closed items deleted after 7 days and all after 8 (`run_retention`); leaving the
+  household and "Erase all data" remove them; the `sms_review` question kind and the `sms` topic.
+- **Privacy Policy (2026-11-21).** Says what bank-message detection reads, that the text never leaves the phone, what
+  is sent when the WhatsApp option is on, and how long it is kept. Everyone is asked to accept the new version.
+- **Tests.** `smsReview` (the conversation's rules), `smsReviewSql` (every migration replayed: register, save,
+  retention, leaving), `smsFallbackHandler` (the Edge Function); the erase test now reads the newest definition of
+  `erase_household_data`.
 
 ## v10.145 — Pip understands Hinglish and shorthand better, and every forecast says what it rests on
 

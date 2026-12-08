@@ -25,7 +25,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1592 passing deterministic cases in 196 files. Zero failed, skipped or TODO cases at generation.**
+**1636 passing deterministic cases in 199 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
@@ -33,9 +33,9 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | admin | unit | available | 22 |
 | admin | unit | conditional | 15 |
 | react | contract-unit | available | 131 |
-| react | contract-unit | conditional | 137 |
-| react | handler-integration | conditional | 110 |
-| react | sql-integration | conditional | 196 |
+| react | contract-unit | conditional | 156 |
+| react | handler-integration | conditional | 118 |
+| react | sql-integration | conditional | 213 |
 | react | storage-integration | available | 28 |
 | react | store-integration | available | 77 |
 | react | store-integration | conditional | 44 |
@@ -205,6 +205,9 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/settingsHouseholdRow.test.ts](../react/src/lib/__tests__/settingsHouseholdRow.test.ts) | Frontend guards (W6) | unit | available | 2 |
 | [react/src/lib/__tests__/sharedSplitsWorkflow.test.ts](../react/src/lib/__tests__/sharedSplitsWorkflow.test.ts) | Shared splits | contract-unit | conditional | 3 |
 | [react/src/lib/__tests__/shortcuts.test.ts](../react/src/lib/__tests__/shortcuts.test.ts) | Frontend guards (W6) | unit | available | 4 |
+| [react/src/lib/__tests__/smsFallbackHandler.test.ts](../react/src/lib/__tests__/smsFallbackHandler.test.ts) | Bank messages handler | handler-integration | conditional | 8 |
+| [react/src/lib/__tests__/smsReview.test.ts](../react/src/lib/__tests__/smsReview.test.ts) | Bank messages finished on WhatsApp | contract-unit | conditional | 19 |
+| [react/src/lib/__tests__/smsReviewSql.test.ts](../react/src/lib/__tests__/smsReviewSql.test.ts) | Bank messages SQL | sql-integration | conditional | 17 |
 | [react/src/lib/__tests__/splitEdit.test.ts](../react/src/lib/__tests__/splitEdit.test.ts) | Split editing | store-integration | available | 4 |
 | [react/src/lib/__tests__/splitEmailGuardSql.test.ts](../react/src/lib/__tests__/splitEmailGuardSql.test.ts) | Split email guard SQL | sql-integration | conditional | 4 |
 | [react/src/lib/__tests__/splitEmailHandler.test.ts](../react/src/lib/__tests__/splitEmailHandler.test.ts) | Split email handler | handler-integration | conditional | 5 |

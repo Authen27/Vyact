@@ -122,8 +122,9 @@ describe('error reports leave scrubbed (OPS-06, FE-UIS-12)', () => {
     const privacy = read('react/src/pages/Privacy.tsx');
     expect(privacy).toMatch(/<strong className="text-ink">Sentry<\/strong> \(Functional Software, EU data region, Germany\)/);
     expect(privacy).toContain('error reports in the European Union (Sentry, Germany)');
-    expect(POLICY_VERSION).toBe('2026-10-25');
-    expect(POLICY_CHANGES.join(' ')).toMatch(/Sentry in the European Union/);
+    // Sentry was announced in 2026-10-25's changes; a later version (v10.146.0, 2026-11-21) lists its own.
+    expect(POLICY_VERSION >= '2026-10-25').toBe(true);
+    if ((POLICY_VERSION as string) === '2026-10-25') expect(POLICY_CHANGES.join(' ')).toMatch(/Sentry in the European Union/);
     expect(read('react/.env.production')).toMatch(/^VITE_SENTRY_DSN=/m);
   });
 });

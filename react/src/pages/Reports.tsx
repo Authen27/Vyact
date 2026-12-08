@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { useTranslation } from '../hooks';
@@ -55,11 +55,22 @@ export default function Reports() {
   const requestedGrouping = groupingFromParam(searchParams.get('group'));
   const { grouping: period, coarsened } = useMemo(() => effectiveGrouping(range, requestedGrouping), [range, requestedGrouping]);
 
-  function applyRange(preset: RangePreset, from: string, to: string, grouping: Period = requestedGrouping) {
+  // v10.146.0 — every change is built on the LATEST parameters, not this render's. React Router 7 applies a
+  // search-param change in a transition, so a second change made before the re-render (pick "This month", then
+  // "Day" at once) used to write the old range back over the first, and Day stayed coarsened (RPT-FC-001).
+  const latestParams = useRef(searchParams);
+  useEffect(() => { latestParams.current = searchParams; }, [searchParams]);
+  function writeParams(build: (current: URLSearchParams) => URLSearchParams) {
+    const next = build(latestParams.current);
+    latestParams.current = next;
+    setSearchParams(next, { replace: true });
+  }
+
+  function applyRange(preset: RangePreset, from: string, to: string, grouping?: Period) {
     const next = resolveRange({ preset, from, to }, firstDate);
     // An in-progress custom edit (e.g. a start after the end) keeps the current window.
     if (preset === 'custom' && next.preset !== 'custom') return;
-    setSearchParams(writeRangeParams(searchParams, next, grouping), { replace: true });
+    writeParams(current => writeRangeParams(current, next, grouping ?? groupingFromParam(current.get('group'))));
   }
 
   // Savings banner: compute current-month income/expense for the formula display.
@@ -196,7 +207,7 @@ export default function Reports() {
           <SegRail<Period>
             label="Report period"
             value={period}
-            onChange={p => applyRange(range.preset, range.from, range.to, p)}
+            onChange={p => writeParams(current => writeRangeParams(current, rangeFromParams(current, firstDate), p))}
             options={GROUPINGS.map(p => ({ value: p, label: PERIOD_LABELS[p] }))}
           />
         </div>
@@ -260,7 +271,7 @@ export default function Reports() {
             const preset = saved as RangePreset;
             const next = resolveRange({ preset, from: typeof f.start === 'string' ? f.start : null, to: typeof f.end === 'string' ? f.end : null }, firstDate);
             const grouping = groupingFromParam(typeof f.period === 'string' ? f.period : null, requestedGrouping);
-            setSearchParams(writeRangeParams(searchParams, next, grouping), { replace: true });
+            writeParams(current => writeRangeParams(current, next, grouping));
           }}
         />
       </div>
@@ -280,7 +291,7 @@ export default function Reports() {
             </div>
           </div>
           <button
-            onClick={() => { const next = new URLSearchParams(searchParams); next.delete('from'); setSearchParams(next, { replace: true }); }}
+            onClick={() => writeParams(current => { const next = new URLSearchParams(current); next.delete('from'); return next; })}
             className="text-ink-dim hover:text-ink text-[0.78rem] flex-shrink-0"
             aria-label="Dismiss"
           >✕</button>

@@ -18,7 +18,7 @@ export const UNDO_MINUTES = 15;
 export const DUPLICATE_WINDOW_MINUTES = 120;
 
 export type PendingKind = 'missing_amount' | 'duplicate_check' | 'chips' | 'reads_offer' | 'name_entries' | 'balance_update'
-  | 'emi_loan_choice';
+  | 'emi_loan_choice' | 'sms_review';
 
 export function isUndo(text: string): boolean {
   return /^(undo|undo that|undo it|delete (that|it|last)|remove (that|it|last))[.!]*$/i.test((text ?? '').trim());

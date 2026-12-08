@@ -195,7 +195,7 @@ jobs:
         run: supabase secrets set BUILD_SHA="${{ github.sha }}" --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
       - name: Deploy all Edge Functions
         run: |
-          NO_JWT="whatsapp-webhook whatsapp-dispatch web-push recurring-post job-health version"
+          NO_JWT="whatsapp-webhook whatsapp-dispatch web-push recurring-post job-health version sms-fallback"
           deployed=""
           for dir in supabase/functions/*/; do
             fn="$(basename "$dir")"

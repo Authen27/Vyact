@@ -637,6 +637,23 @@ After Meta approves it: add its name to the `WHATSAPP_APPROVED_TEMPLATES` secret
 
 ## Not submitted yet
 
+- **`sms_review_prompt` (proposed, v10.146.0; owner, 3 Nov 2026: bank messages from the Android app, finished on
+  WhatsApp).** Utility, English (US), no header image, no emoji and no "Tap below" line (Meta files those as
+  Marketing). To submit in WhatsApp Manager:
+  ```
+  You have {{1}} bank messages from today that still need a few details before they're saved ({{2}} spent).
+
+  Reply REVIEW and I'll go through them here, one at a time.
+  ```
+  - Samples: {{1}} three · {{2}} ₹1,240 (formatted WITH the currency symbol, `templateMoney`).
+  - Footer: Reply STOP SMS to end these. Button (quick reply): Finish them.
+  - Sent by `sms-fallback` when the phone uploads at its evening digest and something is still open: once a day
+    (dedupe `sms:<household day>`), topic `sms` (service consent: the person turned it on in the app; STOP SMS mutes it).
+  - **Until Meta approves it, nothing is sent:** the manifest has no entry, the phone is told `template_not_approved`,
+    and the person can still reply REVIEW at any time. After approval: add it to `_shared/whatsapp-templates.ts`
+    (`params`: count, spent; `buttons`: quick reply "Finish them"; the webhook already answers its tap), then its name
+    to `WHATSAPP_APPROVED_TEMPLATES`.
+
 - **`pip_nudge` (proposed, v10.135.0, Track Q7; owner, 20 Oct 2026: Pip's nudges on WhatsApp under insights,
   STOP-able).** Utility, English (US), no header image. To submit in WhatsApp Manager:
   ```

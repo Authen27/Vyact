@@ -13,7 +13,7 @@
 
 Three independently-versioned deliverables:
 - **Consumer (React)** — `react/`. Vite + React 18 + TS + Tailwind + Zustand + Recharts.
-  **v10.145.2**. Live: **https://vyact.app**. Cloud (Supabase) is
+  **v10.146.0**. Live: **https://vyact.app**. Cloud (Supabase) is
   opt-in — **without `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` it runs
   localStorage-only** (single anon household, no auth). Both modes share the
   `DataAdapter` interface.
@@ -754,6 +754,22 @@ for what is done vs pending there. Do not start TD work unless explicitly asked.
   entry, so never twice). `whatsapp_correct_last` refuses `loan_emi`. The loan is the one the words
   name, else the only one, else Pip asks (`emi_loan_choice`). A category correction is checked against
   the stored type of the ENTRY it changes (`whatsapp_last_logged`), never the last message's parse.
+- **Bank messages from the Android app are finished, never guessed (v10.146.0; owner, 3 Nov 2026).**
+  - The Vyact-Android fork reads each NEW bank / card / UPI SMS on the phone (RECEIVE_SMS only, never the inbox) and
+    asks the person, in notifications, for what a message cannot say: category, account + payment mode, and purpose.
+    Nothing is saved until they confirm. The message TEXT never leaves the phone.
+  - With "Ask me on WhatsApp" on, the phone uploads the unfinished ones to `sms-fallback` (its own key, header
+    `x-sms-device-key`; `register_sms_device` returns it once and keeps only the SHA-256). Only the parsed fields are
+    stored (`readUploadItem` drops everything else), in the household's currency only. Never widen what an item holds.
+  - "REVIEW" (and the `sms_review_prompt` button, once Meta approves it; see `docs/WHATSAPP_TEMPLATES.md`) walks the
+    `sms_review` pending turn: only what is missing, in the order category → account → mode → purpose → Save?
+    (`_shared/sms-review.ts`). A category is a real one of the entry's type and never Loan / EMI; an unknown word is
+    asked again. STOP is never a control word there (it mutes every topic); DONE ends the review.
+  - `sms_review_save` is the ONLY writer of a transaction from an item: every field confirmed, the account by id,
+    claim-first on the WhatsApp message that said YES, one insert with the note, on the household's day. It never
+    goes through `whatsapp_log_transaction` (that matches accounts by name and has no note).
+  - Both tables are server-only. Closed items go after 7 days, all after 8 (`run_retention`); leaving the household,
+    "Erase all data" and deleting the account remove them.
 - **Push notifications are REAL Web Push (v10.48.0, TD-22)** — before this the "Browser push" switch only
   popped a notification from an OPEN tab; nothing reached a lock screen. Now a device subscribes with its
   push service (`lib/webPush.ts`, `public/push-sw.js` imported into the Workbox worker) and is registered

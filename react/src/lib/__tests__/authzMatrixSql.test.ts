@@ -233,7 +233,7 @@ const TABLES: TableCase[] = [
 /** Tables that RLS closes to the API completely (no policy for anon, authenticated or public). */
 const SERVER_ONLY = ['admin_audit', 'ai_limits', 'invite_email_log', 'job_alerts', 'job_runs', 'migration_issues', 'push_deliveries',
   'push_subscriptions', 'split_email_log', 'whatsapp_identities', 'whatsapp_inbound_messages', 'whatsapp_pending_turns', 'whatsapp_preferences',
-  'whatsapp_rule_state', 'whatsapp_verification_otps',
+  'whatsapp_rule_state', 'whatsapp_verification_otps', 'sms_devices', 'sms_review_items',
   // v10.141.0 (owner, 22 Nov 2026): the staff Pip transcript — read and written only through its functions.
   'ai_transcripts', 'pip_transcript_optins'];
 
@@ -430,6 +430,7 @@ const SIGNED_IN_CALLABLE: Record<string, 'household' | 'caller' | 'staff' | 'pol
   'prepare_ai_call(uuid,text,text,integer,boolean)': 'household',
   'register_push_subscription(text,text,text,uuid,text,text,jsonb)': 'household', 'register_native_push(text,uuid,text,text,jsonb)': 'household',
   'settle_share(uuid)': 'household',
+  'register_sms_device(uuid,text)': 'household', 'revoke_sms_device(uuid)': 'caller',
   // The loan functions: authorization is tested with a real loan in loanModelSql / loanAutomationSql.
   'loan_due(uuid,date)': 'loan', 'pay_loan(uuid,uuid,text,numeric,date,uuid,uuid,text,text,numeric,numeric)': 'loan',
   'mark_loan_paid_off(uuid,text)': 'loan', 'reverse_loan_payment(uuid)': 'loan',
@@ -487,6 +488,9 @@ const RPCS = (): RpcCase[] => [
   { name: 'register_native_push', sql: `select register_native_push('${'t'.repeat(40)}:${'x'.repeat(100)}', '${H1}', 'ua', 'Asia/Kolkata', '{}'::jsonb)`,
     expect: membersOk },
   { name: 'settle_share', sql: `select settle_share('${id('share')}')`, expect: { outsider: 'ok' } },
+  // v10.146.0 — a phone that may send bank messages: anyone who can add entries to the household, never a viewer.
+  { name: 'register_sms_device', sql: `select register_sms_device('${H1}', 'Pixel')`,
+    expect: { owner: 'ok', admin: 'ok', member: 'ok' } },
   // Staff tiers (ADM-07, server half): roles = people and households; content = Learn and Pip's usage.
   { name: 'admin_activity_feed', sql: `select * from admin_activity_feed(10, null)`, expect: { superAdmin: 'ok', rolesAdmin: 'ok' } },
   { name: 'admin_dashboard_kpis', sql: `select admin_dashboard_kpis()`, expect: { superAdmin: 'ok', rolesAdmin: 'ok' } },
