@@ -29,6 +29,10 @@ The numbering history has some non-monotonic stretches that we keep documented h
 
 Built as v10.140.0 (PR #276) and renumbered at release.
 
+- **Fix: Reports keeps the range you picked.** Choosing a range and then a grouping quickly ("This month", then
+  "Day") could put the old range back, so Day stayed unavailable. Since React Router 7 (v10.145.1) a URL change
+  lands a moment later; every change is now built on the latest choice.
+
 
 The server half of the Android app's bank-message detection (owner, 3 Nov 2026). The phone reads each new bank, card
 or UPI text message, asks for the details it cannot read (category, account and how it was paid, what it was for) and
