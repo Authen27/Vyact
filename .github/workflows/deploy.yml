@@ -78,7 +78,7 @@ jobs:
       # NOTE: do NOT use `version: latest` — it hits the unauthenticated GitHub
       # API to look up the latest release and gets rate-limited on shared
       # runners. Pin a specific CLI version and bump it deliberately.
-      - uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v3.0.1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with: { version: 1.226.4 }
       - name: Validate migrations directory (CI-style gate)
         run: node scripts/db-migrations-check.mjs
@@ -162,7 +162,7 @@ jobs:
         run: npm ci --prefix react --ignore-scripts
       - name: The engine bundle matches the app code
         run: node scripts/build-agent-engine.mjs --check
-      - uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v3.0.1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with: { version: 1.226.4 }
       # Same normalisation as the db-migrations job — see the note there.
       - name: Normalise SUPABASE_ACCESS_TOKEN
