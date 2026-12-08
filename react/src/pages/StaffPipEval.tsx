@@ -15,16 +15,19 @@ import type { ModelCall } from '../lib/askVyactLlm';
 import { EVAL_CASES, SKILL_LABELS, type EvalCase, type Skill } from '../lib/pipEval/questions';
 import { HOUSEHOLD_LABELS } from '../lib/pipEval/households';
 import {
-  answerCheck, answerItems, factsCheck, scorecard, understandingCheck, understandingItems,
+  answerCheck, answerItems, factsCheck, scorecard, understandingCheck, understandingItems, understandingSample,
   type CaseResult, type Check, type SkillScore,
 } from '../lib/pipEval/score';
 
 const DEV = import.meta.env.DEV;
 // v10.144.2: one call at a time, spaced. The first live run (23 Nov) sent four at once and the model provider
-// throttled 296 of 460 within ~180 ms; spaced calls all succeeded. A throttled call is retried with backoff.
+// throttled 296 of 460 within ~180 ms. v10.145.2: the provider allows this account 10 calls a minute (Bedrock quota),
+// so calls are spaced 6.7 s apart (9 a minute) and a throttled call waits long enough for the minute to pass.
 const CONCURRENCY = 1;
-const MIN_GAP_MS = 1_200;
-const RETRY_DELAYS_MS = [2_000, 4_000, 8_000];
+const MIN_GAP_MS = 6_700;
+const RETRY_DELAYS_MS = [10_000, 20_000, 40_000];
+/** Minutes a run of n calls takes at this pace, for the buttons' notes. */
+const minutesFor = (calls: number) => Math.ceil((calls * MIN_GAP_MS) / 60_000);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 interface Run { check: Check; results: CaseResult[]; done: number; total: number; costUsd: number; startedAt: string; finishedAt?: string; dry: boolean }
@@ -92,10 +95,11 @@ export default function StaffPipEval() {
     cases: EVAL_CASES.length,
     gaps: EVAL_CASES.filter(k => k.gap).length,
     wordings: understandingItems().length,
+    sample: understandingSample().length,
     answers: answerItems().length,
   }), []);
 
-  async function start(check: Check, dry: boolean) {
+  async function start(check: Check, dry: boolean, sample = false) {
     stop.current = false;
     setRunning(true);
     const startedAt = new Date().toISOString();
@@ -110,7 +114,7 @@ export default function StaffPipEval() {
       if (check === 'facts') {
         for (const k of EVAL_CASES) { if (stop.current) break; push(await factsCheck(k), EVAL_CASES.length); }
       } else if (check === 'understanding') {
-        const items = understandingItems();
+        const items = sample ? understandingSample() : understandingItems();
         setRun({ check, results: [], done: 0, total: items.length, costUsd: 0, startedAt, dry });
         await inPool(items, CONCURRENCY, () => stop.current, async ({ k, wording }) => {
           push(await understandingCheck(k, wording, dry ? dryCall(k) : live), items.length);
@@ -162,9 +166,9 @@ export default function StaffPipEval() {
         <div className="grid gap-3 sm:grid-cols-3">
           <CheckButton title="Facts" note="No model. Pip's own logic on the ideal reading. Also runs in CI." disabled={running}
             onRun={() => void start('facts', false)} />
-          <CheckButton title="Understanding" note={`${counts.wordings} real-model reads, one at a time (about 12 minutes, a few cents).`} disabled={running || (!staff && !DEV)}
-            onRun={() => void start('understanding', false)} onDry={DEV ? () => void start('understanding', true) : undefined} />
-          <CheckButton title="Answers" note={`${counts.answers} questions answered end to end by the real model.`} disabled={running || (!staff && !DEV)}
+          <CheckButton title="Understanding" note={`Quick: every question once (${counts.sample} reads, about ${minutesFor(counts.sample)} minutes). Full: all ${counts.wordings} wordings (about ${minutesFor(counts.wordings)} minutes). A few cents.`} disabled={running || (!staff && !DEV)}
+            onRun={() => void start('understanding', false)} onQuick={() => void start('understanding', false, true)} onDry={DEV ? () => void start('understanding', true) : undefined} />
+          <CheckButton title="Answers" note={`${counts.answers} questions answered end to end by the real model (about ${minutesFor(counts.answers * 2)} minutes).`} disabled={running || (!staff && !DEV)}
             onRun={() => void start('answers', false)} onDry={DEV ? () => void start('answers', true) : undefined} />
         </div>
         {running && (
@@ -230,13 +234,14 @@ export default function StaffPipEval() {
   );
 }
 
-function CheckButton({ title, note, disabled, onRun, onDry }: { title: string; note: string; disabled: boolean; onRun: () => void; onDry?: () => void }) {
+function CheckButton({ title, note, disabled, onRun, onQuick, onDry }: { title: string; note: string; disabled: boolean; onRun: () => void; onQuick?: () => void; onDry?: () => void }) {
   return (
     <div className="rounded-xl p-3" style={{ background: 'var(--well-bg)' }}>
       <div className="text-[14px] font-semibold text-ink">{title}</div>
       <p className="text-[12px] text-ink-mid mt-0.5 min-h-[32px]">{note}</p>
       <div className="flex gap-2 mt-2">
-        <button type="button" className="btn-primary flex-1 disabled:opacity-60" onClick={onRun} disabled={disabled}><Play size={14} aria-hidden /> Run</button>
+        {onQuick && <button type="button" className="btn-primary flex-1 disabled:opacity-60" onClick={onQuick} disabled={disabled}><Play size={14} aria-hidden /> Quick</button>}
+        <button type="button" className={`${onQuick ? 'btn-ghost' : 'btn-primary flex-1'} disabled:opacity-60`} onClick={onRun} disabled={disabled}><Play size={14} aria-hidden /> {onQuick ? 'Full' : 'Run'}</button>
         {onDry && <button type="button" className="btn-ghost disabled:opacity-60" onClick={onDry} disabled={disabled}>Dry run</button>}
       </div>
     </div>

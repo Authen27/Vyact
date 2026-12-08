@@ -13,7 +13,7 @@
 // engine turns that into an explicit "unavailable" turn — never a canned answer.
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
-import { buildUsageRow, chatCompletion, selectModelConfig, type ModelConfigRow } from './router.ts';
+import { buildUsageRow, chatCompletion, selectModelConfig, withThrottleRetry, type ModelConfigRow } from './router.ts';
 import { filterRowsForUser } from './modelRows.ts';
 import { offTopicIntent, quotaFromReserveError } from './limits.ts';
 
@@ -56,10 +56,11 @@ export function serverModelCall(admin: SupabaseClient, caller: ServerCaller): Se
     }
     const reservationId = resId as string | null;
 
-    const result = await chatCompletion(
+    // v10.145.2: a call the provider throttled is retried once after a short wait (the gateway's rule).
+    const result = await withThrottleRetry(() => chatCompletion(
       [{ role: 'system', content: system }, { role: 'user', content: user }],
       { config, timeoutMs: caller.timeoutMs },
-    );
+    ));
 
     const usageRow = buildUsageRow(result, { householdId: caller.householdId, userId: caller.userId, surface: caller.surface, tier: 't1' });
     const intent = result.ok ? offTopicIntent(op, result.text) : null;

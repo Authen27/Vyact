@@ -3124,8 +3124,6 @@ RULES
   duplicate, "undo that") is act.entry, never capture.*: nothing new is recorded. A correction right after you
   recorded something ("the payment was done on 21st Nov, not today") is act.entry about that entry: carry its merchant
   forward and put the corrected value in new* (newDate "21st Nov").
-- "That was confusing", "rephrase", "explain again" asks for the LAST answer again: give it the earlier request's
-  intent and entities.
 - Reading their SMS, emails or bank account, or importing a statement, is unsupported: the app cannot read
   them. A bank or card message pasted into the chat is itself a capture (capture.expense / capture.income).
 - A phone, account, card or reference number is never the amount. If the only
@@ -3148,6 +3146,9 @@ RULES
 - Asking which account paid or when ("which account paid the rent?", "when did I pay utilities?") is interpret.lookup.
 - Asking to invite someone, change roles or delete the account or data is unsupported (they do it in Settings),
   never off_topic.
+- "go through my messages and add transactions": unsupported. "show my loans and EMIs", "get out of debt faster":
+  interpret.debts. "overspending any budget": interpret.budgets. "where did most money go": interpret.lookup.
+  "card bill shows 12400 due": act.reconcile. "any double payments?": interpret.diagnostic.
 
 - A request for advice, a strategy, or where to save is forecast.prescriptive (or
   interpret.debts for debt payoff) — never interpret.lookup.
@@ -4479,6 +4480,11 @@ function unsupportedReply(text) {
 /** Not about money: one line, and what Pip does instead (the chips). Never a lecture. */
 /** v10.144.0 — the person asks for the last answer again, more simply. */
 const REPHRASE_WORDS = /\b(rephrase|re-phrase|confusing|confused|simpler|simply|plain(er)? (words|english)|say (that|it) again|explain (that|it) again|didn'?t (get|understand)|don'?t understand|not clear|unclear)\b/;
+/** v10.145.2 — a message that only asks for the last answer again: rephrase words, no figure, and short. */
+function isRephraseOnly(utterance) {
+	const t = normalise(utterance);
+	return REPHRASE_WORDS.test(t) && !/\d/.test(t) && t.split(" ").filter(Boolean).length <= 14;
+}
 /** Forecasts whose answer rests on the household's history, and must say so. */
 const BASIS_FORECASTS = /* @__PURE__ */ new Set([
 	"forecast.affordability",
@@ -5131,12 +5137,12 @@ function dayInText(text, ctx) {
 		new RegExp(`\\b(\\d{1,2}(?:st|nd|rd|th)?\\s+${MON})\\b`),
 		new RegExp(`\\b(${MON}\\s+\\d{1,2})(?:st|nd|rd|th)?\\b`),
 		/\bon (?:the )?(\d{1,2}(?:st|nd|rd|th))\b/,
-		/\b(yesterday|today)\b/,
+		/\b(yesterday|today|yday|ydy|yest|kal|aaj|tdy)\b/,
 		/\bon (?:last )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/
 	];
 	for (const re of patterns) {
 		const m = re.exec(t);
-		const day = m ? entryDay(m[1], now) : null;
+		const day = m ? entryDay(normaliseTimeWords(m[1]), now) : null;
 		if (day) return day;
 	}
 }
@@ -5358,7 +5364,7 @@ function resolveCore(intent, ctx) {
 				chips: categoryChips(ctx, type, String(e.text ?? ""))
 			};
 			const category = placed;
-			const statedDate = parseDateEntity(typeof e.date === "string" ? e.date : void 0, wallClock(ctx.tz));
+			const statedDate = parseDateEntity(typeof e.date === "string" ? e.date : void 0, wallClock(ctx.tz)) ?? (typeof e.text === "string" ? dayInText(e.text, ctx) : void 0);
 			const accountId = matchAccountId(typeof e.account === "string" ? e.account : void 0, ctx.accounts ?? []);
 			const accountName = accountId ? (ctx.accounts ?? []).find((a) => a.id === accountId)?.name : void 0;
 			const loans = (ctx.debts ?? []).filter((d) => (d.direction ?? "owed_by_me") === "owed_by_me" && !d.paidOffAt);
@@ -5734,6 +5740,21 @@ function resolveCore(intent, ctx) {
 			const mk = period.monthKey;
 			const when = period.isCurrent ? "this month" : period.label;
 			const spend = spendByCategory(ctx.transactions, mk, cur(ctx), ctx.rates);
+			const askedCat = (typeof e.category === "string" && e.category ? resolveCategoryId(e.category) : void 0) ?? spendingCategoryInWords(String(e.text ?? ""));
+			if (askedCat && !ctx.transactions.some((t) => t.category === askedCat && t.type === "expense")) {
+				const label = getCat(askedCat).label;
+				return {
+					kind: "interpret",
+					outcome: "no_category_entries",
+					facts: {},
+					analysis: [`No ${label} entries found`],
+					vars: { message: `There are no ${label} entries ${when} or before it, so there's nothing to compare: ${label} isn't above or below usual. If you pay for it, add it as an expense or a monthly bill and I'll track it from then.` },
+					chips: [{
+						label: "What did I spend most on?",
+						prompt: `what did I spend the most on ${when}`
+					}]
+				};
+			}
 			let worst = null;
 			for (const [c, amt] of Object.entries(spend)) {
 				const avg = categoryRollingAvg(ctx, c, 3, mk);
@@ -6648,9 +6669,11 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 	};
 	if (!backend) return unavailableTurn("not_configured");
 	onProgress?.("Understanding your question");
+	const lastTurn = earlier[earlier.length - 1];
+	const rephraseOnly = !!lastTurn && isRephraseOnly(utterance);
 	let intent;
 	try {
-		intent = await backend.classifyIntent(utterance, ctx, earlier);
+		intent = rephraseOnly ? await backend.classifyIntent(lastTurn.question, ctx, earlier.slice(0, -1)) : await backend.classifyIntent(utterance, ctx, earlier);
 	} catch (err) {
 		if (err instanceof ModelLimitError) return limitTurn(err);
 		if (err instanceof ModelUnavailableError) return unavailableTurn("unreachable");
@@ -6673,6 +6696,7 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 		clarify: true,
 		allowedFigures: []
 	};
+	const asked = rephraseOnly ? lastTurn.question : utterance;
 	if (earlier.length && REPHRASE_WORDS.test(normalise(utterance))) intent = {
 		...intent,
 		entities: {
@@ -6715,7 +6739,7 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 		clarify: false,
 		allowedFigures: figuresAllowedBy(result)
 	};
-	if (effective.id === "interpret.debts" && result.outcome === "ok" && wantsDebtList(utterance)) {
+	if (effective.id === "interpret.debts" && result.outcome === "ok" && wantsDebtList(asked)) {
 		const list = debtListReply(ctx);
 		if (list) return {
 			reply: list,
@@ -6729,8 +6753,8 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 			allowedFigures: [...new Set(list.match(/\d[\d,]*(?:\.\d+)?/g) ?? [])]
 		};
 	}
-	if ((effective.id === "interpret.lookup" || effective.id === "interpret.diagnostic") && wantsEntryList(utterance)) {
-		const list = entryListReply(effective.entities, ctx, utterance);
+	if ((effective.id === "interpret.lookup" || effective.id === "interpret.diagnostic") && wantsEntryList(asked)) {
+		const list = entryListReply(effective.entities, ctx, asked);
 		if (list) return {
 			reply: list,
 			bucket: effective.bucket,
@@ -6739,6 +6763,14 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 			allowedFigures: [...new Set(list.match(/\d[\d,]*(?:\.\d+)?/g) ?? [])]
 		};
 	}
+	if (result.outcome === "no_category_entries") return {
+		reply: String(result.vars.message),
+		bucket: effective.bucket,
+		intentId: effective.id,
+		clarify: false,
+		chips: normaliseChips(result.chips),
+		allowedFigures: []
+	};
 	if (result.kind === "capture" && result.outcome === "proposed" && result.action) return {
 		reply: proposalAcknowledgement(result.action, ctx),
 		bucket: effective.bucket,
@@ -6764,7 +6796,7 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 		allowedFigures: []
 	};
 	if (effective.id === "unsupported") return {
-		reply: unsupportedReply(utterance),
+		reply: unsupportedReply(asked),
 		bucket: "none",
 		intentId: effective.id,
 		chips: normaliseChips(QUICK_CHIPS),
@@ -6772,7 +6804,7 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 		allowedFigures: []
 	};
 	if (effective.id === "meta.assistant") return {
-		reply: aboutMeReply(utterance),
+		reply: aboutMeReply(asked),
 		bucket: "none",
 		intentId: effective.id,
 		chips: normaliseChips(QUICK_CHIPS),
@@ -6819,6 +6851,7 @@ function limitCopy(limit, retryAfterSec) {
 		case "rate_limited": return `That's a lot of questions at once. Ask again ${when ?? "in a minute"}.`;
 		case "cooldown": return `I only help with your household's money, so I'm pausing for a few minutes. Ask me about your spending, budgets, bills or plans ${when ?? "shortly"}.`;
 		case "global_limit": return "Pip has answered as many questions as it can today. Please try again later. Your data is untouched.";
+		case "provider_busy": return `Pip is busy right now. Try again ${when ?? "in a minute"}. Your data is untouched.`;
 	}
 }
 function limitTurn(err) {

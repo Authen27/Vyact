@@ -668,6 +668,12 @@ function unsupportedReply(text: string): string {
 /** v10.144.0 — the person asks for the last answer again, more simply. */
 const REPHRASE_WORDS = /\b(rephrase|re-phrase|confusing|confused|simpler|simply|plain(er)? (words|english)|say (that|it) again|explain (that|it) again|didn'?t (get|understand)|don'?t understand|not clear|unclear)\b/;
 
+/** v10.145.2 — a message that only asks for the last answer again: rephrase words, no figure, and short. */
+export function isRephraseOnly(utterance: string): boolean {
+  const t = normalise(utterance);
+  return REPHRASE_WORDS.test(t) && !/\d/.test(t) && t.split(' ').filter(Boolean).length <= 14;
+}
+
 /** Forecasts whose answer rests on the household's history, and must say so. */
 const BASIS_FORECASTS = new Set(['forecast.affordability', 'forecast.runway', 'forecast.save_for', 'forecast.emergency_fund', 'forecast.surplus']);
 
@@ -1261,12 +1267,14 @@ function dayInText(text: string, ctx: AssistantContext): string | undefined {
   const MON = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*';
   const patterns = [
     new RegExp(`\\b(\\d{1,2}(?:st|nd|rd|th)?\\s+${MON})\\b`), new RegExp(`\\b(${MON}\\s+\\d{1,2})(?:st|nd|rd|th)?\\b`),
-    /\bon (?:the )?(\d{1,2}(?:st|nd|rd|th))\b/, /\b(yesterday|today)\b/,
+    /\bon (?:the )?(\d{1,2}(?:st|nd|rd|th))\b/,
+    // v10.145.2: shorthand and Hinglish too ("yday", "kal", "aaj"); normaliseTimeWords turns each into English.
+    /\b(yesterday|today|yday|ydy|yest|kal|aaj|tdy)\b/,
     /\bon (?:last )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/,
   ];
   for (const re of patterns) {
     const m = re.exec(t);
-    const day = m ? entryDay(m[1], now) : null;
+    const day = m ? entryDay(normaliseTimeWords(m[1]), now) : null;
     if (day) return day;
   }
   return undefined;
@@ -1494,7 +1502,10 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       const category = placed;
       // The date and the account the message stated. Both were extracted and then
       // dropped, so a bank paste still made the user retype the date and pick the card.
-      const statedDate = parseDateEntity(typeof e.date === 'string' ? e.date : undefined, wallClock(ctx.tz));
+      // v10.145.2: the model sometimes leaves the date out of "yesterday I spent 450 on lunch" (eval, 23 Nov), and the
+      // entry was dated today. When it does, the day is read from the person's own words.
+      const statedDate = parseDateEntity(typeof e.date === 'string' ? e.date : undefined, wallClock(ctx.tz))
+        ?? (typeof e.text === 'string' ? dayInText(e.text, ctx) : undefined);
       const accountId = matchAccountId(typeof e.account === 'string' ? e.account : undefined, ctx.accounts ?? []);
       const accountName = accountId ? (ctx.accounts ?? []).find(a => a.id === accountId)?.name : undefined;
       // W4f (D19) — an EMI pays a loan: the form shows that loan's instalment due and the server splits
@@ -1817,6 +1828,16 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       const mk = period.monthKey;
       const when = period.isCurrent ? 'this month' : period.label;
       const spend = spendByCategory(ctx.transactions, mk, cur(ctx), ctx.rates);
+      // v10.145.2 (eval, 23 Nov): "why does it say rent is below usual?" for a household with no rent entries was
+      // answered about Travel. A named category with no entries at all is said plainly, with no model call.
+      const askedCat = (typeof e.category === 'string' && e.category ? resolveCategoryId(e.category) : undefined)
+        ?? spendingCategoryInWords(String(e.text ?? ''));
+      if (askedCat && !ctx.transactions.some(t => t.category === askedCat && t.type === 'expense')) {
+        const label = getCat(askedCat).label;
+        return { kind: 'interpret', outcome: 'no_category_entries', facts: {}, analysis: [`No ${label} entries found`],
+          vars: { message: `There are no ${label} entries ${when} or before it, so there's nothing to compare: ${label} isn't above or below usual. If you pay for it, add it as an expense or a monthly bill and I'll track it from then.` },
+          chips: [{ label: 'What did I spend most on?', prompt: `what did I spend the most on ${when}` }] };
+      }
       // Biggest category vs its rolling average — the deterministic "why".
       let worst: { cat: string; now: number; avg: number; delta: number } | null = null;
       for (const [c, amt] of Object.entries(spend)) {
@@ -2697,9 +2718,15 @@ export async function runAssistant(
   if (!backend) return unavailableTurn('not_configured');
 
   onProgress?.('Understanding your question');
+  // v10.145.2 (eval, 23 Nov): "that was confusing, rephrase" was read as a question about Pip. A request that only
+  // asks to say the last answer again is answered by re-reading the last QUESTION, and answered more simply below.
+  const lastTurn = earlier[earlier.length - 1];
+  const rephraseOnly = !!lastTurn && isRephraseOnly(utterance);
   let intent: IntentResult;
   try {
-    intent = await backend.classifyIntent(utterance, ctx, earlier);   // stages 1–3
+    intent = rephraseOnly
+      ? await backend.classifyIntent(lastTurn.question, ctx, earlier.slice(0, -1))
+      : await backend.classifyIntent(utterance, ctx, earlier);   // stages 1–3
   } catch (err) {
     if (err instanceof ModelLimitError) return limitTurn(err);
     if (err instanceof ModelUnavailableError) return unavailableTurn('unreachable');
@@ -2725,6 +2752,8 @@ export async function runAssistant(
     };
   }
 
+  // What the person is asking about: the earlier question when they only asked to say it again.
+  const asked = rephraseOnly ? lastTurn.question : utterance;
   // v10.144.0 (owner, 23 Nov): "your statements were confusing, rephrase" re-answered with MORE figures. A request to
   // say the last answer again is marked, and the phrase step answers it in fewer, plainer sentences.
   if (earlier.length && REPHRASE_WORDS.test(normalise(utterance))) {
@@ -2785,7 +2814,7 @@ export async function runAssistant(
   }
   // v10.143.0 (owner, 22 Nov 2026) — "list my debts and the EMIs": every debt, written here with no model call
   // (a debt's name is the household's own text and never goes to the model). Strategy only when asked.
-  if (effective.id === 'interpret.debts' && result.outcome === 'ok' && wantsDebtList(utterance)) {
+  if (effective.id === 'interpret.debts' && result.outcome === 'ok' && wantsDebtList(asked)) {
     const list = debtListReply(ctx);
     if (list) {
       return {
@@ -2797,14 +2826,21 @@ export async function runAssistant(
   }
   // v10.144.0 (owner, 23 Nov 2026) — "show my transactions", "when", "which account", "where is it recorded": the
   // entries themselves, written here (names never go to the model; the model, given totals, invented a date).
-  if ((effective.id === 'interpret.lookup' || effective.id === 'interpret.diagnostic') && wantsEntryList(utterance)) {
-    const list = entryListReply(effective.entities, ctx, utterance);
+  if ((effective.id === 'interpret.lookup' || effective.id === 'interpret.diagnostic') && wantsEntryList(asked)) {
+    const list = entryListReply(effective.entities, ctx, asked);
     if (list) {
       return {
         reply: list, bucket: effective.bucket, intentId: effective.id, clarify: false,
         allowedFigures: [...new Set(list.match(/\d[\d,]*(?:\.\d+)?/g) ?? [])],
       };
     }
+  }
+  // v10.145.2 — a question about a category with no entries: said here, with no model call (no figures to explain).
+  if (result.outcome === 'no_category_entries') {
+    return {
+      reply: String(result.vars.message), bucket: effective.bucket, intentId: effective.id, clarify: false,
+      chips: normaliseChips(result.chips), allowedFigures: [],
+    };
   }
   // v10.141.0 (owner, 21 Nov 2026) — a change to confirm in the chat: stated here, with no model call, and
   // shown as a card. Nothing is written until the person taps Confirm on it.
@@ -2844,14 +2880,14 @@ export async function runAssistant(
   // and no model call: the model used to answer a different question ("review my SMS" got a month review).
   if (effective.id === 'unsupported') {
     return {
-      reply: unsupportedReply(utterance), bucket: 'none', intentId: effective.id,
+      reply: unsupportedReply(asked), bucket: 'none', intentId: effective.id,
       chips: normaliseChips(QUICK_CHIPS), clarify: true, allowedFigures: [],
     };
   }
   // v10.39.1 (P17) — about the assistant: no household data, no phrase call.
   if (effective.id === 'meta.assistant') {
     return {
-      reply: aboutMeReply(utterance), bucket: 'none', intentId: effective.id,
+      reply: aboutMeReply(asked), bucket: 'none', intentId: effective.id,
       chips: normaliseChips(QUICK_CHIPS), clarify: false, allowedFigures: [],
     };
   }
@@ -2915,6 +2951,8 @@ export function limitCopy(limit: ModelLimitError['limit'], retryAfterSec: number
       return `I only help with your household's money, so I'm pausing for a few minutes. Ask me about your spending, budgets, bills or plans ${when ?? 'shortly'}.`;
     case 'global_limit':
       return 'Pip has answered as many questions as it can today. Please try again later. Your data is untouched.';
+    case 'provider_busy':
+      return `Pip is busy right now. Try again ${when ?? 'in a minute'}. Your data is untouched.`;
   }
 }
 

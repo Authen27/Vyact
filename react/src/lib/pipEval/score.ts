@@ -191,6 +191,11 @@ export async function answerCheck(k: EvalCase, call: ModelCall): Promise<CaseRes
 export const understandingItems = (cases: readonly EvalCase[] = EVAL_CASES) =>
   cases.flatMap(k => wordingsOf(k).map(wording => ({ k, wording })));
 
+/** v10.145.2 — the quick understanding run: every question once, in its first wording (about 15 minutes at the
+ *  provider's 10 calls a minute, against about an hour for every wording). */
+export const understandingSample = (cases: readonly EvalCase[] = EVAL_CASES) =>
+  cases.map(k => ({ k, wording: wordingsOf(k)[0] })).filter(i => typeof i.wording === 'string' && i.wording.length > 0);
+
 /** The cases whose answer the model writes, with rules to check: the answers check's work list. */
 export const answerItems = (cases: readonly EvalCase[] = EVAL_CASES) =>
   cases.filter(k => !k.gap && (k.expect.rubric?.length ?? 0) > 0);

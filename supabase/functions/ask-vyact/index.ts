@@ -116,6 +116,8 @@ import {
   parseDailyCallCap,
   sanitiseMessages,
   selectModelConfig,
+  isProviderThrottle,
+  withThrottleRetry,
   type ConfigRowsLoad,
   type ModelConfigRow,
   type Seam,
@@ -532,11 +534,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // ── 9. The call. Bounded, and it cannot throw. ────────────────────────────
   const timeoutMs = Number.parseInt(env('ASK_VYACT_TIMEOUT_MS', '20000'), 10);
   stageMs.preModelMs = sinceStart();
-  const result = await chatCompletion(clean.messages, {
+  // v10.145.2: a call the provider throttled (Bedrock's per-minute quota) is retried once after a short wait.
+  const result = await withThrottleRetry(() => chatCompletion(clean.messages, {
     config,
     timeoutMs: Number.isFinite(timeoutMs) ? timeoutMs : undefined,
     signal: req.signal,
-  });
+  }));
   // v10.106.3: one line per model call, so a slow answer can be split into the gateway's own work
   // (auth/config/membership finish times, the reservation, all of it before the model) and the model.
   // Metadata only: never the question, the reply or the facts.
@@ -591,6 +594,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // request id to quote.
     const status = STATUS_FOR[result.code] ?? 502;
     console.error('[ask-vyact] provider failure', { requestId, code: result.code, status, provider: config.provider, model: config.model });
+    // v10.145.2: still throttled after the retry → Pip says it is busy and to ask again in a minute.
+    if (isProviderThrottle(result)) {
+      return respond({ ok: false, enabled: true, seam, error: 'provider_busy', retryAfter: 60, requestId },
+        429, origin, { 'Retry-After': '60' });
+    }
     let showHint = false;
     if (result.hint) {
       const { data: role } = await admin.from('admin_roles').select('user_id').eq('user_id', user.id).maybeSingle();

@@ -283,6 +283,29 @@ export function isAllowedKeyEnv(name: string): boolean {
   return (ALLOWED_KEY_ENV.has(name) || LLM_KEY_ENV.test(name)) && !FORBIDDEN_KEY_ENV.some(rx => rx.test(name));
 }
 
+// ── Provider throttling (v10.145.2) ──────────────────────────────────────────
+
+/** The provider refused the call for rate (HTTP 429): Bedrock's requests-per-minute quota for the account. */
+export function isProviderThrottle(result: ChatCompletionResult): boolean {
+  return !result.ok && result.code === 'http_error' && result.status === 429;
+}
+
+/**
+ * One call, and ONE retry when the provider throttled it, after a short random wait (1.5–3 s), so two people who
+ * asked in the same second don't both fail. Never more than one retry: a quota that is used up for the minute
+ * stays used up, and the caller then says "Pip is busy" instead of making the person wait.
+ */
+export async function withThrottleRetry(
+  call: () => Promise<ChatCompletionResult>,
+  opts: { sleep?: (ms: number) => Promise<void>; random?: () => number } = {},
+): Promise<ChatCompletionResult> {
+  const first = await call();
+  if (!isProviderThrottle(first)) return first;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
+  await sleep(1_500 + Math.floor((opts.random ?? Math.random)() * 1_500));
+  return call();
+}
+
 // ── Config selection ─────────────────────────────────────────────────────────
 
 /**

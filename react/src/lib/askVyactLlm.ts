@@ -130,8 +130,9 @@ export class ModelUnavailableError extends Error {
 }
 
 /** v10.135.0 (Track Q7; audit OPS-11) — which of Pip's limits refused a call: the gateway's error code. */
-export type ModelLimit = 'quota_exceeded' | 'rate_limited' | 'cooldown' | 'global_limit';
-export const MODEL_LIMITS: readonly ModelLimit[] = ['quota_exceeded', 'rate_limited', 'cooldown', 'global_limit'];
+// v10.145.2: 'provider_busy' — the model provider throttled the call even after the gateway's one retry.
+export type ModelLimit = 'quota_exceeded' | 'rate_limited' | 'cooldown' | 'global_limit' | 'provider_busy';
+export const MODEL_LIMITS: readonly ModelLimit[] = ['quota_exceeded', 'rate_limited', 'cooldown', 'global_limit', 'provider_busy'];
 
 /** The model was not called because one of Pip's limits applies (`limit`), until about `retryAfterSec` from now. */
 export class ModelLimitError extends ModelUnavailableError {
@@ -271,8 +272,6 @@ RULES
   duplicate, "undo that") is act.entry, never capture.*: nothing new is recorded. A correction right after you
   recorded something ("the payment was done on 21st Nov, not today") is act.entry about that entry: carry its merchant
   forward and put the corrected value in new* (newDate "21st Nov").
-- "That was confusing", "rephrase", "explain again" asks for the LAST answer again: give it the earlier request's
-  intent and entities.
 - Reading their SMS, emails or bank account, or importing a statement, is unsupported: the app cannot read
   them. A bank or card message pasted into the chat is itself a capture (capture.expense / capture.income).
 - A phone, account, card or reference number is never the amount. If the only
@@ -295,6 +294,9 @@ RULES
 - Asking which account paid or when ("which account paid the rent?", "when did I pay utilities?") is interpret.lookup.
 - Asking to invite someone, change roles or delete the account or data is unsupported (they do it in Settings),
   never off_topic.
+- "go through my messages and add transactions": unsupported. "show my loans and EMIs", "get out of debt faster":
+  interpret.debts. "overspending any budget": interpret.budgets. "where did most money go": interpret.lookup.
+  "card bill shows 12400 due": act.reconcile. "any double payments?": interpret.diagnostic.
 
 - A request for advice, a strategy, or where to save is forecast.prescriptive (or
   interpret.debts for debt payoff) — never interpret.lookup.
