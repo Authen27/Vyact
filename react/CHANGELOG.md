@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.145.0`** (consumer)
+> **Current production version: `v10.145.1`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,16 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.145 — Pip understands Hinglish and shorthand better, and every forecast says what it rests on
+
+### v10.145.1 — Pip never uses a free model *(2026-12-07)*
+
+- The free OpenRouter model (Nemotron) that sat switched on below Bedrock Nova Lite is switched off for good.
+  It was never used (Pip serves only the top row), but turning Bedrock off would have sent every Pip question
+  to a free endpoint that may log or train on prompts. The database now refuses to switch on any `:free` model
+  (`ai_model_configs_no_free_models_chk`), and the model router never picks one even if it were switched on.
+- **Security:** React Router 6 → **7.18.7** in the app and the admin app. December's advisories rated an open
+  redirect high and no 6.x fix exists (docs/SECURITY_AUDIT_TRIAGE.md). Pages and links work as before; React now
+  has its own cached chunk, so the app entry stays under its budget.
 
 ### v10.145.0 — Fixes from Pip's first live eval *(2026-11-23)*
 

@@ -118,12 +118,12 @@ describe('W8d · site, platform and docs', { timeout: 20_000 }, () => {
     const triage = read('docs/SECURITY_AUDIT_TRIAGE.md');
     expect(triage).toMatch(/GHSA-wrjc-x8rr-h8h6/);
     expect(triage).toMatch(/safeNext/);
-    expect(read('react/package-lock.json')).toMatch(/"node_modules\/react-router-dom": \{\s*"version": "6\.30\.6"/);
+    expect(read('react/package-lock.json')).toMatch(/"node_modules\/react-router-dom": \{\s*"version": "7\.18\.7"/);
   });
 
   it('W8d-GATE06-001 · eager vendors are split from the entry, which stays under its budget (GATE-06)', () => {
     const vc = read('react/vite.config.ts');
-    for (const g of ["name: 'supabase'", "name: 'motion'", "name: 'vendor-core'"]) expect(vc, g).toContain(g);
+    for (const g of ["name: 'supabase'", "name: 'motion'", "name: 'react'", "name: 'vendor-core'"]) expect(vc, g).toContain(g);
     expect(vc).not.toMatch(/test: \/node_modules\/\s*\}/);           // no catch-all vendor group (it would make lazy chunks eager)
     expect(entryScript('<script type="module" crossorigin src="/assets/index-Abc.js"></script>')).toBe('/assets/index-Abc.js');
     expect(entryScript('<html></html>')).toBeNull();

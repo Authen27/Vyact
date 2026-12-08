@@ -21,6 +21,8 @@ type ModelCall = import('../askVyactLlm').ModelCall;
 
 const profile = { baseCurrency: 'INR', household: 'family', language: 'en' } as unknown as Profile;
 const iso = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// The weekday of a day, so the wording stays true on any date the suite runs (v10.145.1: it said Saturday always).
+const wd = (isoDay: string) => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(`${isoDay}T12:00:00`).getDay()];
 const dm = (isoDay: string) => `${Number(isoDay.slice(8))} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(isoDay.slice(5, 7)) - 1]}`;
 let seq = 0;
 const txn = (p: Partial<Transaction>): Transaction => ({
@@ -57,7 +59,7 @@ function model(classified: Record<string, unknown>) {
 describe('the day a bill was paid (v10.144.0)', () => {
   it('PIP-LRN-001 · "on Saturday - 21st Nov": the card carries that day, and says so', async () => {
     const paidOn = iso(-2);
-    const r = resolve(ask('capture.expense', { text: `paid my jio fiber bill on saturday - ${dm(paidOn)}`, merchant: 'jio fiber', date: `Saturday - ${dm(paidOn)}` }), ctxFor([]));
+    const r = resolve(ask('capture.expense', { text: `paid my jio fiber bill on ${wd(paidOn).toLowerCase()} - ${dm(paidOn)}`, merchant: 'jio fiber', date: `${wd(paidOn)} - ${dm(paidOn)}` }), ctxFor([]));
     expect(r.action).toEqual({ kind: 'bill_paid', scheduleId: 'jio', name: 'Jio Fiber Hyd', amount: 1179, dueDate: iso(4), paidOn });
     // With no date entity, the day is read from the words.
     const fromText = resolve(ask('capture.expense', { text: `paid my jio fiber bill on ${dm(paidOn).toLowerCase()}` }), ctxFor([]));

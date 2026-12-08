@@ -15,7 +15,7 @@
 // or leaking data while the feature is supposed to be off*.
 import { describe, it, expect, vi } from 'vitest';
 import {
-  selectModelConfig, chatCompletion, checkConfig, buildUsageRow, createConfigRowsCache,
+  selectModelConfig, chatCompletion, checkConfig, buildUsageRow, createConfigRowsCache, isFreeTierModel,
   type ModelConfigRow,
 } from '../../../../supabase/functions/_shared/agent/router';
 
@@ -59,6 +59,14 @@ describe('selectModelConfig — nothing enabled means OFF', () => {
   it('drops rows with a blank model or base_url', () => {
     expect(selectModelConfig([row({ model: '   ' })], 'assistant')).toBeNull();
     expect(selectModelConfig([row({ base_url: '' })], 'assistant')).toBeNull();
+  });
+
+  it('never selects a free-tier model, even when it is enabled and ranked first (owner, 7 Dec 2026)', () => {
+    const free = row({ id: 'free', provider: 'openrouter', model: 'nvidia/nemotron-3-super-120b-a12b:free', priority: 200 });
+    expect(selectModelConfig([free], 'assistant')).toBeNull();
+    expect(selectModelConfig([free, row({ id: 'paid', priority: 1 })], 'assistant')?.id).toBe('paid');
+    expect(isFreeTierModel('vendor/model:FREE ')).toBe(true);
+    expect(isFreeTierModel('amazon.nova-lite-v1:0')).toBe(false);
   });
 
   it('picks highest priority, breaking ties deterministically so evals reproduce', () => {

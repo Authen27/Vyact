@@ -286,6 +286,16 @@ export function isAllowedKeyEnv(name: string): boolean {
 // ── Config selection ─────────────────────────────────────────────────────────
 
 /**
+ * A free-tier model (an OpenRouter `…:free` id). Free endpoints may log or train
+ * on prompts, so Pip never sends a person's money questions to one: such a row is
+ * never selected, and the database refuses to enable it
+ * (`ai_model_configs_no_free_models_chk`, owner, 7 Dec 2026).
+ */
+export function isFreeTierModel(model: unknown): boolean {
+  return typeof model === 'string' && /:free$/i.test(model.trim());
+}
+
+/**
  * Pick the config that serves `seam`.
  *
  * PRECEDENCE: **higher `priority` wins.** Ties break on `id` so selection is
@@ -304,7 +314,8 @@ export function selectModelConfig(
     && r.enabled === true
     && r.seam === seam
     && typeof r.model === 'string' && r.model.trim().length > 0
-    && typeof r.base_url === 'string' && r.base_url.trim().length > 0);
+    && typeof r.base_url === 'string' && r.base_url.trim().length > 0
+    && !isFreeTierModel(r.model));
   if (usable.length === 0) return null;
   usable.sort((a, b) =>
     (b.priority ?? 0) - (a.priority ?? 0) || String(a.id).localeCompare(String(b.id)));

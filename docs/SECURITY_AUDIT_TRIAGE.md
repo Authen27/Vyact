@@ -5,14 +5,19 @@ Closes audit 2026-10-04 **GATE-05** (and the TD-38 register item) for runtime de
 `npm audit --omit=dev --audit-level=high` for `react/` and `admin/`. Any **high or critical**
 advisory in a runtime dependency fails the build. Moderate and lower are triaged here.
 
-## Open moderate advisories (9 Oct 2026, v10.84.0)
+## Resolved: React Router (7 Dec 2026, v10.145.1)
 
-| Package | Advisory | Where | Status |
-|---|---|---|---|
-| `react-router` / `react-router-dom` 6.30.6 (and `@remix-run/router` in admin) | GHSA-wrjc-x8rr-h8h6: open redirect via a backslash in `<Link>` / `useNavigate` | consumer + admin | **Mitigated.** The only navigation to a visitor-supplied path is the post-sign-in `next` parameter, and `react/src/lib/postAuth.ts` `safeNext` rejects backslashes and control characters, then resolves against a placeholder origin and requires the result to stay on it (W0, FE-PLT-01). The fix is React Router 7, a breaking major upgrade, which is in the backlog. |
-| same | GHSA-337j-9hxr-rhxg: constructor injection in SSR hydration `deserializeErrors()` | consumer + admin | **Not applicable.** Both apps are client-rendered SPAs and never hydrate a React Router server payload. |
+React Router 6.30.6 carried GHSA-wrjc-x8rr-h8h6 (open redirect via a backslash in `<Link>` / `useNavigate`),
+GHSA-337j-9hxr-rhxg (SSR `deserializeErrors()`), GHSA-7m2v-44vx-v55w (tab character in `redirect()` paths) and
+GHSA-x8j4-g9rr-8j87 (ReDoS in `matchPath`). In December the range was widened to 6.0.0 – 7.18.2 and one was rated
+**high**, so the CI audit failed with no 6.x fix available. Both apps now run **React Router 7.18.7**, which fixes
+all four. The post-sign-in `next` parameter is still checked by `react/src/lib/postAuth.ts` `safeNext` (backslashes
+and control characters rejected, result must stay on our origin), as defence in depth.
 
-Bumped in this release: React Router 6.30.4 → **6.30.6**, the latest 6.x.
+React Router 7 imports `react-dom`, so `react/vite.config.ts` gives React its own eager chunk; without it the
+`vendor-core` group was folded into the app entry and the entry went over its 350 KB budget (GATE-06).
+
+No moderate runtime advisories are open.
 
 ## Dev-only advisories
 
