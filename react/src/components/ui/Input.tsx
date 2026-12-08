@@ -61,7 +61,7 @@ export function Field({ label, hint, error, children }: FieldProps) {
     <div className="ui-field mb-3.5">
       <label
         htmlFor={controlId}
-        className="block font-mono text-[0.6rem] tracking-[0.12em] uppercase text-ink-mid mb-1.5 font-medium"
+        className="block font-mono text-[0.6875rem] tracking-[0.12em] uppercase text-ink-mid mb-1.5 font-medium"
       >
         {label}
       </label>

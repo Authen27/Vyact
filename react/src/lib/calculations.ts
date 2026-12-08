@@ -615,7 +615,7 @@ export function getInsights(
 
   if (income > 0) {
     // Savings rate = the share of this month's income left after spending.
-    if (rate >= 20) chips.push({ icon:'💚', text:`Savings rate ${rate}% — great work!`, cls:'chip-good',
+    if (rate >= 20) chips.push({ icon:'💚', text:`Savings rate ${rate}%, above the 20% target`, cls:'chip-good',
       detail:`That's the share of income you keep after spending. You're above the 20% target — put the surplus to work.`, to:'/reports?from=savings' });
     else if (rate >= 10) chips.push({ icon:'📊', text:`Savings rate ${rate}% — aim for 20%+`, cls:'chip-warn',
       detail:`Share of income left after spending. Trim a discretionary category to lift it toward 20%.`, to:'/budgets' });
@@ -632,9 +632,9 @@ export function getInsights(
   if (debts.length) {
     // DTI = debt-to-income: this month's debt payments as a share of income.
     const dti = income > 0 ? (totalMonthlyDebtPayment(debts, baseCurrency, rates) / income) * 100 : 0;
-    if (dti > 36) chips.push({ icon:'📉', text:`DTI ${dti.toFixed(0)}% — above 36%`, cls:'chip-alert',
+    if (dti > 36) chips.push({ icon:'📉', text:`Debt-to-income ${dti.toFixed(0)}% — above 36%`, cls:'chip-alert',
       detail:`Debt-to-income = monthly debt payments ÷ income. Above 36% is risky — prioritise high-APR payoff.`, to:'/debts' });
-    else if (dti > 0 && dti <= 25) chips.push({ icon:'📈', text:`DTI ${dti.toFixed(0)}% — healthy`, cls:'chip-good',
+    else if (dti > 0 && dti <= 25) chips.push({ icon:'📈', text:`Debt-to-income ${dti.toFixed(0)}% — healthy`, cls:'chip-good',
       detail:`Debt-to-income = monthly debt payments ÷ income. Under 36% is healthy; extra payments finish debt sooner.`, to:'/debts' });
   }
 

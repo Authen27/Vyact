@@ -12,7 +12,7 @@ import { useTranslation } from '../hooks';
 import { Panel } from '../components/ui/Card';
 import { fmt, fmtShort, today } from '../lib/format';
 import { cumulativeSpendSeries } from '../lib/calculations';
-import { budgetProgress } from '../lib/budgetProgress';
+import { budgetProgress, monthOutlook } from '../lib/budgetProgress';
 
 import { getCat } from '../constants';
 import Money from '../components/ui/Money';
@@ -37,7 +37,8 @@ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov
 // it stays — on the bar alone. The number now tells the truth.
 function pct(spent: number, limit: number) { return limit > 0 ? (spent / limit) * 100 : 0; }
 function barPct(p: number) { return Math.min(p, 100); }
-function barCls(p: number) { return p >= 100 ? 'bg-terra' : p >= 80 ? 'bg-honey' : 'bg-sage'; }
+// v10.147.0 (UX audit C): spending exactly the budget is not over it — amber from 80% to 100%, red only above.
+function barCls(p: number) { return p > 100 ? 'bg-terra' : p >= 80 ? 'bg-honey' : 'bg-sage'; }
 
 export default function Budgets() {
   const { t } = useTranslation();
@@ -45,6 +46,8 @@ export default function Budgets() {
   const budgets       = useStore(s => s.budgets);
   const allocations   = useStore(s => s.budgetAllocations);
   const transactions  = useStore(s => s.transactions);
+  const recurringSchedules = useStore(s => s.recurringSchedules);
+  const debts         = useStore(s => s.debts);
   const profile       = useStore(s => s.profile);
   const rates         = useStore(s => s.rates);
   const openAddBudget  = useStore(s => s.openAddBudget);
@@ -100,8 +103,8 @@ export default function Budgets() {
     <div className="ui-pilot">
       <PageHead
         title={t('budgets')}
-        subtitle="Month and annual plans · per-category allocations"
-        action={canManage ? { label: '+ Add Budget', entity: 'budget', onClick: openAddBudget } : undefined}
+        subtitle="Monthly and yearly budgets, split by category"
+        action={canManage ? { label: 'Add budget', icon: true, entity: 'budget', onClick: openAddBudget } : undefined}
         aside={!canManage && (
           <span className="ui-label well px-2.5 py-1.5" title="Budgets are managed by the household owner or admin">View only</span>
         )}
@@ -125,7 +128,6 @@ export default function Budgets() {
       {currentMonthRow && (() => {
         const { b, p } = currentMonthRow;
         const totalBase = p.limit;
-        const spent = p.spent;
         const overall = p.pct;
         const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
         const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
@@ -135,13 +137,15 @@ export default function Budgets() {
         const todayStr = today();
         const upto = todayStr > p.end ? p.end : todayStr;
         const series = cumulativeSpendSeries(transactions, null, p.start, upto, cur, rates);
-        const dayNum = series.length || now.getDate();
-        const lastCum = series.length ? series[series.length - 1].cumulative : spent;
-        const projectedEnd = dayNum ? (lastCum / dayNum) * daysInMonth : 0;
+        // v10.147.0 — the badge and the line under it come from ONE projection (monthOutlook), the one the
+        // Dashboard, Insights and Pip use: bills count once, bills still due are added. They can no longer
+        // say "on pace" above "lands over".
+        const outlook = monthOutlook({ transactions, schedules: recurringSchedules, debts, limit: totalBase, baseCurrency: cur, rates });
+        const projectedEnd = outlook.projected;
         const projUnder = totalBase - projectedEnd;
-        const status = overall >= 100 ? { label: 'over', tone: 'terra' }
-          : overall >= 80 ? { label: 'watch', tone: 'honey' }
-          : { label: 'on pace', tone: 'sage' };
+        const status = outlook.verdict === 'over' ? { label: 'heading over', tone: 'terra' }
+          : outlook.verdict === 'close' ? { label: 'close to limit', tone: 'honey' }
+          : { label: 'on track', tone: 'sage' };
         return (
           <div className="card-raised p-5 mb-4 overflow-hidden" data-testid="budget-hero">
             <span className="absolute left-0 top-3.5 bottom-3.5 w-[3px] rounded-full" style={{ background: 'var(--accent)' }} />
@@ -170,7 +174,7 @@ export default function Budgets() {
                 : <b className="text-sage">{fmt(perDay, cur)}/day keeps you green</b>}
               {' '}· {daysLeft} day{daysLeft === 1 ? '' : 's'} to go
             </div>
-            <BudgetPaceChart series={series} limit={totalBase} daysInMonth={daysInMonth} currency={cur} />
+            <BudgetPaceChart series={series} limit={totalBase} daysInMonth={daysInMonth} currency={cur} projectedEnd={projectedEnd} />
             <div className="flex justify-between gap-2 text-[11px] text-ink-dim mt-1 mb-2">
               <span>{MONTHS[now.getMonth()]} 1</span>
               <span className={projUnder >= 0 ? 'text-sage' : 'text-terra'}>
@@ -218,7 +222,7 @@ export default function Budgets() {
                     <span className="text-ink-dim"> / </span>
                     <Money amount={totalBase} currency={cur} maxChars={9} />
                   </span>
-                  <span className={overall >= 100 ? 'text-terra font-medium' : 'text-ink-dim'}>{Math.round(overall)}%</span>
+                  <span className={overall > 100 ? 'text-terra font-medium' : 'text-ink-dim'}>{Math.round(overall)}%</span>
                 </div>
                 <div className="trough h-2 mb-3">
                   <div className={`h-full rounded-full chart-grow transition-all ${barCls(overall)}`} style={{ width: `${barPct(overall)}%` }} />

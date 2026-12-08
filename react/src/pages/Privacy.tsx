@@ -27,7 +27,7 @@ export default function Privacy() {
       <div className="flex justify-between items-start gap-4 flex-wrap">
         <div>
           <h1 className="display-italic text-4xl text-ink mb-1.5">Privacy Policy</h1>
-          <p className="font-mono text-[0.6rem] tracking-[0.14em] uppercase text-ink-dim">
+          <p className="font-mono text-[0.6875rem] tracking-[0.14em] uppercase text-ink-dim">
             Version {POLICY_VERSION} · Effective on account sign-up
           </p>
         </div>

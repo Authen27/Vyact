@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.146.0`** (consumer)
+> **Current production version: `v10.147.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -22,6 +22,36 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.147 — One answer about your month, the same words everywhere, and easier to read
+
+### v10.147.0 — Fixes from the UX audit *(2026-12-09)*
+
+From the UX audit of 8 Dec 2026 (Downloads/vyact-ux-audit-2026-12-08.md, findings A–H).
+
+- **One answer about your month.** The Dashboard banner, the Budgets badge and its "lands … under/over" line, and the
+  Insights forecast now read ONE projection (`monthOutlook`). A bill paid on the 1st (rent, a mortgage) counts once
+  instead of being stretched across the month, bills still due are added, and everyday spending is projected at its
+  daily rate. Early in the month a household that was fine used to see "You're running hot" next to "on pace" and
+  "lands $5.4K over"; now they all agree (on track, close to the limit, or heading over).
+- **The same words everywhere.** One name and one precision for each figure (`lib/glossary`): "Savings rate" (was
+  also "kept" and "Kept this month"), "Cash available" (was "Liquid assets" and "Available cash"), "Months covered",
+  "Debt-to-income" (was "DTI"), "Debt-to-assets", whole percentages on summary cards. "EMI" is shown to households
+  in rupees; everyone else sees "loan payments".
+- **Colours that mean what they say.** A budget spent exactly to its limit is amber, not red; Pip's good-news banner
+  is green, not a warning colour; Accounts says "All balances checked" instead of an amber "Needs your attention".
+- **Form errors where you look.** Saving an entry with something missing marks every missing field under it at once
+  (amount, category, account), moves focus to the first, and reads it to screen readers.
+- **Easier to read and use.** Faint text is darker in light mode and lighter in dark mode (4.5:1 or better); nothing
+  is smaller than 11px; a "Skip to content" link comes first for keyboard users; the policy sheet opens on its heading,
+  and the install prompt waits until it is answered.
+- **Clearer wording.** Page buttons read "Add budget", "Add loan"… with a + icon; dates read "Jan 8, 2027" and
+  "Dec 2026" (Insights and loans showed raw dates); Pip's box says "Ask about your money…", and when Pip is off it says
+  what still works; theme names no longer say "Aurora"; onboarding says "Pip".
+- **Phones.** The header's add button names what it adds ("+ Budget"), so it is not mistaken for the tab bar's +;
+  the entry type selector says "Invest" (it broke mid-word); the amount sits beside its currency symbol; Pip's message
+  box stays at the bottom; a small debt shows as a visible bar on Net Worth.
+- **Demo household:** its ids are the same on every load, so its budget alert no longer repeats.
 
 ## v10.146 — Bank messages from the Android app, finished on WhatsApp
 

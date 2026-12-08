@@ -67,7 +67,7 @@ export default function TrackPicker({ onPick, onCancel }: Props) {
                 <div className="font-medium text-ink leading-tight">{t.label}</div>
                 <div className="text-[0.78rem] text-ink-dim mt-0.5 leading-snug">{t.hint}</div>
               </div>
-              <span className="ml-auto font-mono text-[0.6rem] tracking-wider text-ink-dim opacity-60 group-hover:opacity-100">
+              <span className="ml-auto font-mono text-[0.6875rem] tracking-wider text-ink-dim opacity-60 group-hover:opacity-100">
                 {i + 1}
               </span>
             </div>
@@ -78,7 +78,7 @@ export default function TrackPicker({ onPick, onCancel }: Props) {
         <button
           type="button"
           onClick={onCancel}
-          className="font-mono text-[0.62rem] tracking-wider uppercase text-ink-dim hover:underline"
+          className="font-mono text-[0.6875rem] tracking-wider uppercase text-ink-dim hover:underline"
         >
           Cancel
         </button>

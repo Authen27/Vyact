@@ -91,7 +91,7 @@ test('HELP-FC-001 - current task screens provide reproducible fictional guide im
   await txnModal.cancel();
 
   await page.goto('/splits');
-  await page.getByRole('button', { name: '+ Add Split', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Add split', exact: true }).first().click();
   const split = page.getByRole('main', { name: 'Add Split', exact: true });
   await split.getByRole('textbox', { name: 'Amount', exact: true }).fill('84');
   await split.getByRole('textbox', { name: 'Description', exact: true }).fill('Dinner with friends');
@@ -109,7 +109,7 @@ test('HELP-FC-001 - current task screens provide reproducible fictional guide im
   await reconcile.getByRole('button', { name: 'Not now', exact: true }).click();
 
   await page.goto('/networth');
-  await page.getByRole('button', { name: /Add Asset/ }).first().click();
+  await page.getByRole('button', { name: /Add asset/i }).first().click();
   const asset = page.getByRole('main', { name: 'Add Asset', exact: true });
   await expect(asset.getByRole('textbox', { name: 'Name', exact: true })).toBeFocused();
   await asset.getByRole('combobox', { name: 'Type', exact: true }).selectOption('investment');
@@ -119,7 +119,7 @@ test('HELP-FC-001 - current task screens provide reproducible fictional guide im
   await asset.getByRole('button', { name: 'Close', exact: true }).click();
 
   await page.goto('/debts');
-  await page.getByRole('button', { name: '+ Add Loan', exact: true }).click();
+  await page.getByRole('button', { name: 'Add loan', exact: true }).click();
   const debt = page.getByRole('main', { name: 'Add Loan', exact: true });
   await expect(debt.getByRole('textbox', { name: 'Name', exact: true })).toBeFocused();
   await debt.getByRole('combobox', { name: 'Type', exact: true }).selectOption('auto_loan');
@@ -131,7 +131,7 @@ test('HELP-FC-001 - current task screens provide reproducible fictional guide im
   await debt.getByRole('button', { name: 'Close', exact: true }).click();
 
   await page.goto('/recurring');
-  await page.getByRole('button', { name: '+ Add Schedule', exact: true }).click();
+  await page.getByRole('button', { name: 'Add schedule', exact: true }).click();
   const recurring = page.getByRole('dialog', { name: 'Add Recurring Schedule', exact: true });
   await expect(recurring.getByRole('textbox', { name: 'Amount', exact: true })).toBeVisible();
   await recurring.getByRole('textbox', { name: 'Amount', exact: true }).fill('1200');

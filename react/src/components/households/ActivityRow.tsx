@@ -62,7 +62,7 @@ export default function ActivityRow({ formatted, createdAt }: Props) {
         ) : null}
       </div>
       <div
-        className="font-mono text-[0.62rem] text-ink-dim whitespace-nowrap pt-0.5"
+        className="font-mono text-[0.6875rem] text-ink-dim whitespace-nowrap pt-0.5"
         title={new Date(createdAt).toLocaleString()}
       >
         {relativeTime(createdAt)}

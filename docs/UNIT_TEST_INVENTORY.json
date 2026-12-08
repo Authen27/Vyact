@@ -3380,6 +3380,26 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/uxAudit147.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 9,
+      "tests": [
+        "UX audit fixes (v10.147.0) UX147-001 · a mortgage paid on the 1st is counted once: day 8 is on track, not \"running hot\"",
+        "UX audit fixes (v10.147.0) UX147-002 · bills still due this month are added once; next month's are not",
+        "UX audit fixes (v10.147.0) UX147-003 · a loan instalment still due adds its last recorded interest (budgets count the interest)",
+        "UX audit fixes (v10.147.0) UX147-004 · the verdict: over when spending already passed the budget or the projection does; close within 10%",
+        "UX audit fixes (v10.147.0) UX147-005 · an entry matching an active schedule is a bill even without a link (rent typed by hand)",
+        "UX audit fixes (v10.147.0) UX147-006 · one name and one precision per metric; \"EMI\" only for INR households",
+        "UX audit fixes (v10.147.0) UX147-007 · every missing field is reported at once, each with its own message",
+        "UX audit fixes (v10.147.0) UX147-008 · periods and dates read as words, never raw ISO",
+        "UX audit fixes (v10.147.0) UX147-009 · the demo household has the same ids on every build"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/v91.test.ts",
       "feature": "Recurring and budgets",
       "availability": "available",

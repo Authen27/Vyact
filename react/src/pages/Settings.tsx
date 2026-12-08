@@ -35,8 +35,8 @@ import { parseAmount } from '../lib/amountInput';
 import PipTranscriptToggle from '../components/chat/PipTranscriptToggle';
 
 const THEMES: { key: Theme; label: string; desc: string }[] = [
-  { key: 'dark',   label: 'Nocturne',   desc: 'Aurora dark — default' },
-  { key: 'warm',   label: 'Mist',       desc: 'Aurora light' },
+  { key: 'dark',   label: 'Nocturne',   desc: 'Dark (default)' },
+  { key: 'warm',   label: 'Mist',       desc: 'Light' },
   { key: 'system', label: 'System',     desc: 'Follow OS preference' },
 ];
 

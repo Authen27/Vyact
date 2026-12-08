@@ -377,7 +377,7 @@ export default function Splits() {
 
   return (
     <div className="ui-pilot">
-      <PageHead title={t('splits')} action={{ label: '+ Add Split', entity: 'split', onClick: () => openAddSplit() }} />
+      <PageHead title={t('splits')} action={{ label: 'Add split', icon: true, entity: 'split', onClick: () => openAddSplit() }} />
 
       {/* Board M4 — who-owes-who hero: your net position + the two sides.
           v10.17 (items 7/8/9) — every tile is a toggle that expands a per-person
@@ -491,7 +491,7 @@ export default function Splits() {
         <Panel>
           <EmptyState icon="🤝" title="No splits yet"
             message="Split a shared bill or payout: only your share counts toward your money, and the others' shares are tracked here as IOUs."
-            action={{ label: '+ Add a split', onClick: () => openAddSplit() }} />
+            action={{ label: 'Add a split', onClick: () => openAddSplit() }} />
         </Panel>
       ) : (
         <div className="space-y-3">

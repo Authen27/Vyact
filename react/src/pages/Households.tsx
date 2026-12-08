@@ -196,17 +196,10 @@ export default function Households() {
 
         <Panel>
           <div className="p-6 max-w-prose">
-            <p className="text-ink-mid leading-relaxed mb-3">
-              Multi-user households require cloud sync. To enable:
-            </p>
-            <ol className="text-ink-mid leading-relaxed list-decimal pl-5 space-y-1 mb-3">
-              <li>Create a Supabase project at supabase.com</li>
-              <li>Run <code className="font-mono text-coral bg-bg3 px-1.5 rounded">db/schema.sql</code> in the SQL Editor</li>
-              <li>Copy your project URL + anon key into <code className="font-mono text-coral bg-bg3 px-1.5 rounded">react/.env.local</code></li>
-              <li>Restart the dev server</li>
-            </ol>
+            {/* v10.147.0 (UX audit F): people, not developers, read this — the setup steps live in README/ARCHITECTURE. */}
             <p className="text-ink-mid leading-relaxed">
-              See <code className="font-mono text-coral bg-bg3 px-1.5 rounded">ARCHITECTURE.md</code> for the full design.
+              This household is on this device only. To share it with your partner or family, use Vyact with an account:
+              everyone then works from the same numbers on their own phone.
             </p>
           </div>
         </Panel>
@@ -220,7 +213,7 @@ export default function Households() {
       <PageHead
         title="Households"
         subtitle={<>{households.length} household{households.length === 1 ? '' : 's'} · signed in as {session?.user?.email}</>}
-        action={{ label: 'Create Household', icon: true, entity: 'household', onClick: () => setCreateOpen(true) }}
+        action={{ label: 'Create household', icon: true, entity: 'household', onClick: () => setCreateOpen(true) }}
       />
 
       {/* Household cards — board E · .hh-card: same neu treatment + member

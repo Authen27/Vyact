@@ -94,7 +94,7 @@ describe('Merged personal Insights', () => {
     const review = buildPersonalInsights(base({ transactions: [income, transaction({ confidence: 'estimated' })] }));
     expect(review.items.every(item => item.estimated)).toBe(true);
     expect(review.highlights.every(item => item.estimated)).toBe(true);
-    expect(review.watch.some(item => item.forecast && item.basis.some(text => text.includes('elapsed calendar days')))).toBe(true);
+    expect(review.watch.some(item => item.forecast && item.basis.some(text => text.includes('daily rate')))).toBe(true);
   });
 
   it('omits tax, goals and Pulse and ignores future/excluded spending without mutating inputs', () => {

@@ -62,7 +62,7 @@ export function CategoryDonut({ data, currency, monthKey, animate = true }: Donu
         </ResponsiveContainer>
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
           <div className="num font-semibold text-[1.3rem] leading-none text-ink">{fmtShort(total, currency)}</div>
-          <div className="font-mono text-[0.55rem] tracking-[0.14em] uppercase text-ink-dim mt-0.5">Total</div>
+          <div className="font-mono text-[0.6875rem] tracking-[0.14em] uppercase text-ink-dim mt-0.5">Total</div>
         </div>
       </div>
       <motion.div className="flex flex-col min-w-0 gap-1 max-h-[200px] overflow-y-auto" variants={staggerContainer} initial={animate ? 'hidden' : false} animate="visible">
@@ -73,7 +73,7 @@ export function CategoryDonut({ data, currency, monthKey, animate = true }: Donu
               <div className="w-2 h-2 rounded-full" style={{ background: entry.color }} />
               <div className="font-medium text-ink min-w-0 [overflow-wrap:anywhere]">{entry.name}</div>
               <div className="font-mono text-[0.68rem] text-ink">{fmtShort(entry.amount, currency)}</div>
-              <div className="font-mono text-[0.6rem] text-ink-dim w-8 text-right">{pct}%</div>
+              <div className="font-mono text-[0.6875rem] text-ink-dim w-8 text-right">{pct}%</div>
             </div>
           );
           return (

@@ -6,7 +6,7 @@ import { Panel } from '../components/ui/Card';
 import { fmt, fmtNet, nowMonthKey } from '../lib/format';
 import Money from '../components/ui/Money';
 import { monthlyData } from '../lib/calculations';
-import { keptThisMonthPct, pctLabel } from '../lib/ratios';
+import { keptThisMonthPct } from '../lib/ratios';
 import { computeNetWorth, cardDues } from '../lib/netWorth';
 import { liabilityList as liabilityRowsOwed, liabilityRowLabel } from '../lib/liabilityList';
 // v10.38.1 — the one spend baseline, shared with Ask Vyact so the two screens
@@ -24,6 +24,7 @@ import PageHead from '../components/ui/PageHead';
 import EmptyState from '../components/ui/EmptyState';
 import { confirmSheet } from '../lib/confirmSheet';
 import { deleteAssetRequest } from '../lib/confirmCopy';
+import { METRIC, pctWhole } from '../lib/glossary';
 
 const KIND_ICON: Record<AccountKind, string> = {
   bank: '🏦', cash: '💵', credit_card: '💳', investment: '📈', loan: '🏛️',
@@ -146,7 +147,7 @@ export default function NetWorth() {
 
   return (
     <div className="ui-pilot">
-      <PageHead title={t('networth')} action={{ label: '+ Add Asset', entity: 'asset', onClick: openAdd }} />
+      <PageHead title={t('networth')} action={{ label: 'Add asset', icon: true, entity: 'asset', onClick: openAdd }} />
 
       {/* Board D3 desktop — the waterfall hero and the four ratios sit side by
           side (1fr · 340px); the balance sheet follows below. Mobile stacks. */}
@@ -177,7 +178,8 @@ export default function NetWorth() {
             <div className="flex flex-col gap-2.5 sm:gap-1.5 mt-3">
               {barRow('100%', { background: 'hsl(var(--sage))', boxShadow: 'var(--neu-sm)' }, false,
                 <>Assets <span className="text-ink-dim">(what you own)</span> <b className="num text-ink-mid">{fmt(gross, c)}</b></>)}
-              {barRow(`${libPct}%`, { background: 'var(--sunken)', boxShadow: 'var(--neu-inset), inset 0 0 0 1px hsl(var(--line2))' }, true,
+              {/* v10.147.0 (UX audit G): a small debt still shows as a bar (at least 6px) in the debt colour, not a dark sliver. */}
+              {barRow(tl > 0 ? `max(6px, ${libPct}%)` : '0%', { background: 'color-mix(in srgb, hsl(var(--terra)) 70%, transparent)', boxShadow: 'var(--neu-sm)' }, true,
                 <>− Liabilities <span className="text-ink-dim">(what you owe)</span> <b className="num text-ink-mid">{fmt(tl, c)}</b></>)}
               {barRow(`${nwPct}%`, { background: 'hsl(var(--denim))', boxShadow: 'var(--neu-sm)' }, false,
                 <>= Net worth <b className="num text-ink-mid">{fmtNet(nw, c)}</b></>)}
@@ -214,7 +216,7 @@ export default function NetWorth() {
           // ratio" and "Savings Ratio" are analyst vocabulary; a household app
           // should say what it means. Thresholds are unchanged.
           {
-            label: 'Liquid assets',
+            label: METRIC.cashAvailable.label,
             value: fmtNet(Math.round(la), c),
             sub: dues <= 0 ? 'Cash and savings you could use today'
               : la >= dues
@@ -224,23 +226,23 @@ export default function NetWorth() {
             warn: la >= typicalMonthly * 3,
           },
           {
-            label: 'How long it would last',
+            label: METRIC.monthsCovered.label,
             value: `${monthsOfCover.toFixed(1)} months`,
             sub: coverBasisLabel,
             good: monthsOfCover >= 6,
             warn: monthsOfCover >= 3,
           },
           {
-            label: 'What you owe vs own',
-            value: `${debtToAsset.toFixed(1)}%`,
-            sub: 'Share of what you own that is borrowed',
+            label: METRIC.debtToAssets.label,
+            value: pctWhole(debtToAsset),
+            sub: METRIC.debtToAssets.definition,
             good: debtToAsset < 30,
             warn: debtToAsset < 50,
           },
           {
-            label: 'Kept this month',
-            value: pctLabel(savingsRatio, 1),
-            sub: savingsRatio == null ? 'No income recorded this month' : 'Share of this month’s income kept',
+            label: METRIC.savingsRate.label,
+            value: pctWhole(savingsRatio),
+            sub: savingsRatio == null ? 'No income recorded this month' : 'Share of this month’s income saved',
             good: savingsRatio != null && savingsRatio >= 20,
             warn: savingsRatio != null && savingsRatio >= 10,
             muted: savingsRatio == null,

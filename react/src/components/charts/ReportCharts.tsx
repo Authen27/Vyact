@@ -55,10 +55,10 @@ export function IncomeExpenseArea({ data, currency }: ChartProps) {
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="2 3" stroke={hsl('line')} />
-          <XAxis dataKey="label" stroke={hsl('ink-dim')} tick={{ fontSize: 10 }} />
+          <XAxis dataKey="label" stroke={hsl('ink-dim')} tick={{ fontSize: 11 }} />
           <YAxis
             stroke={hsl('ink-dim')}
-            tick={{ fontSize: 10 }}
+            tick={{ fontSize: 11 }}
             tickFormatter={(value: number) => fmtShort(value, currency)}
             width={50}
           />
@@ -95,7 +95,7 @@ function NetTooltip({ active, payload, currency }: {
           <div className={saved ? 'text-sage' : 'text-terra'}>
             {saved ? 'Surplus' : 'Shortfall'} {fmt(Math.abs(p.net), currency)}
           </div>
-          <div className="text-ink-dim font-mono text-[0.62rem] mt-0.5">
+          <div className="text-ink-dim font-mono text-[0.6875rem] mt-0.5">
             +{fmtShort(p.income, currency)} in · −{fmtShort(p.expense, currency)} out
           </div>
         </>
@@ -110,7 +110,7 @@ function NetTooltip({ active, payload, currency }: {
 export function NetBarChart({ data, currency }: ChartProps) {
   return (
     <div>
-      <div className="flex items-center gap-3.5 px-4 pt-3 font-mono text-[0.58rem] tracking-wider uppercase text-ink-dim">
+      <div className="flex items-center gap-3.5 px-4 pt-3 font-mono text-[0.6875rem] tracking-wider uppercase text-ink-dim">
         <span className="flex items-center gap-1.5"><span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: hsl('sage') }} /> Surplus</span>
         <span className="flex items-center gap-1.5"><span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: hsl('terra') }} /> Shortfall</span>
       </div>
@@ -118,10 +118,10 @@ export function NetBarChart({ data, currency }: ChartProps) {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="2 3" stroke={hsl('line')} vertical={false} />
-            <XAxis dataKey="label" stroke={hsl('ink-dim')} tick={{ fontSize: 10 }} />
+            <XAxis dataKey="label" stroke={hsl('ink-dim')} tick={{ fontSize: 11 }} />
             <YAxis
               stroke={hsl('ink-dim')}
-              tick={{ fontSize: 10 }}
+              tick={{ fontSize: 11 }}
               tickFormatter={(value: number) => fmtShortNet(value, currency)}
               width={50}
             />
@@ -187,7 +187,7 @@ export function BudgetActualBars({ data, currency }: { data: BudgetActualPoint[]
   ];
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 px-4 pt-3 font-mono text-[0.58rem] tracking-wider uppercase text-ink-dim">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 px-4 pt-3 font-mono text-[0.6875rem] tracking-wider uppercase text-ink-dim">
         {key.map(([label, colour]) => (
           <span key={label} className="flex items-center gap-1.5">
             <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: colour }} aria-hidden /> {label}
@@ -198,10 +198,10 @@ export function BudgetActualBars({ data, currency }: { data: BudgetActualPoint[]
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="2 3" stroke={hsl('line')} vertical={false} />
-          <XAxis dataKey="label" stroke={hsl('ink-dim')} tick={{ fontSize: 10 }} />
+          <XAxis dataKey="label" stroke={hsl('ink-dim')} tick={{ fontSize: 11 }} />
           <YAxis
             stroke={hsl('ink-dim')}
-            tick={{ fontSize: 10 }}
+            tick={{ fontSize: 11 }}
             tickFormatter={(value: number) => fmtShort(value, currency)}
             width={50}
           />
@@ -241,10 +241,10 @@ export function NetWorthHistoryChart({ data, currency }: { data: NetWorthPoint[]
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="2 3" stroke={hsl('line')} />
-          <XAxis dataKey="label" stroke={hsl('ink-dim')} tick={{ fontSize: 10 }} />
+          <XAxis dataKey="label" stroke={hsl('ink-dim')} tick={{ fontSize: 11 }} />
           <YAxis
             stroke={hsl('ink-dim')}
-            tick={{ fontSize: 10 }}
+            tick={{ fontSize: 11 }}
             tickFormatter={(value: number) => fmtShortNet(value, currency)}
             width={56}
           />

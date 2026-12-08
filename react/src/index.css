@@ -29,7 +29,7 @@
   --bg4:        196 35%  6%;   /* sunken   #0A1215 */
   --ink:        160 22% 92%;   /* #E6EFEC */
   --ink-mid:    168 13% 69%;   /* #A6BAB6 */
-  --ink-dim:    168  8% 47%;   /* #6E827E */
+  --ink-dim:    168  9% 56%;   /* #84998F — v10.147.0: >= 4.5:1 on canvas and cards (was #6E827E, 3.9:1) */
   --coral:        8 76% 69%;   /* accent coral (pip, dark) #EC8474 */
   --coral-tint:   8 76% 69% / .15;
   --terra:      359 84% 75%;   /* crit #F58A8C */
@@ -94,7 +94,7 @@
   --ff-canvas: #0F181B;  --ff-canvas-2: #0A1215;
   --ff-surface: #17242A; --ff-surface-2: #1C2C33; --ff-surface-3: #223540;
   --ff-shell: #0A1215;   --ff-shell-2: #17242A;   --ff-overlay: rgba(4,10,12,.6);
-  --ff-ink: #E6EFEC; --ff-ink-2: #A6BAB6; --ff-ink-3: #6E827E; --ff-ink-4: #47585A;
+  --ff-ink: #E6EFEC; --ff-ink-2: #A6BAB6; --ff-ink-3: #84998F; --ff-ink-4: #47585A;
   --ff-ink-on-shell: #E6EFEC; --ff-ink-on-shell-2: rgba(230,239,236,.55);
   --ff-line: rgba(230,239,236,.08); --ff-line-2: rgba(230,239,236,.14); --ff-line-strong: rgba(230,239,236,.22);
   --ff-line-on-shell: rgba(230,239,236,.12);
@@ -113,8 +113,8 @@
   --bg3:        168 19% 95%;   /* hover    #EFF4F3 */
   --bg4:        167 14% 87%;   /* sunken   #DAE3E1 */
   --ink:        169 20% 11%;   /* #16211F */
-  --ink-mid:    169 10% 32%;   /* #4A5A57 */
-  --ink-dim:    169  6% 51%;   /* #7A8A87 */
+  --ink-mid:    169 12% 25%;   /* #384945 — v10.147.0: kept a step above the darker dim */
+  --ink-dim:    169  9% 35%;   /* #51615E — v10.147.0: >= 4.5:1 on canvas and sunken (was #7A8A87, 3.0:1) */
   --coral:        9 71% 62%;   /* accent coral (pip, light) #E26D5C */
   --coral-tint:   9 71% 62% / .13;
   --terra:        0 58% 58%;   /* crit #D25656 */
@@ -137,7 +137,7 @@
   --accent-ink:  #2A1712;
   --good: #2E9E78; --warn: #B98A38; --info: #2C93A8; --fore: #7C55C4; --crit: #D25656;
   /* MIST1 — darker text-only shades: mint, amber, coral, teal, red (all >= 5:1 on white). */
-  --accent-text: #B5483A; --good-text: #1E7D5E; --warn-text: #8A6418; --info-text: #1E6F80; --crit-text: #B83E3E;
+  --accent-text: #B5483A; --good-text: #1A6F53; --warn-text: #8A6418; --info-text: #1E6F80; --crit-text: #B83E3E;
   /* MIST2 — small wells are a flat fill with a hairline border; a double inner shadow on a
      light canvas reads as a grey dent. */
   --well-bg: #EFF4F3; --well-shadow: none; --well-border: rgba(20,33,31,.08);
@@ -163,7 +163,7 @@
   --ff-canvas: #E7EDEC;  --ff-canvas-2: #DAE3E1;
   --ff-surface: #FFFFFF; --ff-surface-2: #EFF4F3; --ff-surface-3: #E1E9E7;
   --ff-shell: #16211F;   --ff-shell-2: #223530;   --ff-overlay: rgba(22,33,31,.45);
-  --ff-ink: #16211F; --ff-ink-2: #4A5A57; --ff-ink-3: #7A8A87; --ff-ink-4: #A8B6B3;
+  --ff-ink: #16211F; --ff-ink-2: #384945; --ff-ink-3: #51615E; --ff-ink-4: #A8B6B3;
   --ff-ink-on-shell: #E7EDEC; --ff-ink-on-shell-2: rgba(231,237,236,.55);
   --ff-line: rgba(20,33,31,.08); --ff-line-2: rgba(20,33,31,.13); --ff-line-strong: rgba(20,33,31,.20);
   --ff-line-on-shell: rgba(231,237,236,.12);
@@ -262,7 +262,7 @@ body::before {
 }
 .recharts-tooltip-label {
   font-family: 'JetBrains Mono', ui-monospace, monospace !important;
-  font-size: 0.62rem !important;
+  font-size: 0.6875rem !important;
   letter-spacing: 0.12em !important;
   text-transform: uppercase !important;
   color: hsl(var(--ink-dim)) !important;
@@ -277,17 +277,24 @@ body::before {
 .recharts-cartesian-axis-tick-value {
   fill: hsl(var(--ink-dim)) !important;
   font-family: 'JetBrains Mono', ui-monospace, monospace !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
 }
 .recharts-cartesian-grid-horizontal line,
 .recharts-cartesian-grid-vertical line { stroke: hsl(var(--line)) !important; }
 .recharts-legend-item-text {
   font-family: 'JetBrains Mono', ui-monospace, monospace !important;
-  font-size: 0.6rem !important;
+  font-size: 0.6875rem !important;
   letter-spacing: 0.08em !important;
   text-transform: uppercase !important;
   color: hsl(var(--ink-mid)) !important;
 }
+
+/* v10.147.0 (UX audit E) — the skip link: hidden until it has keyboard focus. */
+.skip-link { position: absolute; left: 1rem; top: -4rem; z-index: 100; padding: .5rem .9rem; border-radius: .5rem;
+  background: hsl(var(--ink)); color: hsl(var(--bg)); font-weight: 600; transition: top .15s; }
+.skip-link:focus { top: .75rem; outline: 2px solid hsl(var(--coral)); outline-offset: 2px; }
+/* One prompt at a time: no install banner over the policy sheet. */
+body[data-consent-open] [data-install-banner] { display: none; }
 
 /* Component layer */
 @layer components {
@@ -317,7 +324,7 @@ body::before {
   .num-display { font-family: var(--ff-mono); letter-spacing: -0.01em; }
   .mono-label {
     font-family: var(--ff-mono);
-    font-size: 10px;
+    font-size: 11px;   /* v10.147.0: 11px is the smallest text (was 10px) */
     font-weight: 500;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -709,7 +716,7 @@ body::before {
 .ui-segments input:disabled + .ui-segment { opacity: .4; cursor: not-allowed; }
 .ui-segments input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
 .ui-segments input[type="radio"]:disabled { cursor: not-allowed; }
-.ui-segment { display: flex; justify-content: center; align-items: center; min-height: var(--control-height); padding: .5rem; border-radius: .5rem; font: 500 .8125rem/1.25 var(--ff-sans); text-align: center; overflow-wrap: anywhere; color: hsl(var(--ink-mid)); cursor: pointer; }
+.ui-segment { display: flex; justify-content: center; align-items: center; min-height: var(--control-height); padding: .5rem; border-radius: .5rem; font: 500 .8125rem/1.25 var(--ff-sans); text-align: center; overflow-wrap: normal; color: hsl(var(--ink-mid)); cursor: pointer; }
 .ui-segments input:focus-visible + .ui-segment { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ui-pilot .ui-field > label { font: 500 .75rem/1.5 var(--ff-sans); letter-spacing: 0; text-transform: none; margin-bottom: var(--space-related); }
 .ui-form-stack { display: flex; flex-direction: column; gap: var(--space-field); padding-block: var(--space-section-content); }

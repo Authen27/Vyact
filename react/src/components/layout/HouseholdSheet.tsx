@@ -103,7 +103,7 @@ export default function HouseholdSheet({ open, onClose }: { open: boolean; onClo
               )}
               <div className="flex-1 min-w-0">
                 <div className="font-display font-bold text-[16px] text-ink truncate">{h.name}</div>
-                <div className="mono-label mt-0.5 text-[9px]">{sub}</div>
+                <div className="mono-label mt-0.5 text-[11px]">{sub}</div>
               </div>
               {on
                 ? <span className="mono-label px-2 py-0.5 rounded-pill flex-shrink-0" style={{ background: 'color-mix(in srgb, var(--accent) 15%, transparent)', color: 'var(--accent-text)' }}>Active</span>

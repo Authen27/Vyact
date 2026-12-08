@@ -600,7 +600,7 @@ export function quickReply(utterance: string, ctx?: AssistantContext): QuickRepl
     if (loans.length === 1) {
       const d = loans[0];
       return d.autoRecord
-        ? { reply: `${d.name}'s EMI is already recorded automatically on its date. It's in Recurring › Loan EMIs.` }
+        ? { reply: `${d.name}'s EMI is already recorded automatically on its date. It's in Recurring › Loan payments.` }
         : { reply: `Opening ${d.name} with Record automatically on. Check the paying account and the next EMI date, then save.`,
             loanSeed: { mode: 'edit', debtId: d.id, autoRecord: true } };
     }
@@ -1322,15 +1322,15 @@ function emiHandoff(e: IntentResult['entities'], ctx: AssistantContext): Resolve
     const next = d.dueDate ? `, next on ${dayMonth(d.dueDate)}` : '';
     const from = accountName(ctx, d.fundingAccountId);
     const message = d.autoRecord
-      ? `Your ${d.name} EMI is already set up from the loan: Vyact records ${money(d.minimumPayment, ctx)} on its date${next}${from ? ` from ${from}` : ''}. It's in Recurring › Loan EMIs.`
-      : `Your ${d.name} EMI (${money(d.minimumPayment, ctx)}${next}) is paid by the loan, so it's already in Recurring › Loan EMIs. Want Vyact to record it automatically on its date?`;
+      ? `Your ${d.name} EMI is already set up from the loan: Vyact records ${money(d.minimumPayment, ctx)} on its date${next}${from ? ` from ${from}` : ''}. It's in Recurring › Loan payments.`
+      : `Your ${d.name} EMI (${money(d.minimumPayment, ctx)}${next}) is paid by the loan, so it's already in Recurring › Loan payments. Want Vyact to record it automatically on its date?`;
     return { kind: 'capture', outcome: 'loan_handoff', vars: { message }, ...(d.autoRecord ? {} : { chips: [recordChip(d)] }) };
   }
   if (matches.length === 0 && loans.length > 1 && nameless) {
     const list = loans.map(d => `${d.name} ${money(d.minimumPayment, ctx)}`).join(', ');
     const off = loans.filter(d => !d.autoRecord);
     return { kind: 'capture', outcome: 'loan_handoff',
-      vars: { message: `Your loans' EMIs are already in Recurring › Loan EMIs: ${list}.${off.length ? ' Which one should Vyact record automatically?' : ' Vyact records each of them on its date.'}` },
+      vars: { message: `Your loans' EMIs are already in Recurring › Loan payments: ${list}.${off.length ? ' Which one should Vyact record automatically?' : ' Vyact records each of them on its date.'}` },
       ...(off.length ? { chips: off.slice(0, 3).map(recordChip) } : {}) };
   }
   if (matches.length > 1) {
@@ -2932,7 +2932,7 @@ export async function runAssistant(
 export type UnavailableReason = 'not_configured' | 'unreachable' | 'unverified_figures' | 'off_scope';
 
 const UNAVAILABLE_COPY: Record<UnavailableReason, string> = {
-  not_configured: "Pip isn't set up yet.",
+  not_configured: "Pip is switched off for now. You can still add and review entries yourself, on Transactions.",
   unreachable: "I can't reach the assistant right now. Your data is untouched — please try again shortly.",
   unverified_figures: "I couldn't verify the numbers in that answer, so I haven't shown it. Please ask again.",
   off_scope: "That answer wasn't about your money, so I haven't shown it. Ask me about your spending, budgets, bills or plans.",

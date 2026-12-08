@@ -15,7 +15,7 @@ import { useStore } from '../store';
 import { useTranslation } from '../hooks';
 import { Panel } from '../components/ui/Card';
 import { fmt, formatDate, today, nowMonthKey } from '../lib/format';
-import { debtToIncomePct, pctLabel } from '../lib/ratios';
+import { debtToIncomePct } from '../lib/ratios';
 import Money from '../components/ui/Money';
 import EstimatedTag from '../components/ui/EstimatedTag';
 import LoanPaymentSheet from '../components/debts/LoanPaymentSheet';
@@ -30,6 +30,7 @@ import OverflowMenu from '../components/ui/OverflowMenu';
 import EmptyState from '../components/ui/EmptyState';
 import { askSheet, confirmSheet } from '../lib/confirmSheet';
 import { deleteLoanRequest, markPaidOffRequest, undoLoanPaymentRequest } from '../lib/confirmCopy';
+import { METRIC, loanPaymentWord, pctWhole } from '../lib/glossary';
 
 export default function Debts() {
   const { t } = useTranslation();
@@ -152,15 +153,15 @@ export default function Debts() {
 
   return (
     <div className="ui-pilot">
-      <PageHead title={t('debts')} action={{ label: '+ Add Loan', entity: 'debt', onClick: openAddDebt }} />
+      <PageHead title={t('debts')} action={{ label: 'Add loan', icon: true, entity: 'debt', onClick: openAddDebt }} />
 
       {(active.length > 0 || cardsOwe > 0) && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-1.5" data-testid="debts-summary">
             {[
               { label: 'Total debt',     node: <Money amount={totalDebt} currency={c} maxChars={16} className="text-ink" />, cls: 'text-ink', wide: true },
-              { label: 'EMIs a month',   node: <Money amount={totalEmi} currency={c} maxChars={11} className="text-honey" />, cls: 'text-honey', wide: false },
-              { label: 'Debt-to-income', node: <span title={dti == null ? 'No income recorded this month' : undefined}>{pctLabel(dti, 1)}</span>,
+              { label: `${loanPaymentWord(c, true).replace(/^./, x => x.toUpperCase())} a month`, node: <Money amount={totalEmi} currency={c} maxChars={11} className="text-ink" />, cls: 'text-ink', wide: false },
+              { label: METRIC.debtToIncome.label, node: <span title={dti == null ? 'No income recorded this month' : undefined}>{pctWhole(dti)}</span>,
                 cls: dti == null ? 'text-ink-dim' : dti > 36 ? 'text-terra' : dti > 25 ? 'text-honey' : 'text-sage', wide: false },
             ].map(s => (
               <div key={s.label} className={`card-raised p-4 text-left min-w-0 ${s.wide ? 'col-span-2 sm:col-span-1' : ''}`}>
@@ -311,6 +312,7 @@ interface CardProps {
 /** One loan: what is owed, the EMI due, when it clears, and its schedule. */
 function LoanCard({ view: v, priority, strategy, money, currency, expanded, showAllRows, canUndo, sticky,
   onToggle, onShowAll, onPay, onUndo, onEdit, onClose, onPayments }: CardProps) {
+  const dateFormat = useStore(s => s.profile.dateFormat);
   const d = v.debt;
   const meta = DEBT_TYPES[d.type] || DEBT_TYPES.other;
   const pct = (d.principal || 0) > 0 ? Math.min((v.cleared / d.principal) * 100, 100) : 0;
@@ -344,12 +346,12 @@ function LoanCard({ view: v, priority, strategy, money, currency, expanded, show
         </div>
 
         <div className="text-[0.8rem] text-ink-mid mb-3" data-testid="loan-due-line">
-          EMI #{v.state.no}{v.state.date ? ` due ${v.state.date}` : ''} · {money(v.state.remaining)}{v.state.started ? ' left' : ''}
+          {loanPaymentWord(currency).replace(/^./, x => x.toUpperCase())} #{v.state.no}{v.state.date ? ` due ${formatDate(v.state.date, dateFormat)}` : ''} · {money(v.state.remaining)}{v.state.started ? ' left' : ''}
         </div>
 
         <div className="grid grid-cols-3 gap-2 mb-3">
           {([
-            ['EMI', money(d.minimumPayment), 'text-ink'],
+            [loanPaymentWord(currency) === 'EMI' ? 'EMI' : 'Monthly', money(d.minimumPayment), 'text-ink'],
             ['Interest left', money(v.interestLeft), 'text-honey'],
             [v.clears ? `Clears · ${v.monthsLeft} mo` : 'Never clears', v.clears ? (clears ?? `${v.monthsLeft} mo`) : 'raise the EMI', v.clears ? 'text-sage' : 'text-terra'],
           ] as [string, string, string][]).map(([label, value, cls]) => (

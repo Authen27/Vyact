@@ -95,11 +95,12 @@ describe('A5 · Plan and Track pages', () => {
   });
 
   it('A5-TERM1-001 · "Available cash" is the Accounts figure; Net Worth and Reports say "Liquid assets"', () => {
-    expect(read('pages/Accounts.tsx')).toMatch(/label="Available cash"/);
-    expect(read('pages/Accounts.tsx')).not.toMatch(/Cash available/);
-    expect(read('pages/NetWorth.tsx')).toMatch(/label: 'Liquid assets'/);
+    // v10.147.0 (UX audit B): one name for cash you can use — "Cash available" (lib/glossary) on all three pages.
+    expect(read('pages/Accounts.tsx')).toMatch(/label=\{METRIC\.cashAvailable\.label\}/);
+    expect(read('pages/Accounts.tsx')).not.toMatch(/Available cash/);
+    expect(read('pages/NetWorth.tsx')).toMatch(/label: METRIC\.cashAvailable\.label/);
     expect(read('pages/NetWorth.tsx')).not.toMatch(/Money you can reach/);
-    expect(read('pages/Reports.tsx')).toMatch(/label: 'Liquid assets', value: position\.liquidAssets/);
+    expect(read('pages/Reports.tsx')).toMatch(/label: METRIC\.cashAvailable\.label, value: position\.liquidAssets/);
   });
 
   it('A5-NW1-NW3-001 · Net Worth: waterfall labels under the bars on phones, borderless rows, sentence-case ratios', () => {
@@ -110,7 +111,8 @@ describe('A5 · Plan and Track pages', () => {
     // v10.134.0 (Q6): the fourth is Owed to you.
     expect(s.match(/className="tile px-4 py-3/g)).toHaveLength(4);
     expect(s).toMatch(/<div className="text-\[12px\] leading-snug text-ink-dim">\{r\.sub\}<\/div>/);
-    for (const sub of ['Cash and savings you could use today', 'Share of what you own that is borrowed', 'No income recorded this month']) {
+    expect(s).toContain('sub: METRIC.debtToAssets.definition');   // v10.147.0: from lib/glossary
+    for (const sub of ['Cash and savings you could use today', 'No income recorded this month']) {
       expect(s).toContain(`'${sub}'`);
     }
   });

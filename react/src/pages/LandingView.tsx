@@ -145,7 +145,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
               <Link to="/auth/sign-in" className="text-[0.85rem] font-medium text-ink-mid hover:text-ink">Sign in</Link>
             )}
             <Link to={primary('landing_nav')} onClick={cta('nav')} data-cta="nav" className="btn-primary px-5 py-2.5 text-[0.9rem] font-semibold rounded-full">
-              Open app
+              Open Vyact
             </Link>
           </nav>
         </div>

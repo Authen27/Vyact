@@ -42,6 +42,8 @@ type ChatRow = ChatMessage & {
   capture?: { seed: Partial<Transaction>; saved?: boolean; cancelled?: boolean };
   action?: { proposal: ProposedAction; status?: ActionStatus };
   failedQuestion?: string;
+  /** v10.147.0 (UX audit F) — a system message (Pip off or unreachable), not an answer: no 👍/👎 to rate. */
+  system?: boolean;
 };
 
 /** Aurora 4.0 P2 / PIP3 — the standard raised chip (the examples and the follow-ups look alike). */
@@ -333,6 +335,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
         patchTurn({ pending: false, thinkingMs: Date.now() - startedAt });
         await streamReply(turnId, turn.reply, turn.chips, turn.allowedFigures);
         if (cancelledTurns.current.has(turnId)) return;
+        if (turn.intentId === 'unavailable') patchTurn({ system: true });
         // v10.107.0 — a concept question points to Learn's lessons with a button.
         if (turn.link) patchTurn({ link: turn.link });
         // v10.38 — capture seeds the EXISTING TransactionFormModal, and only AFTER
@@ -622,9 +625,15 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
           chat was removed. The honest caveat now sits under the composer, where
           it's read at the moment of asking: Pip is AI-based and can be wrong. */}
       <Panel className={embedded ? 'flex-1 min-h-0 flex flex-col' : 'lg:flex-1 lg:min-h-0 lg:flex lg:flex-col'}>
-        <div ref={scrollRef} data-testid="ask-scroll" className={`px-4 py-4 space-y-3 overflow-y-auto overflow-x-hidden ${embedded ? 'flex-1 min-h-0' : 'max-h-[28rem] min-h-[20rem] lg:max-h-none lg:min-h-0 lg:flex-1'}`}>
+        <div ref={scrollRef} data-testid="ask-scroll" className={`px-4 py-4 space-y-3 overflow-y-auto overflow-x-hidden ${embedded ? 'flex-1 min-h-0' : 'h-[calc(100dvh-21rem)] min-h-[16rem] lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1'}`}>
           {history.length === 0 && proactive && (
-            <div className="mb-4 bg-coral-tint border border-coral/30 rounded-md p-3 flex items-start gap-3">
+            // v10.147.0 (UX audit C): a concern (it offers "want to see why?") is amber; good news is green — the
+            // coral warning box used to carry "on track to save 74%".
+            <div className="mb-4 rounded-md p-3 flex items-start gap-3 border" data-tone={proactive.chipPrompt ? 'watch' : 'good'}
+              style={{
+                background: `color-mix(in srgb, hsl(var(${proactive.chipPrompt ? '--honey' : '--sage'})) 12%, transparent)`,
+                borderColor: `color-mix(in srgb, hsl(var(${proactive.chipPrompt ? '--honey' : '--sage'})) 35%, transparent)`,
+              }}>
               <div className="flex-1 text-[0.84rem] text-ink leading-snug">{proactive.text}</div>
               <div className="flex items-center gap-2 shrink-0">
                 {proactive.chipPrompt && (
@@ -751,7 +760,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
               {/* v10.54.0 (owner) — under every finished answer: copy, 👍, 👎. Ratings
                   go to GA (ask_feedback) and the admin console (ai_feedback); never
                   the question or the answer itself. */}
-              {answered && !m.failedQuestion && (
+              {answered && !m.failedQuestion && !m.system && (
                 <div className="flex items-center gap-0.5 mt-1 ml-1" data-testid="ask-answer-actions">
                   <button type="button" onClick={() => void copyAnswer(i)} aria-label="Copy answer" title="Copy"
                     className="w-8 h-8 inline-flex items-center justify-center rounded-full text-ink-dim hover:text-ink hover:bg-bg3">
@@ -821,7 +830,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input); } }}
-              placeholder="Ask me anything…"
+              placeholder="Ask about your money…"
               className="block w-full min-h-[2rem] max-h-48 py-1 overflow-x-hidden text-[0.92rem] leading-snug text-ink placeholder:text-ink-dim"
             />
             <div className="flex items-center justify-end gap-1.5 mt-1">

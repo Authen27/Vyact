@@ -11,6 +11,7 @@ import { X, ArrowRight, BookOpen, ChevronUp } from 'lucide-react';
 import type { FeedCard } from '../../lib/insightsFeed';
 import EstimatedTag from '../ui/EstimatedTag';
 import { useFocusTrap } from '../../lib/focusTrap';
+import { periodLabel } from '../../lib/format';
 
 interface Props {
   cards: FeedCard[];
@@ -102,7 +103,7 @@ export default function ForYouReel({ cards, startIndex = 0, onClose, onOpenLearn
         {cards.map((c, i) => (
           <section key={c.id} className={`h-full w-full snap-start flex flex-col items-center justify-center px-7 text-center bg-gradient-to-b ${toneBg[c.tone]}`}>
             <div className="text-5xl mb-5" aria-hidden>{c.emoji}</div>
-            {c.period && <p className="text-sm text-ink-dim mb-2">{c.period}</p>}
+            {c.period && <p className="text-sm text-ink-dim mb-2">{periodLabel(c.period)}</p>}
             {c.estimated && <EstimatedTag confidence="estimated" title="Projection or unconfirmed inputs. Review the calculation basis." className="mb-3" />}
             <div className="text-2xl leading-tight font-medium text-ink max-w-md [overflow-wrap:anywhere]">{c.big}</div>
             <p className="text-[1rem] text-ink-mid mt-4 max-w-sm leading-relaxed">{c.line}</p>
@@ -122,7 +123,7 @@ export default function ForYouReel({ cards, startIndex = 0, onClose, onOpenLearn
             {i === 0 && cards.length > 1 && (
               <div className="absolute bottom-7 flex flex-col items-center text-ink-dim animate-bounce">
                 <ChevronUp size={18} className="rotate-180" />
-                <span className="font-mono text-[0.56rem] tracking-widest uppercase">Swipe up</span>
+                <span className="font-mono text-[0.6875rem] tracking-widest uppercase">Swipe up</span>
               </div>
             )}
           </section>

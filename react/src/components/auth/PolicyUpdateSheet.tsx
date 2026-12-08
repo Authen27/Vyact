@@ -15,7 +15,14 @@ export default function PolicyUpdateSheet({ onAccept, onSignOut }: { onAccept: (
   const [error, setError] = useState('');
   const acceptRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { acceptRef.current?.focus(); }, []);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // v10.147.0 (UX audit E): focus starts on the heading, not on "Accept" — the default is reading, not agreeing.
+  // While the sheet is open the install prompt stays hidden (one prompt at a time).
+  useEffect(() => {
+    titleRef.current?.focus();
+    document.body.dataset.consentOpen = '1';
+    return () => { delete document.body.dataset.consentOpen; };
+  }, []);
   // v10.133.0 (Q5, FE-UIS-07): Tab stays in the sheet; the app behind it is not reachable until it is answered.
   useFocusTrap(dialogRef);
 
@@ -30,7 +37,7 @@ export default function PolicyUpdateSheet({ onAccept, onSignOut }: { onAccept: (
       style={{ background: 'rgba(0,0,0,.45)' }}>
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="policy-update-title"
         className="card-raised w-full max-w-lg p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
-        <h2 id="policy-update-title" className="font-display font-semibold text-xl text-ink mb-1">We&apos;ve updated our policies</h2>
+        <h2 id="policy-update-title" ref={titleRef} tabIndex={-1} className="font-display font-semibold text-xl text-ink mb-1 focus:outline-none">We&apos;ve updated our policies</h2>
         <p className="text-[12px] text-ink-dim mb-4">Terms, Privacy and Cookie Policy · {formatPolicyDate(POLICY_VERSION)}</p>
         <p className="text-[14px] text-ink-mid mb-2">What changed:</p>
         <ul className="list-disc pl-5 space-y-1.5 text-[14px] text-ink-mid mb-4">

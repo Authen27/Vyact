@@ -165,7 +165,7 @@ export default function DeleteAccountSheet({ account, open, onClose, onDone }: P
             background: 'var(--canvas)',
             boxShadow: 'var(--neu), 0 0 0 1.5px color-mix(in srgb, hsl(var(--sage)) 40%, transparent)',
           }}>
-            <span className="inline-block font-mono text-[8.5px] tracking-[0.11em] uppercase px-2 py-[3px] rounded-md mb-2.5" style={{
+            <span className="inline-block font-mono text-[11px] tracking-[0.11em] uppercase px-2 py-[3px] rounded-md mb-2.5" style={{
               background: 'color-mix(in srgb, hsl(var(--sage)) 18%, transparent)', color: 'var(--good-text)',
             }}>Nothing attached</span>
             <p className="text-[0.84rem] text-ink-mid leading-snug">
@@ -207,7 +207,7 @@ export default function DeleteAccountSheet({ account, open, onClose, onDone }: P
           </div>
 
           <div>
-            <div className="font-mono text-[8.5px] tracking-[0.14em] uppercase text-ink-dim mb-2">What&apos;s attached</div>
+            <div className="font-mono text-[11px] tracking-[0.14em] uppercase text-ink-dim mb-2">What&apos;s attached</div>
             <div className="rounded-r2 px-4 py-2" style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>
               {named.map(g => (
                 <Row key={g.label} label={`${g.label} · ${plural(g.count, 'entry', 'entries')}`} value={fmt(g.total, baseCurrency)} />
@@ -217,7 +217,7 @@ export default function DeleteAccountSheet({ account, open, onClose, onDone }: P
                 <Row label={`🔁 Recurring: ${deps.recurring.map(r => r.label).join(', ')}`} value={plural(deps.recurring.length, 'rule')} />
               )}
               {deps.openSplits.length > 0 && <Row warn label="⇄ Split · not settled" value={plural(deps.openSplits.length, 'split')} />}
-              {loansBlockArchive && <Row label={`Loan EMIs: ${loanNames}`} value={plural(recordingLoans.length, 'loan')} />}
+              {loansBlockArchive && <Row label={`Loan payments: ${loanNames}`} value={plural(recordingLoans.length, 'loan')} />}
             </div>
             {splitsBlockMove && (
               <p className="text-[0.76rem] text-ink-dim mt-2 leading-snug">
@@ -227,7 +227,7 @@ export default function DeleteAccountSheet({ account, open, onClose, onDone }: P
           </div>
 
           <div>
-            <div className="font-mono text-[8.5px] tracking-[0.14em] uppercase text-ink-dim mb-2">What should happen to them?</div>
+            <div className="font-mono text-[11px] tracking-[0.14em] uppercase text-ink-dim mb-2">What should happen to them?</div>
             <div className="flex flex-col gap-2.5 mb-3" role="radiogroup" aria-label="What should happen to this account's history">
               <Pick on={effectiveChoice === 'archive'} onSelect={() => setChoice('archive')} title="Archive instead"
                 badge={archiveBlocked ? undefined : 'recommended'} disabled={archiveBlocked}>

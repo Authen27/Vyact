@@ -285,11 +285,11 @@ export default function BudgetFormModal(props: Props) {
       <div className="text-center mt-2">
         {initial ? (
           <button type="button" onClick={del}
-            className="font-mono text-[9px] tracking-[0.15em] uppercase text-terra hover:underline">
+            className="font-mono text-[11px] tracking-[0.15em] uppercase text-terra hover:underline">
             Delete
           </button>
         ) : (
-          <span className="font-mono text-[8.5px] tracking-[0.12em] uppercase text-ink-dim">
+          <span className="font-mono text-[11px] tracking-[0.12em] uppercase text-ink-dim">
             {remaining >= 0
               ? `${fmt(remaining, form.currency)} stays flexible — allocate any time`
               : `over by ${fmt(-remaining, form.currency)}`}
