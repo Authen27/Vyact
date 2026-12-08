@@ -316,6 +316,8 @@ export interface UploadItem {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const str = (v: unknown, max: number): string | null => {
   if (typeof v !== 'string') return null;
+  // Control characters are exactly what this strips.
+  // deno-lint-ignore no-control-regex
   const t = v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   return t ? t.slice(0, max) : null;
 };

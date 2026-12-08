@@ -334,7 +334,7 @@ const DEFAULT_RATES = {
 	BRL: 5.05
 };
 //#endregion
-//#region ../wtpm/react/node_modules/dinero.js/dist/esm/trimScale-C3-DjbPM.js
+//#region react/node_modules/dinero.js/dist/esm/trimScale-C3-DjbPM.js
 const INVALID_AMOUNT_MESSAGE = "Amount is invalid.";
 const INVALID_SCALE_MESSAGE = "Scale is invalid.";
 const UNEQUAL_CURRENCIES_MESSAGE = "Objects must have the same currency.";
@@ -559,7 +559,7 @@ function add(...[augend, addend]) {
 */
 const toSnapshot = toSnapshot$1;
 //#endregion
-//#region ../wtpm/react/node_modules/dinero.js/dist/esm/index.js
+//#region react/node_modules/dinero.js/dist/esm/index.js
 /**
 * Returns the sum of two numbers.
 *
@@ -697,7 +697,7 @@ const dinero = createDinero({
 	}
 });
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/aed.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/aed.js
 /**
 * United Arab Emirates dirham.
 */
@@ -707,7 +707,7 @@ var AED = {
 	exponent: 2
 };
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/aud.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/aud.js
 /**
 * Australian dollar.
 */
@@ -717,7 +717,7 @@ var AUD = {
 	exponent: 2
 };
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/brl.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/brl.js
 /**
 * Brazilian real.
 */
@@ -727,7 +727,7 @@ var BRL = {
 	exponent: 2
 };
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/cad.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/cad.js
 /**
 * Canadian dollar.
 */
@@ -737,7 +737,7 @@ var CAD = {
 	exponent: 2
 };
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/chf.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/chf.js
 /**
 * Swiss franc.
 */
@@ -747,7 +747,7 @@ var CHF = {
 	exponent: 2
 };
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/cny.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/cny.js
 /**
 * Renminbi (Chinese) yuan.
 */
@@ -757,7 +757,7 @@ var CNY = {
 	exponent: 2
 };
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/eur.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/eur.js
 /**
 * Euro.
 */
@@ -767,7 +767,7 @@ var EUR = {
 	exponent: 2
 };
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/gbp.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/gbp.js
 /**
 * Pound sterling.
 */
@@ -777,7 +777,7 @@ var GBP = {
 	exponent: 2
 };
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/inr.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/inr.js
 /**
 * Indian rupee.
 */
@@ -787,7 +787,7 @@ var INR = {
 	exponent: 2
 };
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/jpy.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/jpy.js
 /**
 * Japanese yen.
 */
@@ -797,7 +797,7 @@ var JPY = {
 	exponent: 0
 };
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/sgd.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/sgd.js
 /**
 * Singapore dollar.
 */
@@ -807,7 +807,7 @@ var SGD = {
 	exponent: 2
 };
 //#endregion
-//#region ../wtpm/react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/usd.js
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/usd.js
 /**
 * United States dollar.
 */
