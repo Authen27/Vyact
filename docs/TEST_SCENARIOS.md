@@ -25,14 +25,14 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1645 passing deterministic cases in 200 files. Zero failed, skipped or TODO cases at generation.**
+**1646 passing deterministic cases in 200 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
 | admin | contract-unit | conditional | 5 |
 | admin | unit | available | 22 |
 | admin | unit | conditional | 15 |
-| react | contract-unit | available | 131 |
+| react | contract-unit | available | 132 |
 | react | contract-unit | conditional | 156 |
 | react | handler-integration | conditional | 118 |
 | react | sql-integration | conditional | 213 |
@@ -56,7 +56,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [admin/src/lib/__tests__/roleGating.test.ts](../admin/src/lib/__tests__/roleGating.test.ts) | Admin content and permissions | unit | conditional | 4 |
 | [admin/src/lib/__tests__/w8cAdminFixes.test.ts](../admin/src/lib/__tests__/w8cAdminFixes.test.ts) | Admin fixes (W8c) | unit | available | 6 |
 | [react/src/components/ui/__tests__/estimatedTag.test.ts](../react/src/components/ui/__tests__/estimatedTag.test.ts) | Estimate provenance | unit | available | 5 |
-| [react/src/lib/__tests__/a1AuroraFoundations.test.ts](../react/src/lib/__tests__/a1AuroraFoundations.test.ts) | Aurora 4.0 foundations (A1) | contract-unit | available | 13 |
+| [react/src/lib/__tests__/a1AuroraFoundations.test.ts](../react/src/lib/__tests__/a1AuroraFoundations.test.ts) | Aurora 4.0 foundations (A1) | contract-unit | available | 14 |
 | [react/src/lib/__tests__/a2AuroraShell.test.tsx](../react/src/lib/__tests__/a2AuroraShell.test.tsx) | Aurora 4.0 app shell (A2) | contract-unit | available | 8 |
 | [react/src/lib/__tests__/a3AuroraConfirmations.test.ts](../react/src/lib/__tests__/a3AuroraConfirmations.test.ts) | Aurora 4.0 confirmations and undo (A3) | contract-unit | available | 9 |
 | [react/src/lib/__tests__/a4AuroraStates.test.tsx](../react/src/lib/__tests__/a4AuroraStates.test.tsx) | Aurora 4.0 states and first run (A4) | contract-unit | available | 7 |

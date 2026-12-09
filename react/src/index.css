@@ -136,8 +136,10 @@
   --accent:      #E26D5C;
   --accent-ink:  #2A1712;
   --good: #2E9E78; --warn: #B98A38; --info: #2C93A8; --fore: #7C55C4; --crit: #D25656;
-  /* MIST1 — darker text-only shades: mint, amber, coral, teal, red (all >= 5:1 on white). */
-  --accent-text: #B5483A; --good-text: #1A6F53; --warn-text: #8A6418; --info-text: #1E6F80; --crit-text: #B83E3E;
+  /* MIST1 — darker text-only shades: mint, amber, coral, teal, red (all >= 5:1 on white).
+     v10.147.1: coral darkened from #B5483A (4.1:1 on a selected tab, 4.5:1 on the canvas)
+     to #9E3D32 — 5.1:1 on the selected tab's tint, 5.6:1 on the canvas. */
+  --accent-text: #9E3D32; --good-text: #1A6F53; --warn-text: #8A6418; --info-text: #1E6F80; --crit-text: #B83E3E;
   /* MIST2 — small wells are a flat fill with a hairline border; a double inner shadow on a
      light canvas reads as a grey dent. */
   --well-bg: #EFF4F3; --well-shadow: none; --well-border: rgba(20,33,31,.08);

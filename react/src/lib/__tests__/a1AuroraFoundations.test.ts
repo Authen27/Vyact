@@ -78,7 +78,7 @@ describe('A1 · Aurora 4.0 foundations', { timeout: 20_000 }, () => {
 
   it('A1-MIST1-001 · Mist has darker text-only status shades; Nocturne text equals its fills', () => {
     const mist = mistBlock();
-    expect(mist).toMatch(/--accent-text: #B5483A; --good-text: #1A6F53; --warn-text: #8A6418; --info-text: #1E6F80; --crit-text: #B83E3E;/);
+    expect(mist).toMatch(/--accent-text: #9E3D32; --good-text: #1A6F53; --warn-text: #8A6418; --info-text: #1E6F80; --crit-text: #B83E3E;/);
     expect(read('index.css')).toMatch(/--accent-text: #EC8474; --good-text: #4FD9AE; --warn-text: #F2C978; --info-text: #63D6EA; --crit-text: #F58A8C;/);
     for (const c of ['sage', 'honey', 'coral', 'denim', 'terra']) {
       expect(read('index.css')).toMatch(new RegExp(`\\[data-theme="warm"\\] \\.text-${c} +\\{ color: var\\(--`));
@@ -86,6 +86,32 @@ describe('A1 · Aurora 4.0 foundations', { timeout: 20_000 }, () => {
     // Inline status TEXT colours read the text tokens, never the fill colour.
     for (const f of tsxFiles().filter(f => f !== 'pages/LandingView.tsx')) {
       expect(read(f), f).not.toMatch(/\bcolor: ?'(hsl\(var\(--(sage|honey|denim|terra)\)\)|var\(--(good|warn|info|crit)\))'/);
+    }
+  });
+
+  it('A1-MIST1-002 · Mist accent text is >= 4.5:1 on the canvas and on a selected tab\'s tint (v10.147.1)', () => {
+    const mist = mistBlock();
+    const tok = (n: string) => mist.match(new RegExp(`--${n}: +(#[0-9A-Fa-f]{6})`))![1];
+    const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const canvas = rgb(tok('canvas'));
+    // .seg-option[aria-selected] and the checked .ui-segment: color-mix(accent 10%, canvas).
+    const tint = rgb(tok('accent')).map((v, i) => Math.round(v * 0.1 + canvas[i] * 0.9));
+    const text = rgb(tok('accent-text'));
+    expect(read('index.css')).toMatch(/\.seg-option\[aria-selected="true"\] \{\n\s*color: var\(--accent-text\);[^}]*background: color-mix\(in srgb, var\(--accent\) 10%, var\(--canvas\)\);/);
+    expect(ratio(text, canvas)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(text, tint)).toBeGreaterThanOrEqual(4.5);
+    // Every Mist status TEXT shade reads at 4.5:1 on the canvas.
+    for (const n of ['good-text', 'warn-text', 'info-text', 'crit-text']) expect(ratio(rgb(tok(n)), canvas), n).toBeGreaterThanOrEqual(4.5);
+    // Found with a real household (v10.147.1): the top bar's selected section, positive totals, card balances and
+    // bill statuses set their TEXT colour from a fill token (2.6–2.8:1 in light mode). Text reads the *-text tokens.
+    const fillAsText = /\bcolor: [^;}\n]*(?:'var\(--(?:accent|good|warn|crit|info)\)'|'hsl\(var\(--(?:sage|honey|terra|denim)\)\)'|`hsl\(var\(--\$\{)/;
+    for (const f of tsxFiles().filter(f => !['pages/LandingView.tsx', 'components/layout/Brand.tsx', 'pages/auth/SignIn.tsx'].includes(f))) {
+      expect(read(f), f).not.toMatch(fillAsText);
     }
   });
 

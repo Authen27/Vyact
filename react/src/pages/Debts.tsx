@@ -235,7 +235,7 @@ export default function Debts() {
                   <button key={d.id} type="button" onClick={() => setSelectedId(d.id)}
                     className="w-full flex items-center gap-3 px-3.5 py-3 rounded-r2 text-left border-none cursor-pointer"
                     style={isActive ? { background: 'var(--canvas)', boxShadow: 'var(--neu-sm), 0 0 0 1.5px var(--accent)' } : { background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-                    <span className="num w-[22px] font-bold flex-shrink-0 text-center" style={{ color: i === 0 ? 'var(--accent)' : 'var(--ff-ink-3)' }}>{i + 1}</span>
+                    <span className="num w-[22px] font-bold flex-shrink-0 text-center" style={{ color: i === 0 ? 'var(--accent-text)' : 'var(--ff-ink-3)' }}>{i + 1}</span>
                     <span className="text-base flex-shrink-0" aria-hidden>{meta.icon}</span>
                     <div className="flex-1 min-w-0">
                       <div className="font-semibold text-[13.5px] text-ink truncate">{d.name}</div>
