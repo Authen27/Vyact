@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../store';
 import { useTranslation } from '../hooks';
 import { Panel } from '../components/ui/Card';
-import { fmt, convert, uid, today, formatDate } from '../lib/format';
+import { fmt, convert, uid, today, formatDate, shortDate } from '../lib/format';
 import { ChevronDown } from 'lucide-react';
 import OverflowMenu from '../components/ui/OverflowMenu';
 import Money from '../components/ui/Money';
@@ -292,7 +292,7 @@ export default function Splits() {
           onClick={() => setExpanded(e => !e)} aria-expanded={expanded}>
           <div className="min-w-0">
             <div className="font-semibold text-ink truncate">{txn.description}</div>
-            <div className="text-[12px] text-ink-dim">{formatDate(txn.date, profile.dateFormat)} · {split.participants.length} {split.participants.length === 1 ? 'person' : 'people'}</div>
+            <div className="text-[12px] text-ink-dim">{shortDate(txn.date, profile.dateFormat)} · {split.participants.length} {split.participants.length === 1 ? 'person' : 'people'}</div>
             {owedHere > 0 && <div className="text-[12px] text-sage">+{fmt(owedHere, c)} owed to you</div>}
             {youOweHere > 0 && <div className="text-[12px] text-terra">−{fmt(youOweHere, c)} you owe</div>}
             {linkedDebtId && <div className="text-[12px] text-ink-dim">linked to a debt</div>}
@@ -394,14 +394,14 @@ export default function Splits() {
               style={{ background: 'var(--sunken)', boxShadow: heroView === 'owed' ? 'var(--neu-inset), 0 0 0 1.5px hsl(var(--sage))' : 'var(--neu-inset)' }}>
               <div className="mono-label mb-1">Owed to you</div>
               <Money amount={owedToYou} currency={c} maxChars={11} className="num text-xl font-semibold text-sage" />
-              <div className="mono-label mt-0.5">{owedByPerson.length} {owedByPerson.length === 1 ? 'person' : 'people'}</div>
+              <div className="mono-label mt-0.5">{owedByPerson.length === 0 ? 'No one' : `${owedByPerson.length} ${owedByPerson.length === 1 ? 'person' : 'people'}`}</div>
             </button>
             <button type="button" onClick={() => setHeroView(v => v === 'owe' ? null : 'owe')}
               className="rounded-r3 px-4 py-3 min-w-0 text-left" aria-expanded={heroView === 'owe'}
               style={{ background: 'var(--sunken)', boxShadow: heroView === 'owe' ? 'var(--neu-inset), 0 0 0 1.5px hsl(var(--terra))' : 'var(--neu-inset)' }}>
               <div className="mono-label mb-1">You owe</div>
               <Money amount={youOwe} currency={c} maxChars={11} className="num text-xl font-semibold text-terra" />
-              <div className="mono-label mt-0.5">{youOweByPerson.length} {youOweByPerson.length === 1 ? 'person' : 'people'}</div>
+              <div className="mono-label mt-0.5">{youOweByPerson.length === 0 ? 'No one' : `${youOweByPerson.length} ${youOweByPerson.length === 1 ? 'person' : 'people'}`}</div>
             </button>
           </div>
           <button type="button" onClick={() => setHeroView(v => v === 'net' ? null : 'net')} aria-expanded={heroView === 'net'}
@@ -463,7 +463,7 @@ export default function Splits() {
                 <div>
                   <div className="font-semibold text-ink">{sp.description || 'Shared split'}</div>
                   <div className="text-[12px] text-ink-dim">
-                    {formatDate(sp.date, profile.dateFormat)} · shared with you{sp.closedAt ? ' · closed' : ''}
+                    {shortDate(sp.date, profile.dateFormat)} · shared with you{sp.closedAt ? ' · closed' : ''}
                   </div>
                 </div>
                 <div className="flex items-center gap-3 flex-shrink-0">

@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store';
 import { billCalendar, type BillOccurrence, type BillStatus } from '../../lib/billCalendar';
-import { fmt, formatDate, today } from '../../lib/format';
+import { fmt, formatDate, today, dayHeaderLabel } from '../../lib/format';
 import { getCat } from '../../constants';
 import InfoNote from '../ui/InfoNote';
 import SegRail from '../ui/SegRail';
@@ -30,7 +30,9 @@ function dayHeading(date: string, dateFormat: Parameters<typeof formatDate>[1]):
   const now = today();
   const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${now}T00:00:00Z`)) / 86_400_000);
   const relative = days < 0 ? `${-days} day${days === -1 ? '' : 's'} overdue` : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
-  return `${formatDate(date, dateFormat)} · ${relative}`;
+  // v10.148.0 (Part B) — the same day header as the lists ("Thu, May 28"; the year only when it isn't this one).
+  const label = dayHeaderLabel(date, dateFormat).replace(/^(Today|Yesterday|Tomorrow) · /, '');
+  return `${label} · ${relative}`;
 }
 
 export default function BillCalendar() {
@@ -89,7 +91,7 @@ export default function BillCalendar() {
       <div className="flex items-end justify-between gap-3 flex-wrap mb-2">
         <div className="min-w-0">
           <h2 className="font-display text-xl font-medium text-ink">Bill calendar</h2>
-          <InfoNote className="mt-1" line="What active schedules will do." label="About the bill calendar">
+          <InfoNote className="mt-1" line="Bills and pay coming up." label="About the bill calendar">
             <p>Nothing posts until it is due and approved, or auto-approved. Not a balance forecast.</p>
           </InfoNote>
         </div>

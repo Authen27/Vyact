@@ -116,8 +116,11 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
 
     await transactions.goto();
     await expect(page.getByRole('heading', { level: 1, name: 'Transacciones' })).toBeVisible();
+    // v10.148.0 (Part B) — the date is said once, by the day header the row sits under (the year only when it is not
+    // this year; the clock is pinned to May 2026).
     const txnRow = page.getByTestId('txn-row').filter({ hasText: 'E2E Grocery' }).first();
-    await expect(txnRow).toContainText('May 10, 2026');
+    const dayHeader = page.getByTestId('day-group').filter({ has: txnRow }).getByTestId('day-header');
+    await expect(dayHeader).toContainText('May 10');
 
     await page.goto('/settings');
     await page.waitForURL('**/settings');
@@ -125,7 +128,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
     await page.getByLabel('Date Format').selectOption('eu');
     await expect.poll(() => storeState(page, 'profile.dateFormat')).toBe('eu');
     await transactions.goto();
-    await expect(txnRow).toContainText('10 May 2026');
+    await expect(dayHeader).toContainText('10 May');
 
     await page.goto('/settings');
     await page.waitForURL('**/settings');
@@ -133,7 +136,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
     await page.getByLabel('Date Format').selectOption('iso');
     await expect.poll(() => storeState(page, 'profile.dateFormat')).toBe('iso');
     await transactions.goto();
-    await expect(txnRow).toContainText('2026-05-10');
+    await expect(dayHeader).toContainText('2026-05-10');
   });
 
   test('PROFILE-FC-004 · changing household type persists (Households page)', async ({ page }) => {
@@ -199,7 +202,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
     await page.waitForURL('**/settings');
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 
-    await openSettingsRow(page, 'Sync & backup');
+    await openSettingsRow(page, 'Backup & export');
     await expect(page.getByText(/Exported files can leave the app and any destructive data-reset workflow should be triggered only from Settings/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Download Backup' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();

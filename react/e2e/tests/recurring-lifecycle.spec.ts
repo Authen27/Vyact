@@ -60,7 +60,7 @@ test.describe('§ Recurring · create · delete · regression', () => {
     // THE REGRESSION GUARD. The old code returned 2026-06-28 here — the 28th of
     // this month had not happened yet, so the first bill silently skipped a
     // month. Asserting the rendered next-due date keeps that honest.
-    await expect(page.locator('body')).toContainText(/28 May 2026|May 28, 2026|2026-05-28/);
+    await expect(page.locator('body')).toContainText(/28 May|May 28|2026-05-28/);   // v10.148.0: short dates; the bill calendar header says "Thu, May 28"
 
     // Exactly one LIST row. Scoped to the schedule list on purpose: a schedule
     // due within the horizon also renders in the bill calendar above (v10.32.0),
@@ -82,7 +82,7 @@ test.describe('§ Recurring · create · delete · regression', () => {
     await expect(page.getByText('E2E Salary').first()).toBeVisible();
     // The 2nd of May has gone, so June. What must NEVER appear is a date before
     // today — that is what made the engine invent back-dated transactions.
-    await expect(page.locator('body')).toContainText(/2 Jun 2026|Jun 2, 2026|2026-06-02/);
+    await expect(page.locator('body')).toContainText(/2 Jun|Jun 2|2026-06-02/);
   });
 
   test('CON-E2E-038 · deleting a schedule removes it, and it stays deleted across a reload', async ({ page }) => {

@@ -67,6 +67,22 @@ The numbering history has some non-monotonic stretches that we keep documented h
   darken on press, swipe on a phone (right to edit, left to delete), a saved entry washes in, Pip's card collapses to
   a receipt when saved, and money only counts up when it changed. Every motion respects Reduce motion.
 
+**Lists without clutter**
+- Transactions are grouped **by day** inside each month ("Today · Wed, Dec 9", with the day's total), so a row no
+  longer repeats its date and never cuts off mid-word; who added it is an initial. Schedules and loan payments show
+  the next date under the amount; Dashboard, Splits, Pip's cards and search use short dates ("Today", "Fri", "Nov 20").
+
+**From the Android review (8 Dec)**
+- Net worth is **one bar**: what you own, split into what you owe and what is yours (three bars put the labels under the
+  wrong bar on a phone). The demo's Households page talks to people, not developers.
+- Plain words instead of the data model: "Paid from each loan's page", "A scheduled bill isn't paid until it posts",
+  "Based on what you've recorded", "Today's balances, not past values", "Highest interest rate: pay this first",
+  "spend up to $X a day to stay on budget", "How this is worked out ▸" (it now shows it opens), Backup & export.
+- No Edit / Delete beside the budget headline (Delete sits in each card's ⋯), "Cash can't be below zero. Reconcile?",
+  "Default" beside the ★, no "0% invested" card for a household that already invests, the reel's arrow points up,
+  "No one" instead of "0 people", a clearer bell, a real New chat button, page dots on the dashboard cards, and the
+  household badge no longer covers your initials.
+
 ## v10.147 — One answer about your month, the same words everywhere, and easier to read
 
 ### v10.147.1 — Readable status text in light mode *(2026-12-09)*

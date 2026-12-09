@@ -22,12 +22,13 @@ export default function NotificationCenter() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="relative w-10 h-10 rounded-full border-none flex items-center justify-center text-ink-mid hover:text-ink transition-colors cursor-pointer"
+        className="relative w-10 h-10 rounded-full border-none flex items-center justify-center text-ink hover:text-ink transition-colors cursor-pointer"
         style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         title="Notifications"
         aria-label={`Notifications${unread ? ` (${unread} unread)` : ''}`}
       >
-        <Bell size={16} />
+        {/* v10.148.0 (Android UX audit #14) — full ink and a heavier stroke: at least 3:1 against its circle. */}
+        <Bell size={17} strokeWidth={2.2} />
         {unread > 0 && (
           <span
             className="absolute top-1.5 right-1.5 bg-coral text-[color:var(--accent-ink)] text-[11px] leading-none font-ui font-bold rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center"

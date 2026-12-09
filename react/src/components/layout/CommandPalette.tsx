@@ -9,7 +9,7 @@ import { Search, Plus, Wallet, Sparkles, Receipt, ArrowRight, type LucideIcon } 
 import { useStore } from '../../store';
 import { SECTIONS, ACCOUNT_ROUTES, visiblePages } from './navModel';
 import { getCat } from '../../constants';
-import { fmt, formatDate, compareTxnRecency } from '../../lib/format';
+import { fmt, shortDate, compareTxnRecency } from '../../lib/format';
 import type { Transaction } from '../../types';
 
 /**
@@ -90,7 +90,7 @@ export default function CommandPalette({ open, onClose }: Props) {
       for (const t of entries) {
         const cat = t.category ? getCat(t.category).label : t.type;
         out.push({
-          key: `txn-${t.id}`, label: t.description || cat, sub: `${cat} · ${formatDate(t.date, dateFormat)}`,
+          key: `txn-${t.id}`, label: t.description || cat, sub: `${cat} · ${shortDate(t.date, dateFormat)}`,
           hint: `${t.type === 'income' ? '+' : t.type === 'expense' ? '−' : ''}${fmt(t.amount, baseCurrency)}`,
           icon: Receipt, run: () => openEditTxn(t), group: `Entries matching “${query}”`,
         });

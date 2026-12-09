@@ -19,7 +19,8 @@ import FormSection from '../components/ui/FormSection';
 import SegmentedControl from '../components/ui/SegmentedControl';
 import { scheduleSummary } from '../lib/scheduleSummary';
 import BillCalendar from '../components/recurring/BillCalendar';
-import { formatDate, today, addDaysISO, fmt } from '../lib/format';
+import { formatDate, today, addDaysISO, fmt, shortDate } from '../lib/format';
+import { loanPaymentWord } from '../lib/glossary';
 import { getCat, CURRENCIES } from '../constants';
 import type { RecurrenceFreq, RecurringSchedule } from '../types';
 import type { RecurringSeed } from '../lib/askVyactResponses';
@@ -424,7 +425,7 @@ export default function Recurring() {
           shows once a loan exists: an empty panel pushed the schedule list under the floating Add button
           (Lane A, recurring-lifecycle CON-E2E-038 at 1280×720). */}
       {loanRows.length > 0 && (
-        <Panel title={METRIC.loanPayments.label} sub="From your loans · paid by the loan, never by a schedule"
+        <Panel title={METRIC.loanPayments.label} sub="Paid from each loan's page"
           action={<button type="button" className="btn-secondary text-sm min-h-[36px] px-3" data-testid="add-loan-emi"
             onClick={() => openAddDebt({ mode: 'new', name: 'Loan', autoRecord: true })}><Plus size={14} aria-hidden /> Add loan payment</button>}>
           {loanRows.map(row => {
@@ -437,15 +438,21 @@ export default function Recurring() {
                   {cat.icon}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-ink truncate">{row.debt.name} EMI</div>
-                  <div className="text-[12px] text-ink-dim mt-px truncate">
-                    {row.date ? `EMI #${row.no} · next ${formatDate(row.date, dateFormat)}` : 'No next EMI date yet'}
+                  {/* v10.148.0 (Part B; audit 4) — "payment" outside INR; line 2 is which payment and where from; the
+                      next date sits under the amount; when it clears is on the loan. */}
+                  <div className="font-semibold text-ink truncate">{row.debt.name} {loanPaymentWord(baseCur) === 'EMI' ? 'EMI' : 'payment'}</div>
+                  <div className="text-[12px] text-ink-dim mt-px truncate" title={clears ? `Clears ${clears}` : undefined}>
+                    {row.date
+                      ? `#${row.no}${row.debt.tenureMonths ? ` of ${row.debt.tenureMonths}` : ''}`
+                      : `No next ${loanPaymentWord(baseCur) === 'EMI' ? 'EMI' : 'payment'} date yet`}
                     {row.fundingAccount ? ` · from ${row.fundingAccount.name}` : ''}
-                    {clears ? ` · clears ${clears}` : ''}
                   </div>
                 </div>
-                <div className="text-[0.86rem] font-medium text-terra">
-                  <Money amount={row.amount} currency={baseCur} className="font-medium" />
+                <div className="text-right flex-shrink-0">
+                  <div className="text-[0.86rem] font-medium text-terra">
+                    <Money amount={row.amount} currency={baseCur} className="font-medium" />
+                  </div>
+                  {row.date && <div className="text-[12px] text-ink-dim">{shortDate(row.date, dateFormat)}</div>}
                 </div>
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                   <span className="text-[11.5px] text-ink-dim">{row.autoRecord ? 'Records on its date' : 'You pay it'}</span>
@@ -490,15 +497,21 @@ export default function Recurring() {
                     {/* Board B — schedules read as human sentences ("Monthly on
                         the 16th"), not raw frequency codes. Legacy rows without
                         an rrule fall back to the frequency word. */}
-                    <div className="text-[12px] text-ink-dim mt-px truncate">
-                      {(() => {
+                    {/* v10.148.0 (Part B) — line 2 is the rule; "asks first" is a small badge; the next date sits under
+                        the amount (it truncated as the third and fourth facts of one line). */}
+                    <div className="text-[12px] text-ink-dim mt-px flex items-center gap-1.5 min-w-0">
+                      <span className="truncate">{(() => {
                         try { return describeRRule(ruleOf(s)); }
                         catch { return s.frequency; }
-                      })()} · next {formatDate(s.nextDueDate, dateFormat)} · {s.autoConfirm ? 'posts automatically' : 'asks first'}
+                      })()}</span>
+                      {!s.autoConfirm && <span className="flex-shrink-0 text-[11px] px-1.5 rounded-full" style={{ color: 'var(--info-text)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, hsl(var(--denim)) 40%, transparent)' }}>asks first</span>}
                     </div>
                   </div>
-                  <div className={`text-[0.86rem] font-medium ${s.transactionTemplate.type === 'income' ? 'text-sage' : 'text-terra'}`}>
-                    <Money amount={s.transactionTemplate.amount} currency={baseCur} className="font-medium" signed={s.transactionTemplate.type === 'income'} />
+                  <div className="text-right flex-shrink-0">
+                    <div className={`text-[0.86rem] font-medium ${s.transactionTemplate.type === 'income' ? 'text-sage' : 'text-terra'}`}>
+                      <Money amount={s.transactionTemplate.amount} currency={baseCur} className="font-medium" signed={s.transactionTemplate.type === 'income'} />
+                    </div>
+                    <div className="text-[12px] text-ink-dim" title={formatDate(s.nextDueDate, dateFormat)}>next {shortDate(s.nextDueDate, dateFormat)}</div>
                   </div>
                   {/* The delete used to be `remove(s.id); toast('Schedule
                       deleted')` — fire-and-forget, with the success toast on the

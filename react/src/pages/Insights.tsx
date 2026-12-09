@@ -220,7 +220,7 @@ function InsightRow({ item, onLearn }: { item: PersonalInsight; onLearn: (id: st
   const lessonIsPrimary = !item.action && !!item.learnId;
   const more = [
     ...(item.learnId && !lessonIsPrimary ? [{ label: 'Related lesson', icon: <BookOpen size={14} aria-hidden />, onSelect: () => onLearn(item.learnId!) }] : []),
-    ...(item.basis.length ? [{ label: showBasis ? 'Hide calculation basis' : 'Calculation basis', onSelect: () => setShowBasis(v => !v) }] : []),
+    ...(item.basis.length ? [{ label: showBasis ? 'Hide how this is worked out' : 'How this is worked out', onSelect: () => setShowBasis(v => !v) }] : []),
   ];
   return (
     <article data-insight-id={item.id} className="px-4 py-3 border-b border-line min-w-0">
@@ -249,7 +249,7 @@ function InsightRow({ item, onLearn }: { item: PersonalInsight; onLearn: (id: st
           </div>
           {showBasis && (
             <div className="well px-3 py-2 mt-1 text-[12px] text-ink-mid" data-testid="insight-basis">
-              <div className="ui-label mb-1">Calculation basis</div>
+              <div className="ui-label mb-1">How this is worked out</div>
               <ul className="list-disc pl-4 space-y-1 leading-relaxed">{item.basis.map(basis => <li key={basis}>{basis}</li>)}</ul>
             </div>
           )}

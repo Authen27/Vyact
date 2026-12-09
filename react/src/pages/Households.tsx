@@ -171,7 +171,8 @@ export default function Households() {
   if (!cloudEnabled) {
     return (
       <div className="ui-pilot">
-        <PageHead title="Households" subtitle="Local-only mode — set Supabase env vars to enable cloud" />
+        {/* v10.148.0 (Android UX audit #3) — people read this (the demo site is a local-only build): no setup steps. */}
+        <PageHead title="Households" subtitle="This household lives on this device" />
 
         {/* Basic household identity (name/type) still lives on this device even
             without cloud — it just isn't shared with other members/devices. */}
@@ -181,7 +182,7 @@ export default function Households() {
               <HouseholdNameField name={active.name}
                 onSave={async next => { await renameHousehold(active.id, next); toast('Renamed', 'success'); }} />
               <div>
-                <label htmlFor="households-type" className="mono-label mb-1.5 block">Household Type</label>
+                <label htmlFor="households-type" className="mono-label mb-1.5 block">Household type</label>
                 <Select id="households-type" value={normalizeHouseholdType(active.type)}
                   onChange={e => updateProfile({ household: e.target.value as ProfileTypeKey })}>
                   {HOUSEHOLD_TYPE_ORDER.map(k => (
@@ -198,9 +199,10 @@ export default function Households() {
           <div className="p-6 max-w-prose">
             {/* v10.147.0 (UX audit F): people, not developers, read this — the setup steps live in README/ARCHITECTURE. */}
             <p className="text-ink-mid leading-relaxed">
-              This household is on this device only. To share it with your partner or family, use Vyact with an account:
-              everyone then works from the same numbers on their own phone.
+              Sharing a household needs an account. Sign up to invite your partner or family — everyone then works from
+              the same numbers on their own phone.
             </p>
+            <a href="https://vyact.app/auth/sign-up" className="btn-primary inline-flex mt-4 min-h-[44px] px-5">Sign up</a>
           </div>
         </Panel>
       </div>
@@ -344,7 +346,7 @@ export default function Households() {
                     catch (e) { toast((e as Error).message, 'error'); throw e; }
                   }} />
                 <div>
-                <label htmlFor="households-type" className="mono-label mb-1.5 block">Household Type</label>
+                <label htmlFor="households-type" className="mono-label mb-1.5 block">Household type</label>
                 <Select id="households-type" value={normalizeHouseholdType(active.type)}
                   disabled={!can(myRole, 'edit_household_settings')}
                   onChange={async e => {

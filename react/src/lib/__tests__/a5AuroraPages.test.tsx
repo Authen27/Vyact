@@ -39,7 +39,8 @@ describe('A5 · Plan and Track pages', () => {
     expect(s).not.toMatch(/[▾▴]/);
     expect(s).toMatch(/'See who owes what →'/);
     // FIT1 — date · people under the name; the amount alone on the right.
-    expect(s).toMatch(/\{formatDate\(txn\.date, profile\.dateFormat\)\} · \{split\.participants\.length\}/);
+    // v10.148.0 (Part B) — a short date ("Today", "Fri", "Nov 20").
+    expect(s).toMatch(/\{shortDate\(txn\.date, profile\.dateFormat\)\} · \{split\.participants\.length\}/);
   });
 
   it('A5-T1-T2-001 · Transactions: no separate count/net strip; the month pill is 12px with entries', () => {
@@ -54,8 +55,11 @@ describe('A5 · Plan and Track pages', () => {
     expect(s).not.toMatch(/bg-bg3 rounded-full/);
     expect(s.match(/className="trough h-/g)?.length).toBeGreaterThanOrEqual(4);
     expect(s).not.toMatch(/edit ▸/);
-    expect(s).toMatch(/aria-label=\{`Edit the \$\{budgetTitle\(b\)\} budget`\}/);
-    expect(s).toMatch(/aria-label=\{`Delete the \$\{budgetTitle\(b\)\} budget`\}/);
+    // v10.148.0 (Android UX audit #12) — the hero carries no Edit / Delete beside its figure; each card keeps Edit
+    // and puts Delete behind its ⋯ menu.
+    expect(s).not.toMatch(/aria-label=\{`Delete the \$\{budgetTitle\(b\)\} budget`\}/);
+    expect(s).toMatch(/ariaLabel=\{`More actions for the \$\{budgetTitle\(b\)\} budget`\}/);
+    expect(s).toContain("{ label: 'Delete budget', onSelect:");
   });
 
   it('A5-R1-R2-FIT2-001 · Recurring: shared category tile, Edit before Delete, phones open the editor with Delete', () => {
@@ -106,8 +110,9 @@ describe('A5 · Plan and Track pages', () => {
 
   it('A5-NW1-NW3-001 · Net Worth: waterfall labels under the bars on phones, borderless rows, sentence-case ratios', () => {
     const s = read('pages/NetWorth.tsx');
-    expect(s).toMatch(/className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2"/);
-    expect(s).toMatch(/text-\[12px\] text-ink-mid sm:whitespace-nowrap/);
+    // v10.148.0 (Android UX audit #1) — one stacked bar with a legend (three bars put labels under the wrong bar).
+    expect(s).toContain('data-testid="networth-bar"');
+    expect(s).toMatch(/What you owe <b className="num text-ink-mid">/);
     expect(s).not.toMatch(/bg-bg border border-line rounded-lg/);
     // v10.134.0 (Q6): the fourth is Owed to you.
     expect(s.match(/className="tile px-4 py-3/g)).toHaveLength(4);

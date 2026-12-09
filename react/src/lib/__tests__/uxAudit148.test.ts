@@ -203,3 +203,48 @@ describe('Motion spec · native feel', () => {
     expect(src('pages/Dashboard.tsx')).not.toContain('transition-[width]');
   });
 });
+
+describe('Part B · dates once, at the day', async () => {
+  const { dayHeaderLabel, shortDate, dayFullLabel } = await import('../format');
+  const T = '2026-12-09';   // a Wednesday
+  it('UXA148-B-001 · day headers: relative words, the person\'s format, the year only when it differs', () => {
+    expect(dayHeaderLabel('2026-12-09', 'us', T)).toBe('Today · Wed, Dec 9');
+    expect(dayHeaderLabel('2026-12-08', 'eu', T)).toBe('Yesterday · Tue 8 Dec');
+    expect(dayHeaderLabel('2026-12-05', 'iso', T)).toBe('Sat · 2026-12-05');
+    expect(dayHeaderLabel('2025-12-05', 'us', T)).toBe('Fri, Dec 5, 2025');
+    expect(dayFullLabel('2026-12-05')).toBe('Saturday 5 December 2026');
+  });
+  it('UXA148-B-002 · short dates for rows without a header', () => {
+    expect(shortDate('2026-12-09', 'us', T)).toBe('Today');
+    expect(shortDate('2026-12-10', 'us', T)).toBe('Tomorrow');
+    expect(shortDate('2026-12-06', 'us', T)).toBe('Sun');
+    expect(shortDate('2026-12-12', 'eu', T)).toBe('Sat');
+    expect(shortDate('2026-11-20', 'eu', T)).toBe('20 Nov');
+    expect(shortDate('2026-11-20', 'us', T)).toBe('Nov 20');
+    expect(shortDate('2026-11-20', 'iso', T)).toBe('2026-11-20');
+    expect(shortDate('2025-11-20', 'us', T)).toBe('Nov 20, 2025');
+  });
+  it('UXA148-B-003 · Transactions groups by day; rows drop the date; who added it is an initial', () => {
+    const t = src('pages/Transactions.tsx');
+    expect(t).toContain('<DayGroup key={day.date}');
+    expect(t).toContain('dateShown={false}');
+    expect(src('components/transactions/TxnRow.tsx')).toContain('<InitialAvatar name={member.name} testId="txn-added-by" />');
+    expect(src('pages/Recurring.tsx')).toContain('next {shortDate(s.nextDueDate, dateFormat)}');
+  });
+});
+
+describe('Android UX audit (8 Dec) · adopted items', () => {
+  it('UXA148-AA-001 · one stacked net-worth bar; customer copy on a local-only Households page', () => {
+    expect(src('pages/NetWorth.tsx')).toContain('data-testid="networth-bar"');
+    expect(src('pages/NetWorth.tsx')).not.toContain('= Net worth');
+    expect(src('pages/Households.tsx')).not.toMatch(/Supabase env vars/);
+  });
+  it('UXA148-AA-002 · plain words instead of the data model', () => {
+    expect(src('pages/Recurring.tsx')).not.toContain('never by a schedule');
+    expect(src('lib/plannerRules.ts')).not.toContain('not proof that its payment');
+    expect(src('lib/personalInsights.ts')).not.toContain('Rule applied to recorded');
+    expect(src('pages/Reports.tsx')).not.toContain('ledger position');
+    expect(src('pages/Debts.tsx')).not.toContain('Highest APR');
+    expect(src('pages/Budgets.tsx')).not.toContain('keeps you green');
+  });
+});

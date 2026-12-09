@@ -17,7 +17,7 @@ import {
   selectSpendByCategory, selectRecentTxns, selectNetWorth,
   selectMonthlyDebtPayment, selectMonthProjection,
 } from '../lib/selectors';
-import { fmtShort, monthName, nowMonthKey, today, formatDate } from '../lib/format';
+import { fmtShort, monthName, nowMonthKey, shortDate, today } from '../lib/format';
 import { monthlyData } from '../lib/calculations';
 import { budgetLinesNow, monthOutlook } from '../lib/budgetProgress';
 import { debtToIncomePct, pctLabel } from '../lib/ratios';
@@ -55,6 +55,8 @@ export default function Dashboard() {
   const myRole = useStore(s => s.myRole);
   // FR2 — the estimate from setup leads the heroes until real activity replaces it.
   const [baseline, dismissBaseline] = useStartingBaseline();
+  // v10.148.0 (Android UX audit #21) — which hero card is in view on a phone, for the page dots.
+  const [heroIdx, setHeroIdx] = useState(0);
   // `rates` stays a live subscription: the selectors return derived values, not
   // raw collections, and the budget progress (lib/budgetProgress) reads it.
   const rates = useStore(s => s.rates);
@@ -205,7 +207,8 @@ export default function Dashboard() {
           (Cash flow, then Net worth peeks in beside it); desktop shows the
           pair side by side. One instance of each hero: flex+snap collapses to
           a 2-col grid at sm. */}
-      <div data-testid="dashboard-heroes" className="flex sm:grid sm:grid-cols-2 gap-section-content overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
+      <div data-testid="dashboard-heroes" className="flex sm:grid sm:grid-cols-2 gap-section-content overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}
+        onScroll={e => { const el = e.currentTarget; const max = el.scrollWidth - el.clientWidth; setHeroIdx(max > 0 && el.scrollLeft > max / 2 ? 1 : 0); }}>
         <div className="snap-start shrink-0 basis-[86%] sm:basis-auto sm:shrink">
           {baseline
             ? <EstimateHero baseline={baseline} onDismiss={dismissBaseline} />
@@ -214,6 +217,12 @@ export default function Dashboard() {
         <div className="snap-start shrink-0 basis-[86%] sm:basis-auto sm:shrink">
           <NetWorthHero ta={ta} tl={tl} baseCur={baseCur} />
         </div>
+      </div>
+      {/* Phones: two dots say there is a second card to swipe to. */}
+      <div className="sm:hidden flex justify-center gap-1.5 -mt-1 mb-1" aria-hidden>
+        {[0, 1].map(i => (
+          <span key={i} className="h-1.5 rounded-full transition-all" style={{ width: heroIdx === i ? 14 : 6, background: heroIdx === i ? 'var(--accent)' : 'var(--ff-line-2)' }} />
+        ))}
       </div>
 
       {/* Aurora 4.0 FR1 — "Finish setting up", after a real onboarding only. */}
@@ -560,7 +569,9 @@ function RecentRow({ txn, onEdit }: { txn: Transaction; onEdit: (t: Transaction)
   const cat = getCat(txn.category ?? '');
   const emoji = txn.type === 'transfer' ? '🔄' : txn.type === 'investment' ? '📈' : cat.icon;
   const catLabel = txn.type === 'transfer' ? 'Transfer' : txn.type === 'investment' ? 'Investment' : cat.label;
-  const when = txn.date === today() ? 'Today' : formatDate(txn.date);
+  // v10.148.0 (Part B) — "Today", "Fri", "Dec 6": no year this year.
+  const dateFormat = useStore(s => s.profile.dateFormat);
+  const when = shortDate(txn.date, dateFormat);
   const isIncome = txn.type === 'income';
   const isExpense = txn.type === 'expense';
   return (

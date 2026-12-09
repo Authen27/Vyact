@@ -47,7 +47,7 @@ test('FIN-FC-001 - Reports keeps full Needs and Wants amounts inside narrow cont
     // Aurora 4.0 RP2 — the position is one row: net worth, liquid assets, the runway and a link to Net Worth.
     await expect(report.getByRole('region', { name: 'Essential-spend runway', exact: true })).toBeVisible();
     await expect(report.getByRole('link', { name: 'Net Worth →', exact: true })).toBeVisible();
-    await expect(report.getByText('Chart window:', { exact: false })).toBeVisible();
+    await expect(report.getByTestId('chart-window')).toBeVisible();
     await expect(report.getByText('By member', { exact: true })).toBeVisible();
     await expect(report.getByText('By account', { exact: true })).toBeVisible();
     await expect(report.getByRole('heading', { name: /Tax/ })).toHaveCount(0);
@@ -60,7 +60,7 @@ test('FIN-FC-001 - Reports keeps full Needs and Wants amounts inside narrow cont
   await page.getByLabel('Date range').selectOption('this-month');
   for (const period of ['Day', 'Week', 'Month', 'Quarter', 'Year']) {
     await page.getByRole('tab', { name: period, exact: true }).click();
-    await expect(page.getByText('Chart window:', { exact: false })).toContainText(`Grouped by ${period.toLowerCase()}`);
+    await expect(page.getByTestId('chart-window')).toContainText(`grouped by ${period.toLowerCase()}`);
   }
 });
 

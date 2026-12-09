@@ -12,14 +12,17 @@ import { paymentModeLabel } from '../../lib/accountsView';
 import Badge from '../ui/Badge';
 import Money from '../ui/Money';
 import EstimatedTag from '../ui/EstimatedTag';
+import InitialAvatar from '../ui/InitialAvatar';
 
 interface Props {
   txn: Transaction;
   showActions?: boolean;
   onEdit?: (t: Transaction) => void;
+  /** v10.148.0 (Part B) — false when the row sits under a day header that already says the date. */
+  dateShown?: boolean;
 }
 
-export default function TxnRow({ txn: t, showActions = false, onEdit }: Props) {
+export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown = true }: Props) {
   const members = useStore(s => s.members);
   const dateFormat = useStore(s => s.profile.dateFormat || 'us');
   const baseCurrency = useStore(s => s.profile.baseCurrency);
@@ -105,13 +108,18 @@ export default function TxnRow({ txn: t, showActions = false, onEdit }: Props) {
               compact ↻ glyph instead of a text badge. */}
           {t.recurring && <span aria-label={`Recurring ${t.recurring}`} title={`Recurring · ${t.recurring}`} className="ml-1.5 text-ink-dim text-[0.72rem]">↻</span>}
         </div>
-        {/* v10.148.0 (design audit L5) — the body face (not monospace), and on phones only category · date: the
-            account, mode and note cut mid-word there; they stay on wider screens and in the entry itself. */}
-        <div className="text-[12px] text-ink-dim mt-px truncate">
-          {loanSpend ? 'Loan principal · counted in Loan / EMI spending' : (isXfer || isInv) ? (isXfer ? 'Transfer' : 'Investment') : cat.label} · {formatDate(t.date, dateFormat)}
-          <span className="max-sm:hidden">{t.time ? ` · ${formatTime(t.time)}` : ''}{acctLabel ? ` · ${acctLabel}` : ''}{t.paymentMode ? ` · ${paymentModeLabel(t.paymentMode, cur)}` : ''}{t.note ? ' · ' + t.note : ''}</span>
+        {/* v10.148.0 (design audit L5; Part B) — the body face, and only this row's own facts: the category and the
+            time. The date is said once by the day header (dateShown=false); the account, mode and note show on wider
+            screens and in the entry itself, and who added it is an initial that never truncates. */}
+        <div className="text-[12px] text-ink-dim mt-px flex items-center gap-1.5 min-w-0">
+          <span className="truncate min-w-0">
+            {loanSpend ? <span title="Counted in Loan / EMI spending">Loan principal</span> : (isXfer || isInv) ? (isXfer ? 'Transfer' : 'Investment') : cat.label}
+            {dateShown ? ` · ${formatDate(t.date, dateFormat)}` : ''}
+            {t.time ? ` · ${formatTime(t.time)}` : ''}
+            <span className="max-sm:hidden">{acctLabel ? ` · ${acctLabel}` : ''}{t.paymentMode ? ` · ${paymentModeLabel(t.paymentMode, cur)}` : ''}{t.note ? ' · ' + t.note : ''}</span>
+          </span>
           {/* v10.55.0 (#69) — who added it, on phones too (the badge column is sm+ only). */}
-          {member && members.length > 1 && <span className="sm:hidden" data-testid="txn-added-by"> · {member.name}</span>}
+          {member && members.length > 1 && <span className="sm:hidden flex-shrink-0"><InitialAvatar name={member.name} testId="txn-added-by" /></span>}
         </div>
       </div>
       {unconfirmed && (

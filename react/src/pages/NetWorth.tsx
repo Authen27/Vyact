@@ -1,5 +1,5 @@
 import { useStore } from '../store';
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from '../hooks';
 import { Panel } from '../components/ui/Card';
@@ -161,28 +161,28 @@ export default function NetWorth() {
         const gross = ta;                                       // assets
         const libPct = gross > 0 ? Math.min(100, (tl / gross) * 100) : 0;
         const nwPct  = gross > 0 ? Math.max(0, Math.min(100, (nw / gross) * 100)) : 0;
-        const barRow = (barWidth: string, barStyle: CSSProperties, alignEnd: boolean, label: ReactNode) => (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-            <div className={`w-full sm:w-auto sm:flex-[0_0_56%] flex ${alignEnd ? 'justify-end' : ''}`}>
-              <div className="h-[15px] rounded-[5px] chart-grow" style={{ width: barWidth, ...barStyle }} />
-            </div>
-            <span className="text-[12px] text-ink-mid sm:whitespace-nowrap">{label}</span>
-          </div>
-        );
         return (
           <div className="card-raised p-5 mb-4 overflow-hidden" data-testid="networth-hero">
             <span className="absolute left-0 top-3.5 bottom-3.5 w-[3px] rounded-full" style={{ background: 'hsl(var(--denim))' }} />
             <div className="mono-label mb-1">Net worth · today</div>
             <Money amount={nw} currency={c} maxChars={12}
               className={`num text-[30px] font-bold leading-tight ${nw >= 0 ? 'text-ink' : 'text-terra'}`} />
-            <div className="flex flex-col gap-2.5 sm:gap-1.5 mt-3">
-              {barRow('100%', { background: 'hsl(var(--sage))', boxShadow: 'var(--neu-sm)' }, false,
-                <>Assets <span className="text-ink-dim">(what you own)</span> <b className="num text-ink-mid">{fmt(gross, c)}</b></>)}
-              {/* v10.147.0 (UX audit G): a small debt still shows as a bar (at least 6px) in the debt colour, not a dark sliver. */}
-              {barRow(tl > 0 ? `max(6px, ${libPct}%)` : '0%', { background: 'color-mix(in srgb, hsl(var(--terra)) 70%, transparent)', boxShadow: 'var(--neu-sm)' }, true,
-                <>− Liabilities <span className="text-ink-dim">(what you owe)</span> <b className="num text-ink-mid">{fmt(tl, c)}</b></>)}
-              {barRow(`${nwPct}%`, { background: 'hsl(var(--denim))', boxShadow: 'var(--neu-sm)' }, false,
-                <>= Net worth <b className="num text-ink-mid">{fmtNet(nw, c)}</b></>)}
+            {/* v10.148.0 (Android UX audit #1) — ONE stacked bar: everything you own, split into what you owe (debt
+                colour, at its true length, at least 6px) and what is yours. Three separate bars put each label under the
+                wrong bar on a phone (the net-worth bar read as the liabilities one). The headline already says net worth. */}
+            <div className="mt-3">
+              <div className="flex h-[15px] rounded-[5px] overflow-hidden" style={{ background: 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}
+                role="img" aria-label={`Everything you own, ${fmt(gross, c)}: ${fmt(tl, c)} owed, the rest yours`} data-testid="networth-bar">
+                <div className="chart-grow h-full" style={{ width: `${nwPct}%`, background: 'hsl(var(--denim))' }} />
+                {tl > 0 && <div className="h-full" style={{ width: `max(6px, ${libPct}%)`, background: 'color-mix(in srgb, hsl(var(--terra)) 75%, transparent)' }} />}
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[12px] text-ink-mid">
+                <span>What you own <b className="num text-ink-mid">{fmt(gross, c)}</b></span>
+                <span className="inline-flex items-center gap-1.5"><i aria-hidden className="inline-block w-2 h-2 rounded-full" style={{ background: 'color-mix(in srgb, hsl(var(--terra)) 75%, transparent)' }} />
+                  What you owe <b className="num text-ink-mid">{fmt(tl, c)}</b></span>
+                <span className="inline-flex items-center gap-1.5"><i aria-hidden className="inline-block w-2 h-2 rounded-full" style={{ background: 'hsl(var(--denim))' }} />
+                  Yours</span>
+              </div>
             </div>
           </div>
         );

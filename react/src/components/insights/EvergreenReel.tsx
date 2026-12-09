@@ -111,7 +111,8 @@ export default function EvergreenReel({ cards, startIndex = 0, onClose }: Props)
 
             {i === 0 && cards.length > 1 && (
               <div className={`absolute inset-x-0 flex flex-col items-center animate-bounce pointer-events-none ${c.infographic_url ? 'top-5 text-white/80' : 'bottom-7 text-ink-dim'}`}>
-                <ChevronUp size={18} className="rotate-180" />
+                {/* v10.148.0 (Android UX audit #15) — the arrow points the way to swipe. */}
+                <ChevronUp size={18} />
                 <span className="font-mono text-[0.6875rem] tracking-widest uppercase">Swipe up</span>
               </div>
             )}

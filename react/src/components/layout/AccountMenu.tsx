@@ -81,7 +81,8 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
 
   // HDR1/HDR2 — the household badge on the avatar: the active household's type icon.
   const badge = (
-    <span aria-hidden className="absolute -right-[3px] -bottom-[3px] w-[18px] h-[18px] rounded-full flex items-center justify-center text-[11px] leading-none"
+    // v10.148.0 (Android UX audit #19) — smaller and further out, so it no longer covers the second initial.
+    <span aria-hidden className="absolute -right-[6px] -bottom-[5px] w-[15px] h-[15px] rounded-full flex items-center justify-center text-[9px] leading-none"
       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
       {hhType.icon}
     </span>

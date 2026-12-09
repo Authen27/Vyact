@@ -3406,8 +3406,10 @@
       "availability": "conditional",
       "layer": "unit",
       "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
-      "count": 21,
+      "count": 26,
       "tests": [
+        "Android UX audit (8 Dec) · adopted items UXA148-AA-001 · one stacked net-worth bar; customer copy on a local-only Households page",
+        "Android UX audit (8 Dec) · adopted items UXA148-AA-002 · plain words instead of the data model",
         "H1 · month-to-date figures are not shown as the month UXA148-H1-001 · the savings chip judges the projected month, not the first days of it",
         "H1 · month-to-date figures are not shown as the month UXA148-H1-002 · without a projection the chip reads the month so far (no regression)",
         "H1 · month-to-date figures are not shown as the month UXA148-H1-003 · the Dashboard calls them \"so far\" and leaves the open month out of the average",
@@ -3426,6 +3428,9 @@
         "Motion spec · native feel UXA148-MO-001 · page push/pop/tab crossfade, a sliding segment pill, sheets drag to close",
         "Motion spec · native feel UXA148-MO-002 · Pip: capped reveal, delayed dots, cards after text, receipt on save",
         "Motion spec · native feel UXA148-MO-003 · rows press, wash in and swipe; money counts only what changed; no width animation",
+        "Part B · dates once, at the day UXA148-B-001 · day headers: relative words, the person's format, the year only when it differs",
+        "Part B · dates once, at the day UXA148-B-002 · short dates for rows without a header",
+        "Part B · dates once, at the day UXA148-B-003 · Transactions groups by day; rows drop the date; who added it is an initial",
         "Pip review · what Pip says UXA148-P-001 · the shop the person named is kept (\"at More\"), not dropped for the category word",
         "Pip review · what Pip says UXA148-P-002 · bills facts carry dates in words; a \"this month\" question is answered for the month",
         "Pip review · what Pip says UXA148-P-003 · \"how am I doing\" leads with the month; affordability takes off bills still due"

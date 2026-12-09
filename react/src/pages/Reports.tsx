@@ -244,7 +244,10 @@ export default function Reports() {
                   : `No essential spending was recorded in ${baselineLabel(runway.baselineMonths)}.`}
             </p>
             <details className="mt-1 text-xs text-ink-dim">
-              <summary className="cursor-pointer min-h-[44px] flex items-center">Calculation basis</summary>
+              {/* v10.148.0 (Android UX audit #11) — the disclosure says it opens. */}
+              <summary className="cursor-pointer min-h-[44px] flex items-center gap-1 marker:content-none [&::-webkit-details-marker]:hidden">
+                <span aria-hidden className="inline-block transition-transform [details[open]_&]:rotate-90">▸</span> How this is worked out
+              </summary>
               <ul className="list-disc pl-4 space-y-1.5 leading-relaxed">
               <li>If income stopped and only essential spending continued. An estimate, not advice or a financial-health score.</li>
               <li>{runway.baselineMonths.length
@@ -258,7 +261,7 @@ export default function Reports() {
           </section>
 
           <Link to="/networth" className="empty-link col-span-2 sm:col-span-1 sm:self-center whitespace-nowrap">Net Worth →</Link>
-          <InfoNote className="col-span-2 sm:col-span-3 -mt-2" line="Current ledger position, not a historical valuation." label="About the household position">
+          <InfoNote className="col-span-2 sm:col-span-3 -mt-2" line="Today's balances, not past values." label="About the household position">
             <p>Cash available is not automatically spare cash.</p>
           </InfoNote>
       </section>
@@ -299,12 +302,17 @@ export default function Reports() {
         </div>
       )}
 
-      {/* Chart window first: every panel below reads this one range. */}
-      <p className="text-sm text-ink-dim mb-3">
-        Chart window: {rangeLabel(range)}. Grouped by {PERIOD_LABELS[period].toLowerCase()}
-        {coarsened ? ` (a ${PERIOD_LABELS[requestedGrouping].toLowerCase()} view would draw more than 60 bars)` : ''}; the first and last intervals may be partial.
-        Every panel below uses this range; the household position above stays current.
-      </p>
+      {/* Chart window first: every panel below reads this one range. v10.148.0 (Android UX audit #4): one short line;
+          the method sits behind the ⓘ. */}
+      <div className="flex items-center gap-1.5 mb-3">
+        <p className="text-sm text-ink-dim" data-testid="chart-window">
+          {rangeLabel(range)} · grouped by {PERIOD_LABELS[period].toLowerCase()}
+        </p>
+        <InfoNote line="" label="About the chart range">
+          <p>Every panel below uses this range; the household position above stays current. The first and last
+            intervals may be partial.{coarsened ? ` A ${PERIOD_LABELS[requestedGrouping].toLowerCase()} view would draw more than 60 bars, so it is grouped by ${PERIOD_LABELS[period].toLowerCase()}.` : ''}</p>
+        </InfoNote>
+      </div>
 
       {/* Board D M1 §.stat — neu stat tiles with a delta subline, scrolling as a
           carousel on phones and settling into a row on wider screens.

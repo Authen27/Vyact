@@ -11,7 +11,7 @@ import { Select } from '../ui/Input';
 import { buildAccountsFromStore, notInvestment } from '../../lib/accounts';
 import { accountValueOf } from '../../lib/accountBalance';
 import { buildTxn, defaultMemberIdFor, undoableNewTxn, type TxnFormInput } from '../../lib/txnBuild';
-import { fmt, formatDate, nowTime, today, uid } from '../../lib/format';
+import { fmt, nowTime, today, uid, shortDate } from '../../lib/format';
 import { runExclusive } from '../../lib/exclusive';
 import { LoanPaymentRefused, loanErrorMessage } from '../../lib/loanSchedule';
 import { getCat } from '../../constants';
@@ -117,7 +117,7 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
           <div className="text-[13.5px] font-semibold text-ink truncate">{what}</div>
           <div className="text-[12px] text-ink-dim">
             {type === 'income' ? 'Income' : type === 'expense' ? 'Expense' : type === 'transfer' ? 'Transfer' : 'Investment'}
-            {category ? ` · ${getCat(category).label}` : ''} · {formatDate(date, profile.dateFormat)}
+            {category ? ` · ${getCat(category).label}` : ''} · {shortDate(date, profile.dateFormat)}
           </div>
         </div>
         <div className="num font-semibold text-[16px] text-ink flex-shrink-0">{seed.amount != null ? fmt(seed.amount, currency) : '—'}</div>

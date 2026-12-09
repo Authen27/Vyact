@@ -324,7 +324,7 @@ function LoanCard({ view: v, priority, strategy, money, currency, expanded, show
       {priority && (
         <div className="px-4 py-1.5" style={{ background: 'var(--accent)' }}>
           <span className="text-[13px] font-medium" style={{ color: 'var(--accent-ink)' }}>
-            {strategy === 'avalanche' ? '⚡ Highest APR — pay this first' : '🎯 Smallest balance — pay this first'}
+            {strategy === 'avalanche' ? '⚡ Highest interest rate: pay this first' : '🎯 Smallest balance — pay this first'}
           </span>
         </div>
       )}

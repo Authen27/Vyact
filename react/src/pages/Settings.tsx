@@ -632,7 +632,7 @@ export default function Settings() {
 
         {/* ── Data & security (board E · .set-group grouped list) ── */}
         <SettingsGroup caption="Data & security">
-          <SettingRow icon="☁️" label="Sync & backup" value="JSON · CSV"
+          <SettingRow icon="☁️" label="Backup & export" value="Files you keep"
             open={openRow === 'sync'} onToggle={() => toggleRow('sync')}>
             <div className="px-3.5 pb-3 space-y-4">
               {!cloudEnabled && (

@@ -5,7 +5,8 @@
 
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Trash2, Sparkles } from 'lucide-react';
+import { Pencil, Sparkles } from 'lucide-react';
+import OverflowMenu from '../components/ui/OverflowMenu';
 import { useStore } from '../store';
 import { can } from '../lib/permissions';
 import { useTranslation } from '../hooks';
@@ -159,19 +160,15 @@ export default function Budgets() {
                   style={{ background: `color-mix(in srgb, hsl(var(--${status.tone})) 16%, transparent)` }}>
                   {status.label}
                 </span>
-                {canManage && (
-                  <div className="flex justify-end gap-1 mt-1.5">
-                    <button onClick={() => openEditBudget(b)} className="row-action" aria-label={`Edit the ${budgetTitle(b)} budget`} title="Edit"><Pencil size={14} strokeWidth={1.6} /></button>
-                    <button onClick={() => del(b.id)} className="row-action danger" aria-label={`Delete the ${budgetTitle(b)} budget`} title="Delete"><Trash2 size={14} strokeWidth={1.6} /></button>
-                  </div>
-                )}
+                {/* v10.148.0 (Android UX audit #12) — no Edit / Delete beside the headline figure: this month's budget
+                    has its actions once, on its card below (Delete in its ⋯ menu). */}
               </div>
             </div>
             <div className="text-[12.5px] text-ink-dim mt-1 mb-2">
               left of <b className="num text-ink-mid">{fmt(totalBase, cur)}</b> ·{' '}
               {remaining <= 0
                 ? <b className="text-terra">{fmt(Math.abs(remaining), cur)} over</b>
-                : <b className="text-sage">{fmt(perDay, cur)}/day keeps you green</b>}
+                : <b className="text-sage">spend up to {fmt(perDay, cur)} a day to stay on budget</b>}
               {' '}· {daysLeft} day{daysLeft === 1 ? '' : 's'} to go
             </div>
             <BudgetPaceChart series={series} limit={totalBase} daysInMonth={daysInMonth} currency={cur} projectedEnd={projectedEnd} />
@@ -209,9 +206,11 @@ export default function Budgets() {
                     {budgetTitle(b)}
                   </button>
                   {canManage && (
-                    <div className="flex gap-1 flex-shrink-0">
+                    <div className="flex gap-1 flex-shrink-0 items-center">
                       <button onClick={() => openEditBudget(b)} className="row-action" aria-label="Edit budget" title="Edit"><Pencil size={14} strokeWidth={1.6} /></button>
-                      <button onClick={() => del(b.id)} className="row-action danger" aria-label="Delete budget" title="Delete"><Trash2 size={14} strokeWidth={1.6} /></button>
+                      {/* v10.148.0 (Android UX audit #12) — the destructive action behind ⋯ ("hide the ejector seat"). */}
+                      <OverflowMenu ariaLabel={`More actions for the ${budgetTitle(b)} budget`} label="⋯"
+                        items={[{ label: 'Delete budget', onSelect: () => { void del(b.id); } }]} />
                     </div>
                   )}
                 </div>

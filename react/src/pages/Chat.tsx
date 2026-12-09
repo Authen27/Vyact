@@ -628,7 +628,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
         </button>
       )}
       <button type="button" onClick={newChat} disabled={history.length === 0 && !thinking} aria-label="New chat" title="New chat"
-        className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 rounded-pill border border-line text-[12.5px] text-ink-mid hover:text-ink hover:border-line2 disabled:opacity-40 disabled:cursor-not-allowed">
+        className="btn-secondary inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 !rounded-pill text-[12.5px] disabled:opacity-40 disabled:cursor-not-allowed">
+        {/* v10.148.0 (Android UX audit #10) — a real secondary button when it can be used (it read as disabled). */}
         <Plus size={15} aria-hidden /> New chat
       </button>
     </div>

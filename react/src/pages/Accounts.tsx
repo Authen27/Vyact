@@ -329,7 +329,10 @@ function AccountRow({ acc, balance, currency, now, ledgerOpen, onOpen, onReconci
   } else if (days !== null) {
     line = <span style={{ color: 'var(--warn-text)' }}>not reconciled in {days} days</span>;
   } else if (isCash) {
-    line = 'Notes and coins you hold';
+    // v10.148.0 (Android UX audit #16) — cash below zero cannot happen: say so, and offer the fix.
+    line = balance < -0.005
+      ? <span style={{ color: 'var(--warn-text)' }}>Cash can't be below zero. <button type="button" onClick={onReconcile} className="underline underline-offset-2 relative z-[2]">Reconcile?</button></span>
+      : 'Notes and coins you hold';
   } else {
     line = acc.paymentModes?.length
       ? acc.paymentModes.map(m => paymentModeLabel(m, currency)).join(' · ')
@@ -354,7 +357,8 @@ function AccountRow({ acc, balance, currency, now, ledgerOpen, onOpen, onReconci
               {acc.isDefault && (
                 <>
                   <span className="text-[12px]" style={{ color: 'var(--warn-text)' }} aria-hidden>★</span>
-                  <span className="hidden lg:inline text-[11px] text-ink-dim">Default account</span>
+                  {/* v10.148.0 (Android UX audit #16) — the star says what it means on every width. */}
+                  <span className="text-[11px] text-ink-dim flex-shrink-0"><span className="lg:hidden">Default</span><span className="hidden lg:inline">Default account</span></span>
                 </>
               )}
             </span>
