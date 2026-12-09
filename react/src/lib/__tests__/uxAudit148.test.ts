@@ -122,3 +122,37 @@ describe('M4 · the schedule form', () => {
     expect(s).toContain("transfer:   { label: 'Transfer'");
   });
 });
+
+describe('Pip review · what Pip says', async () => {
+  const { shopNameIn } = await import('../askVyactBackend');
+  it('UXA148-P-001 · the shop the person named is kept ("at More"), not dropped for the category word', () => {
+    expect(shopNameIn('spent 640 on groceries at more today, paid with hdfc card')).toBe('More');
+    expect(shopNameIn('dinner from big basket yesterday')).toBe('Big Basket');
+    expect(shopNameIn('spent 200 on lunch today')).toBeUndefined();
+    expect(shopNameIn('paid 500 at 5pm')).toBeUndefined();
+  });
+  it('UXA148-P-002 · bills facts carry dates in words; a "this month" question is answered for the month', () => {
+    const s = src('lib/askVyactBackend.ts');
+    expect(s).toContain('due: dayMonth(r.nextDueDate),');
+    expect(s).toContain('still_due_this_month: restOfMonth.map(billFact),');
+    expect(s).not.toMatch(/\(\$\{r\.nextDueDate\}\)/);
+  });
+  it('UXA148-P-003 · "how am I doing" leads with the month; affordability takes off bills still due', () => {
+    const s = src('lib/askVyactBackend.ts');
+    expect(s).toContain("question_is_about: 'how THIS MONTH is going");
+    expect(s).toContain('const free = liquid - dues - billsDue;');
+    const llm = src('lib/askVyactLlm.ts');
+    expect(llm).toContain('Never write YYYY-MM-DD');
+    expect(llm).toContain('two answers in a row never begin the same way');
+  });
+});
+
+describe('M1 · one number system per screen', async () => {
+  const { fmtShort, defaultNumberSystem } = await import('../format');
+  it('UXA148-M1-001 · rupees default to lakh/crore, other currencies to K/M', () => {
+    expect(defaultNumberSystem('INR')).toBe('indian');
+    expect(defaultNumberSystem('USD')).toBe('western');
+    expect(fmtShort(314000, 'INR', 'indian')).toBe('₹3.1L');
+    expect(fmtShort(314000, 'USD', 'western')).toBe('$314K');
+  });
+});

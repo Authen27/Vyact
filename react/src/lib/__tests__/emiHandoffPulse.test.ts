@@ -139,7 +139,8 @@ describe('Pulse is archived (owner, 16 Oct 2026)', () => {
     expect(facts).not.toHaveProperty('pulse_score');
     expect(facts).not.toHaveProperty('pulse_measures');
     expect(JSON.stringify(facts)).not.toMatch(/pulse/i);
-    expect(r.vars.headline).toBe("This month you've kept 60% of what came in.");
+    // v10.148.0 (Pip review) — the month it heads for: spending so far plus everyday spending projected to month-end.
+    expect(r.vars.headline).toMatch(/^This month heads for about \d+% of your income kept, bills included\.$/);
     // Asked for by name, it is said to be retired, with the position instead.
     const named = resolve({ id: 'interpret.status', bucket: 'interpret', confidence: 0.9, entities: { text: "what's my pulse score" } } as IntentResult, c);
     expect((named.facts as Record<string, string>).pulse_score).toMatch(/^retired/);

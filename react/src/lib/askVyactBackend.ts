@@ -457,14 +457,25 @@ function figuresAllowedBy(result: ResolveResult): string[] {
 }
 
 function captureAcknowledgement(result: ResolveResult): string {
-  const v = result.vars ?? {};
-  const bits: string[] = [];
-  if (v.amount) bits.push(String(v.amount));
-  if (v.category) bits.push(`under ${String(v.category)}`);
-  if (v.account) bits.push(`on ${String(v.account)}`);
-  if (v.date) bits.push(`dated ${String(v.date)}`);
-  const what = bits.length ? bits.join(' ') : 'the details you gave';
-  return `I've pre-filled ${what}. Check it over and save it — nothing is recorded until you do.`;
+  // v10.148.0 (Pip review) — the card below already shows the amount, category, date and account; the sentence
+  // does not repeat it word for word (it also wrote the date as "2026-12-09" beside the card's "Dec 9, 2026").
+  void result;
+  return 'Here it is — check the details and tap Save. Nothing is recorded until you do.';
+}
+
+/**
+ * v10.148.0 (Pip review) — the shop the person named ("at More", "from Big Basket"), so the entry keeps it as its
+ * description. The parser's merchant is the CATEGORY keyword it matched ("groceries"), which dropped the shop.
+ */
+const SHOP_STOP = new Set(['today', 'yesterday', 'tonight', 'this', 'last', 'my', 'the', 'home', 'work', 'paid', 'with',
+  'using', 'via', 'on', 'for', 'by', 'and', 'in', 'from', 'card', 'cash', 'upi', 'account', 'morning', 'evening', 'night']);
+export function shopNameIn(text: string | undefined): string | undefined {
+  const m = /\b(?:at|from)\s+([a-z0-9][a-z0-9&'.-]*(?:\s+[a-z0-9][a-z0-9&'.-]*){0,2})/i.exec(String(text ?? ''));
+  if (!m) return undefined;
+  const words: string[] = [];
+  for (const w of m[1].split(/\s+/)) { if (SHOP_STOP.has(w.toLowerCase()) || /^\d/.test(w)) break; words.push(w); }
+  if (!words.length) return undefined;
+  return words.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
 /** v10.39.1 (P21) — the recurring counterpart: what was understood, and what is left to do. */
@@ -1517,7 +1528,9 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         : undefined;
       const seed: Partial<Transaction> = {
         type, amount: e.amount, category,
-        description: e.merchant ? e.merchant.charAt(0).toUpperCase() + e.merchant.slice(1) : '',
+        // v10.148.0 (Pip review) — the shop the person named first ("at More"), else the matched keyword.
+        description: shopNameIn(typeof e.text === 'string' ? e.text : undefined)
+          ?? (e.merchant ? e.merchant.charAt(0).toUpperCase() + e.merchant.slice(1) : ''),
         ...(statedDate ? { date: statedDate } : {}),
         ...(accountId ? { accountId } : {}),
         ...(loan ? { linkedDebtId: loan.id } : {}),
@@ -1801,15 +1814,39 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       }
       // v10.109.0 (owner, 16 Oct 2026): "how am I doing?" is answered from the position, never a score —
       // this month's cash flow and savings rate, then the cushion or the budgets over.
-      const kept = s.thisMonth.income - s.thisMonth.expense;
+      // v10.148.0 (Pip review) — answered as the MONTH: the verdict the Dashboard shows (spending so far, bills
+      // still due and everyday spending projected to month-end, against the month's budget), not a balance sheet
+      // of eight figures. The month facts lead, with `question_is_about` telling the model to answer as the month; the
+      // position stays in the facts so every seam still reports the same figures (askVyactFacts).
+      const kept = s.thisMonth.income - s.thisMonth.projectedExpense;
       const thinCushion = basisOf(ctx).averageMonthly > 0 && s.netWorth.liquidityMonths < 3;
       const overLines = s.budgets.filter(b => !b.annual && b.spentPct > 100);
-      return { kind: 'interpret', outcome: 'ok', facts, analysis, vars: {
-        headline: s.thisMonth.income > 0
-          ? kept >= 0
-            ? `This month you've kept ${Math.round(s.thisMonth.netSavingsRate * 100)}% of what came in.`
-            : `This month you've spent ${money(-kept, ctx)} more than came in.`
-          : `Your net worth is ${netMoney(s.netWorth.netWorth, ctx, 'you owe more than you own')}.`,
+      const limit = s.monthBudget?.limit ?? 0;
+      const projected = s.thisMonth.projectedExpense;
+      const verdict = limit > 0 ? (projected > limit ? 'heading over budget' : projected > limit * 0.9 ? 'close to budget' : 'on track') : null;
+      const monthFacts = {
+        question_is_about: 'how THIS MONTH is going: lead with the verdict, then at most two supporting figures; no net worth or account balances',
+        spent_so_far: money(s.thisMonth.expense, ctx),
+        income_so_far: money(s.thisMonth.income, ctx),
+        spending_heads_for_by_month_end: money(projected, ctx),
+        bills_still_due_this_month: money(s.thisMonth.billsDue, ctx),
+        ...(limit > 0 ? { month_budget: money(limit, ctx), month_verdict: verdict } : {}),
+        ...(s.thisMonth.income > 0 ? { share_of_income_kept_by_month_end: `${Math.round(s.thisMonth.projectedSavingsRate * 100)}%` } : {}),
+        ...(overLines.length ? { budgets_over: overLines.map(b => getCat(b.category).label) } : {}),
+        ...loggingFacts(ctx),
+      };
+      return { kind: 'interpret', outcome: 'ok', facts: { ...monthFacts, ...facts, ...monthFacts }, analysis: [
+        "Compared this month's spending so far, plus bills still due, with your budget",
+        "Projected everyday spending to month-end",
+        ...analysis,
+      ], vars: {
+        headline: verdict
+          ? `This month is ${verdict}: spending heads for about ${money(projected, ctx)} of your ${money(limit, ctx)} budget, bills included.`
+          : s.thisMonth.income > 0
+            ? kept >= 0
+              ? `This month heads for about ${Math.round(s.thisMonth.projectedSavingsRate * 100)}% of your income kept, bills included.`
+              : `At this pace, spending passes income by ${money(-kept, ctx)} this month.`
+            : `So far this month you've spent ${money(s.thisMonth.expense, ctx)}.`,
         detail: thinCushion
           ? `Your cushion is thin — about ${s.netWorth.liquidityMonths.toFixed(1)} months at your usual spending.`
           : overLines.length
@@ -2001,6 +2038,12 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         .sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate));
       const upcoming = bills.filter(r => r.nextDueDate >= today);
       const thisWeek = upcoming.filter(r => r.nextDueDate <= weekEnd);
+      // v10.148.0 (Pip review) — "what bills do I still have to pay this month?" is answered for the month:
+      // what is still due between today and month-end (was: this week, then next month's rent).
+      const monthEnd = isoDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      const stated = statedPeriod(e);
+      const monthScope = !!stated && /\bmonth\b/i.test(stated) && asksAboutNow(e, ctx);
+      const restOfMonth = upcoming.filter(r => r.nextDueDate <= monthEnd);
       // Waiting on the user: due, not self-posting, not so old it is corrupt data.
       const awaiting = bills.filter(r => r.nextDueDate < today && r.nextDueDate >= monthAgo && !r.autoConfirm);
       const billFact = (r: RecurringSchedule) => ({
@@ -2008,7 +2051,8 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         // is user-authored text that SafeSummary excludes from egress.
         category: getCat(r.transactionTemplate.category).label,
         amount: money(r.transactionTemplate.amount, ctx),
-        due: r.nextDueDate,
+        // v10.148.0 (design audit H6) — the date in words ("27 Dec"); the model copied ISO dates verbatim.
+        due: dayMonth(r.nextDueDate),
         posts: r.autoConfirm ? 'automatically' : 'after you approve it',
       });
       if (!upcoming.length && !awaiting.length) return { kind: 'interpret', outcome: 'ok',
@@ -2016,8 +2060,26 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         vars: { headline: 'No upcoming bills tracked.', detail: 'Add a recurring schedule to see what is due.' } };
       // W3b (D14): one currency per household — every bill counts at face value.
       const weekTotal = thisWeek.reduce((s, r) => s + (r.transactionTemplate.amount || 0), 0);
-      const soon = upcoming.slice(0, 3);
-      const detail = soon.map(r => `${r.transactionTemplate.description || getCat(r.transactionTemplate.category).label} (${r.nextDueDate})`).join(', ');
+      const monthTotal = restOfMonth.reduce((s, r) => s + (r.transactionTemplate.amount || 0), 0);
+      const soon = (monthScope ? restOfMonth : upcoming).slice(0, 3);
+      const detail = soon.map(r => `${r.transactionTemplate.description || getCat(r.transactionTemplate.category).label} (${dayMonth(r.nextDueDate)})`).join(', ');
+      if (monthScope) {
+        return { kind: 'interpret', outcome: 'ok',
+          facts: {
+            question_is_about: 'the rest of this month (today to month-end); answer for that period only',
+            still_due_this_month: restOfMonth.map(billFact),
+            still_due_this_month_count: String(restOfMonth.length),
+            total_still_due_this_month: restOfMonth.length ? money(monthTotal, ctx) : 'nothing left to pay this month',
+            ...(awaiting.length ? { overdue_waiting_for_your_approval: awaiting.map(billFact) } : {}),
+          },
+          analysis: [
+            restOfMonth.length ? `Found ${restOfMonth.length} ${restOfMonth.length === 1 ? 'bill' : 'bills'} still due before month-end` : 'Nothing left to pay before month-end',
+            ...(awaiting.length ? [`${awaiting.length} past due and waiting for your approval`] : []),
+          ],
+          vars: restOfMonth.length
+            ? { headline: `${restOfMonth.length} bill${restOfMonth.length === 1 ? '' : 's'} still to pay this month, ${money(monthTotal, ctx)} in all.`, detail }
+            : { headline: 'Nothing left to pay this month.', detail: 'Every bill for this month is paid or posted.' } };
+      }
       return { kind: 'interpret', outcome: 'ok',
         facts: {
           due_this_week: thisWeek.map(billFact),
@@ -2055,7 +2117,10 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       // v10.39.1 (P19) — the card bill is paid from this same money, so it comes off
       // before anything is "spare".
       const dues = ctx.summary.netWorth.cardDues;
-      const free = liquid - dues;
+      // v10.148.0 (Pip review) — the bills still due this month are spoken for too ("free after card dues" did not
+      // take off the rent due on the 27th).
+      const billsDue = ctx.summary.thisMonth.billsDue ?? 0;
+      const free = liquid - dues - billsDue;
       const headroom = free - floor;
       // v10.48.1 — WHAT DECIDES THE ANSWER. It used to be the savings floor alone: a
       // household already below its floor was told "₹5 would dip into the safety floor,
@@ -2080,7 +2145,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       const covered = e.amount <= free;
       const inBudget = lineLeft == null || e.amount <= lineLeft;
       const outcome = !covered ? 'tight' : !inBudget ? 'over_budget' : 'fits';
-      const verdict = !covered ? 'more than the money free after card dues'
+      const verdict = !covered ? (billsDue > 0 ? "more than the money free after card dues and this month's bills" : 'more than the money free after card dues')
         : !inBudget ? `over the ${label} budget this month`
         : line ? `fits the ${label} budget this month` : 'fits';
       const floorPosition = headroom < 0 ? 'already below the safety floor, before this purchase'
@@ -2097,10 +2162,12 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
           : label ? { budget_this_month: `no ${label} budget this month` } : {}),
         liquid_savings: netMoney(liquid, ctx),
         card_dues_to_pay: money(dues, ctx),
+        ...(billsDue > 0 ? { bills_still_due_this_month: money(billsDue, ctx) } : {}),
         free_to_spend_after_card_dues: signedMoney(free, ctx, 'free', 'short'),
         free_after_purchase: signedMoney(free - e.amount, ctx, 'free', 'short'),
         verdict,
-        verdict_rests_on: line ? `the ${label} budget and the money free after card dues` : 'the money free after card dues',
+        verdict_rests_on: (line ? `the ${label} budget and ` : '') + (billsDue > 0
+          ? "the money free after card dues and this month's remaining bills" : 'the money free after card dues'),
         typical_monthly_spending: money(basis.averageMonthly, ctx),
         typical_essential_monthly: money(basis.averageEssential, ctx),
         typical_discretionary_monthly: money(basis.averageDiscretionary, ctx),
@@ -2117,6 +2184,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         ...(line ? [`Checked what is left in your ${label} budget this month`] : []),
         'Totalled your liquid savings',
         ...(dues > 0 ? ['Set aside what your credit cards owe'] : []),
+        ...(billsDue > 0 ? ["Set aside this month's bills still to pay"] : []),
         'Compared the purchase with the money free after card dues',
         `Noted where your savings stand against a three-month safety floor (averaged over ${basisLabel(ctx)})`,
       ];
@@ -2133,7 +2201,9 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
           analysis: affordAnalysis,
           // W5 (P2): both cross zero ('fits' does not need to be above the floor).
           vars: { amount: money(e.amount, ctx), headroom: signedMoney(headroom, ctx), cushion: signedMoney(aboveFloorAfter, ctx) },
-          chips: [{ label: 'How long would my savings last?', prompt: 'how long would my savings last' }] };
+          // v10.148.0 (Pip review) — a chip that follows on from "yes": record it when it happens (a proposal to
+          // confirm, nothing saved), rather than an unrelated "how long would my savings last?".
+          chips: [{ label: 'Log it when I spend it', prompt: `spent ${Math.round(e.amount)} on ${(label ?? 'it').toLowerCase()}` }] };
       }
       if (outcome === 'over_budget') {
         return { kind: 'forecast', outcome: 'over_budget',

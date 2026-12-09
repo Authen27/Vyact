@@ -241,12 +241,20 @@ export type NumberSystem = 'western' | 'indian';
  *  non-React utilities (Money component, fmt-short usages in tooltips)
  *  pick up the user's choice without prop-drilling. Defaults to western. */
 let _numberSystem: NumberSystem = 'western';
-export function setNumberSystem(s: NumberSystem) { _numberSystem = s; }
+/** v10.148.0 (design audit M1) — the number system when the household has not chosen one: lakh/crore for
+ *  rupees, thousands/millions for everything else. The setting overrides it either way. */
+export function defaultNumberSystem(currency: string | null | undefined): NumberSystem {
+  return (currency ?? '').toUpperCase() === 'INR' ? 'indian' : 'western';
+}
+let _numberSystemSet = false;
+export function setNumberSystem(s: NumberSystem) { _numberSystem = s; _numberSystemSet = true; }
 export function getNumberSystem(): NumberSystem { return _numberSystem; }
 
 export function fmtShort(amount: number, currency = 'USD', system?: NumberSystem): string {
   const cur = CURRENCIES[currency] ?? CURRENCIES.USD;
-  const sys = system ?? _numberSystem;
+  // v10.148.0 (design audit M1) — until a household's setting is applied (the server engine never applies one),
+  // a short figure groups as the full one does: lakh/crore for rupees (₹3.1L beside ₹3,14,000, not ₹314K).
+  const sys = system ?? (_numberSystemSet ? _numberSystem : defaultNumberSystem(currency));
   const n = Math.abs(amount || 0);
   const fix = (v: number) => v.toFixed(v >= 100 ? 0 : 1).replace(/\.0$/, '');
   if (sys === 'indian') {
