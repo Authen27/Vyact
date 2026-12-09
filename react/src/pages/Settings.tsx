@@ -34,10 +34,11 @@ import { deactivateRequest, deleteAccountRequest, eraseDataRequest, verification
 import { parseAmount } from '../lib/amountInput';
 import PipTranscriptToggle from '../components/chat/PipTranscriptToggle';
 
+// v10.148.0 (design audit M7) — the themes by what they are, not their design-system names (Nocturne, Mist).
 const THEMES: { key: Theme; label: string; desc: string }[] = [
-  { key: 'dark',   label: 'Nocturne',   desc: 'Dark (default)' },
-  { key: 'warm',   label: 'Mist',       desc: 'Light' },
-  { key: 'system', label: 'System',     desc: 'Follow OS preference' },
+  { key: 'dark',   label: 'Dark',       desc: 'The default' },
+  { key: 'warm',   label: 'Light',      desc: 'Bright backgrounds' },
+  { key: 'system', label: 'System',     desc: 'Follows your device' },
 ];
 
 const DATE_FORMATS: { key: Profile['dateFormat']; label: string; example: string }[] = [
@@ -603,15 +604,16 @@ export default function Settings() {
             </SettingRow>
           )}
 
-          <SettingRow icon="⬇️" label="Debt preferences" value={profile.payoffStrategy === 'avalanche' ? 'Avalanche' : 'Snowball'}
+          <SettingRow icon="⬇️" label="Debt preferences" value={profile.payoffStrategy === 'avalanche' ? 'Highest interest first' : 'Smallest balance first'}
             open={openRow === 'debt'} onToggle={() => toggleRow('debt')}>
             <div className="px-3.5 pb-3 grid sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="settings-payoff" className="mono-label mb-1.5 block">Payoff Strategy</label>
                 <Select id="settings-payoff" value={profile.payoffStrategy} disabled={!canEditHousehold}
                   onChange={e => updateProfile({ payoffStrategy: e.target.value as Profile['payoffStrategy'] })}>
-                  <option value="avalanche">Avalanche — highest APR first (saves money)</option>
-                  <option value="snowball">Snowball — smallest balance first (motivation)</option>
+                  {/* v10.148.0 (M7) — plain words first; the method's name after, for people who know it. */}
+                  <option value="avalanche">Highest interest first — saves the most (avalanche)</option>
+                  <option value="snowball">Smallest balance first — quick wins (snowball)</option>
                 </Select>
               </div>
               <div>

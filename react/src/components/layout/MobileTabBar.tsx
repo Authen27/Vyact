@@ -5,6 +5,7 @@
 // avatar (account menu), so they are no longer tabs here. Secondary routes are
 // reached via the SubNav pill scroller inside each section.
 import { useNavigate, useLocation } from 'react-router-dom';
+import { tapHaptic } from '../../lib/haptics';
 import { ArrowLeftRight, Wallet, BarChart3, Sparkles, Plus } from 'lucide-react';
 import { useStore } from '../../store';
 import { SECTIONS, sectionForPath } from './navModel';
@@ -31,6 +32,9 @@ export default function MobileTabBar() {
   const openAddTxn = useStore(s => s.openAddTxn);
   const openAsk = useStore(s => s.openAsk);
   const section = sectionForPath(location.pathname);
+  // v10.148.0 (Pip review) — on Pip the + sits level with the bar: lifted, it covered the composer's disclaimer
+  // beside Send, and Pip's own composer is where an entry starts there.
+  const onPip = location.pathname.startsWith('/chat');
 
   const tabCls = 'flex flex-col items-center justify-center gap-0.5 min-w-[52px] min-h-[48px] px-1.5 py-1 rounded-r2 border-none bg-transparent cursor-pointer transition-colors';
 
@@ -55,13 +59,13 @@ export default function MobileTabBar() {
             coral glow) */}
         <button
           type="button"
-          onClick={() => openAddTxn()}
+          onClick={() => { tapHaptic(); openAddTxn(); }}
           aria-label="Add transaction"
-          className="flex items-center justify-center w-[54px] h-[54px] rounded-full border-none cursor-pointer transition-[filter] active:brightness-90"
+          className={`flex items-center justify-center ${onPip ? 'w-[44px] h-[44px]' : 'w-[54px] h-[54px]'} rounded-full border-none cursor-pointer transition-[filter,transform] active:brightness-90 tab-plus-press`}
           style={{
             background: 'var(--accent)',
             color: 'var(--accent-ink)',
-            transform: 'translateY(-16px)',
+            transform: onPip ? 'none' : 'translateY(-16px)',
             boxShadow: '0 8px 22px color-mix(in srgb, var(--accent) 45%, transparent), var(--neu-sm)',
           }}
         >

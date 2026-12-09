@@ -469,7 +469,7 @@ export default function Recurring() {
         </Panel>
       )}
 
-      <Panel title="Active Schedules">
+      <Panel title="Active schedules">
         {listed.length === 0
           ? <EmptyState icon={<Repeat size={22} />} title="No recurring schedules yet"
               message="Set up rent, salary and subscriptions once, and each one is posted or asked for on its date."

@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { motion } from 'framer-motion';
+import { spring as houseSpring, ease as houseEase } from '../lib/motion';
 import {
   MessageCircle, Mic, ArrowUpRight, ArrowUp, Square, Plus, Copy, Check, ThumbsUp, ThumbsDown, RotateCcw, BookOpen,
 } from 'lucide-react';
@@ -107,6 +109,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
   const myRole        = useStore(s => s.myRole);
   const toast         = useStore(s => s.toast);
 
+  // v10.148.0 (motion spec D) — rows already there when the page opened do not animate; new ones do.
+  const historyAtOpen = useRef<number | null>(null);
   const [history, setHistory] = useState<ChatRow[]>(() => {
     // Audit S5 — the transcript is household-scoped. One global 'chat_history'
     // key used to share a conversation across every household (and, on a shared
@@ -163,6 +167,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
   // Proactive "what to know" card (spec §5) — at most one per session, dismissible,
   // only when the flag + bucket + proactiveInsight are on.
   const [proactive, setProactive] = useState<{ text: string; chipPrompt?: string } | null>(null);
+
+  if (historyAtOpen.current === null) historyAtOpen.current = history.length;
 
   // Privacy-safe summary built from current state — never includes merchant names or descriptions
   const summary = useMemo(() => {
@@ -230,6 +236,20 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
    *  drawer first: forms are routes (modalSlice), and navigating underneath an
    *  open drawer is what made the old Manage chips read as dead (v10.17). */
   const setupIntents = intentsByBucket('setup').filter(intent => !intent.requires || can(myRole, intent.requires));
+  // v10.148.0 (Pip review; Hick's law) — four examples by default, one per group, picked from where the household
+  // is (a budget over → "Budgets at risk", bills set up → "Upcoming bills"); the rest behind "More examples".
+  // On a phone the 25 chips were three screens before the composer.
+  const [showAllExamples, setShowAllExamples] = useState(false);
+  const defaultExamples = useMemo(() => {
+    const firstOf = (b: Bucket) => intentsByBucket(b).find(intent => intentExample(intent));
+    const inquire = intentsByBucket('inquire').filter(intent => intentExample(intent));
+    const byId = (id: string) => inquire.find(intent => intent.id === id);
+    const fourth = (budgets.length > 0 ? byId('budgets-risk') : undefined)
+      ?? (recurring.length > 0 ? byId('upcoming-bills') : undefined)
+      ?? byId('health');
+    return [firstOf('capture'), firstOf('inquire'), firstOf('plan'), fourth]
+      .filter((x, i, all): x is Intent => !!x && all.findIndex(y => y?.id === x.id) === i);
+  }, [budgets.length, recurring.length]);
   function openSetup(intent: Intent) {
     const action = intent.action;
     if (action?.kind !== 'open-modal') return;
@@ -405,9 +425,14 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
       // v10.36 — the row already exists: it was created when the turn started so
       // its analysis could print live. Every update targets it by id — immune to
       // anything appended after it.
+      // v10.148.0 (motion spec D3) — about 25 ms a word, the whole reveal capped at 600 ms (long answers reveal
+      // several words a tick); with reduced motion the answer appears at once. Was 40 ms a word, uncapped.
+      const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const ticks = reduce ? 1 : Math.max(1, Math.round(Math.min(600, words.length * 25) / 25));
+      const step = Math.ceil(words.length / ticks);
       let i = 0;
       const id = setInterval(() => {
-        i += 1;
+        i = Math.min(words.length, i + step);
         const partial = words.slice(0, i).join(' ');
         const done = i >= words.length;
         setHistory(h => h.map(msg =>
@@ -418,7 +443,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
             : msg,
         ));
         if (done) { clearInterval(id); resolve(); }
-      }, 40);
+      }, 25);
       // Register the cancellable turn so the UI can stop it and `thinking`
       // (activeTurn) stays true until the stream settles.
       setActiveTurn({
@@ -529,6 +554,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     track('ask_new_chat', { count: history.length });
     setHistory([]);
     setInput('');
+    setShowAllExamples(false);
+    historyAtOpen.current = 0;   // a new chat's messages all animate in
     ls.removeBoth('chat_history');
     inputRef.current?.focus();
   }
@@ -665,6 +692,28 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
               <p className="text-[12px] text-ink-dim mb-3 leading-relaxed">
                 Tap an example to put it in the box, change the details, then Send. Check any proposed entry before you save it.
               </p>
+              {!showAllExamples ? (
+                <section aria-label="Try asking">
+                  <div className="flex flex-wrap gap-1.5">
+                    {defaultExamples.map(intent => {
+                      const example = intentExample(intent)!;
+                      return (
+                        <button key={intent.id} type="button" data-testid={`ask-intent-${intent.id}`}
+                          aria-label={`Use example: ${intent.label}`} title={example}
+                          onClick={() => prepareQuestion(example)} disabled={thinking}
+                          className={CHIP_CLASS} style={CHIP_STYLE}>
+                          <span aria-hidden>{intent.icon}</span>
+                          <span className="truncate">{intent.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button type="button" onClick={() => setShowAllExamples(true)} aria-expanded={false}
+                    data-testid="ask-more-examples" className="mt-2.5 min-h-[44px] text-[13px] font-medium" style={{ color: 'var(--accent-text)' }}>
+                    More examples
+                  </button>
+                </section>
+              ) : (
               <div className="space-y-3">
                 {BUCKETS.map(b => {
                   const items = intentsByBucket(b).filter(intent => intentExample(intent));
@@ -706,6 +755,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                   </section>
                 )}
               </div>
+              )}
             </div>
           )}
           {history.map((m, i) => {
@@ -717,7 +767,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
             return (
             <div key={i}>
               {m.role === 'assistant' && !m.content && (m.pending || streaming) && (
-                <div className="flex justify-start" data-testid="ask-typing">
+                // D2 — the dots wait 300 ms before showing, so a quick answer never flashes them.
+                <div className="flex justify-start ask-typing-delay" data-testid="ask-typing">
                   <span className="sr-only" role="status">Pip is answering</span>
                   <div aria-hidden className="ask-typing inline-flex items-center gap-1 px-4 py-3"
                     style={{ background: 'var(--canvas)', borderRadius: '18px 18px 18px 6px', boxShadow: 'var(--neu-sm)' }}>
@@ -727,15 +778,22 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
               )}
               {(m.role === 'user' || m.content) && (
                 <div className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  {/* Board D — .bub: user coral + accent-ink, AI neu canvas. */}
-                  <div className="max-w-[85%] px-4 py-2.5 text-[0.86rem] leading-relaxed"
+                  {/* Board D — .bub: user coral + accent-ink, AI neu canvas. D1 — a new message rises 8 px and fades
+                      in (180 ms). */}
+                  <motion.div className="max-w-[85%] px-4 py-2.5 text-[0.86rem] leading-relaxed"
+                    initial={i >= (historyAtOpen.current ?? Infinity) ? { opacity: 0, y: 8 } : false}
+                    animate={{ opacity: 1, y: 0 }} transition={houseEase}
                     style={m.role === 'user'
                       ? { background: 'var(--accent)', color: 'var(--accent-ink)', borderRadius: '18px 18px 6px 18px', boxShadow: 'var(--neu-sm)' }
                       : { background: 'var(--canvas)', color: 'var(--ff-ink)', borderRadius: '18px 18px 18px 6px', boxShadow: 'var(--neu-sm)' }}>
                     <div className="whitespace-pre-wrap">{m.content}</div>
-                  </div>
+                  </motion.div>
                 </div>
               )}
+              {/* D4 — a proposal card arrives 120 ms after its text: a small scale-up and fade (house spring). */}
+              {(m.capture || m.action) && !streaming && (
+              <motion.div initial={i >= (historyAtOpen.current ?? Infinity) ? { opacity: 0, scale: 0.98 } : false}
+                animate={{ opacity: 1, scale: 1 }} transition={{ ...houseSpring, delay: 0.12 }} style={{ transformOrigin: 'top left' }} layout>
               {m.capture && !streaming && (m.capture.seed.split ? (
                 <SplitCaptureCard seed={m.capture.seed} saved={!!m.capture.saved} cancelled={!!m.capture.cancelled}
                   onSaved={() => { noteCardOutcome(i, 'saved'); patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, saved: true } } : row)); }}
@@ -750,6 +808,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                 <ActionCard action={m.action.proposal} status={m.action.status}
                   onSettled={status => { noteCardOutcome(i, status); patchRow(i, row => (row.action ? { ...row, action: { ...row.action, status } } : row)); }}
                   onLeave={() => { if (embedded) closeAsk(); }} />
+              )}
+              </motion.div>
               )}
               {m.failedQuestion && i === history.length - 1 && !thinking && (
                 <button type="button" onClick={() => retry(i)} data-testid="ask-retry"
@@ -766,6 +826,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                     className="w-8 h-8 inline-flex items-center justify-center rounded-full text-ink-dim hover:text-ink hover:bg-bg3">
                     {copiedIdx === i ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
                   </button>
+                  {/* v10.148.0 (Pip review) — a proposal card is not an answer to rate: no thumbs under it. */}
+                  {!m.capture && !m.action && <>
                   <button type="button" onClick={() => rateAnswer(i, 1)} aria-label="Good answer" title="Good answer" aria-pressed={m.feedback === 1}
                     className={`w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-bg3 ${m.feedback === 1 ? 'text-coral' : 'text-ink-dim hover:text-ink'}`}>
                     <ThumbsUp size={14} aria-hidden fill={m.feedback === 1 ? 'currentColor' : 'none'} />
@@ -774,6 +836,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                     className={`w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-bg3 ${m.feedback === -1 ? 'text-coral' : 'text-ink-dim hover:text-ink'}`}>
                     <ThumbsDown size={14} aria-hidden fill={m.feedback === -1 ? 'currentColor' : 'none'} />
                   </button>
+                  </>}
                 </div>
               )}
               {m.role === 'assistant' && m.link && !m.pending && (
@@ -797,7 +860,9 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                     {m.chips.map((c, ci) => (
                       <button key={ci} type="button" onClick={() => prepareQuestion(c.prompt)} data-testid={`ask-vyact-chip-${ci}`}
                         title={c.prompt} aria-label={`Use question: ${c.prompt}`}
-                        className={`${CHIP_CLASS} text-left whitespace-normal [overflow-wrap:anywhere]`} style={CHIP_STYLE}>
+                        // D6 — the next-question chips fade in 150 ms after the answer, 40 ms apart (at most five).
+                        className={`${CHIP_CLASS} text-left whitespace-normal [overflow-wrap:anywhere] chip-in`}
+                        style={{ ...CHIP_STYLE, animationDelay: `${150 + Math.min(ci, 4) * 40}ms` }}>
                         {c.label || c.prompt}
                       </button>
                     ))}

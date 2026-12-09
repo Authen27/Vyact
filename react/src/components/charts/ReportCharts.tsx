@@ -157,7 +157,7 @@ export function CategoryBars({ data, currency }: CategoryChartProps) {
             </div>
             <div className="bg-bg3 h-1.5 rounded-full overflow-hidden col-span-2 row-start-2">
               <div
-                className="h-full rounded-full chart-grow transition-[width] duration-500"
+                className="h-full rounded-full chart-grow"
                 style={{ width: `${width}%`, background: category.color, animationDelay: `${i * 60}ms` }}
               />
             </div>

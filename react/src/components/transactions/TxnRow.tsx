@@ -1,4 +1,7 @@
 import { ArrowRightLeft, TrendingUp, Users, Pencil } from 'lucide-react';
+import { motion, type PanInfo } from 'framer-motion';
+import { confirmAndDeleteTxn, swipeDeletable, wasJustSaved } from '../../lib/txnDelete';
+import { tapHaptic } from '../../lib/haptics';
 import type { Transaction } from '../../types';
 import { useStore } from '../../store';
 import { getCat } from '../../constants';
@@ -57,15 +60,28 @@ export default function TxnRow({ txn: t, showActions = false, onEdit }: Props) {
   // that vanishes on the primary surface is not an honesty marker.
   const unconfirmed = t.confidence !== undefined && t.confidence !== 'confirmed';
   const clickable = showActions && onEdit;
+  // v10.148.0 (motion spec E) — a row just saved washes in for 1.2 s; on a phone a row swipes: right to edit, left
+  // to delete (a split or a loan payment opens its editor instead). Past 30% of the width it acts, with a light
+  // haptic; otherwise it springs back. The press darkens the row (80 ms), release over 180 ms.
+  const fresh = wasJustSaved(t.id);
+  const phone = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches;
+  const swipe = clickable && phone;
+  const onSwipeEnd = (_: unknown, info: PanInfo) => {
+    const width = (typeof window !== 'undefined' ? window.innerWidth : 390);
+    if (Math.abs(info.offset.x) < width * 0.3) return;
+    tapHaptic();
+    if (info.offset.x > 0 || !swipeDeletable(t)) onEdit!(t);
+    else void confirmAndDeleteTxn(t);
+  };
 
-  return (
+  const row = (
     <div
       data-testid="txn-row"
       role={clickable ? 'button' : undefined}
       tabIndex={clickable ? 0 : undefined}
       onClick={clickable ? () => onEdit!(t) : undefined}
       onKeyDown={clickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onEdit!(t); } } : undefined}
-      className={`group relative flex items-center gap-2.5 px-4 py-2.5 border-b border-line last:border-b-0 hover:bg-coral-tint/40 transition-colors ${clickable ? 'cursor-pointer' : ''} ${wrapperBg}`}
+      className={`group relative flex items-center gap-2.5 px-4 py-2.5 border-b border-line last:border-b-0 hover:bg-coral-tint/40 transition-colors ${clickable ? 'cursor-pointer row-press' : ''} ${fresh ? 'row-wash' : ''} ${wrapperBg}`}
     >
       {/* Board B M1 — the row leads with the tinted category tile (34px,
           neu-sm). The payment-method chip no longer occupies the gutter; the
@@ -89,8 +105,11 @@ export default function TxnRow({ txn: t, showActions = false, onEdit }: Props) {
               compact ↻ glyph instead of a text badge. */}
           {t.recurring && <span aria-label={`Recurring ${t.recurring}`} title={`Recurring · ${t.recurring}`} className="ml-1.5 text-ink-dim text-[0.72rem]">↻</span>}
         </div>
-        <div className="font-mono text-[0.6875rem] text-ink-dim mt-px truncate">
-          {loanSpend ? 'Loan principal · counted in Loan / EMI spending' : (isXfer || isInv) ? (isXfer ? 'Transfer' : 'Investment') : cat.label} · {formatDate(t.date, dateFormat)}{t.time ? ` · ${formatTime(t.time)}` : ''}{acctLabel ? ` · ${acctLabel}` : ''}{t.paymentMode ? ` · ${paymentModeLabel(t.paymentMode, cur)}` : ''}{t.note ? ' · ' + t.note : ''}
+        {/* v10.148.0 (design audit L5) — the body face (not monospace), and on phones only category · date: the
+            account, mode and note cut mid-word there; they stay on wider screens and in the entry itself. */}
+        <div className="text-[12px] text-ink-dim mt-px truncate">
+          {loanSpend ? 'Loan principal · counted in Loan / EMI spending' : (isXfer || isInv) ? (isXfer ? 'Transfer' : 'Investment') : cat.label} · {formatDate(t.date, dateFormat)}
+          <span className="max-sm:hidden">{t.time ? ` · ${formatTime(t.time)}` : ''}{acctLabel ? ` · ${acctLabel}` : ''}{t.paymentMode ? ` · ${paymentModeLabel(t.paymentMode, cur)}` : ''}{t.note ? ' · ' + t.note : ''}</span>
           {/* v10.55.0 (#69) — who added it, on phones too (the badge column is sm+ only). */}
           {member && members.length > 1 && <span className="sm:hidden" data-testid="txn-added-by"> · {member.name}</span>}
         </div>
@@ -127,6 +146,21 @@ export default function TxnRow({ txn: t, showActions = false, onEdit }: Props) {
           <Pencil size={14} strokeWidth={1.6} />
         </button>
       )}
+    </div>
+  );
+
+  if (!swipe) return row;
+  // Phones: the row rides on a horizontal drag; the colour behind says what letting go will do.
+  return (
+    <div className="relative overflow-hidden" data-testid="txn-swipe">
+      <div aria-hidden className="absolute inset-0 flex items-center justify-between px-5 text-[12px] font-semibold">
+        <span style={{ color: 'var(--info-text)' }}>Edit</span>
+        <span style={{ color: 'var(--crit-text)' }}>{swipeDeletable(t) ? 'Delete' : 'Edit'}</span>
+      </div>
+      <motion.div drag="x" dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={0.5} dragSnapToOrigin
+        onDragEnd={onSwipeEnd} style={{ background: 'var(--canvas)', position: 'relative' }}>
+        {row}
+      </motion.div>
     </div>
   );
 }

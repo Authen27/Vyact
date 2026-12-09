@@ -16,17 +16,15 @@ import {
   INCOME_CATEGORIES,
   CATEGORIES_BY_TYPE,
   CURRENCIES,
-  getCat,
 } from '../../constants';
-import { buildAccountsFromStore, resolveAccount, editSeedAccount, ACCOUNT_REQUIRED_TYPES, notInvestment, txnAccountLabel } from '../../lib/accounts';
-import { confirmSheet } from '../../lib/confirmSheet';
-import { deleteTransactionRequest } from '../../lib/confirmCopy';
+import { buildAccountsFromStore, resolveAccount, editSeedAccount, ACCOUNT_REQUIRED_TYPES, notInvestment } from '../../lib/accounts';
 import TimeDial from '../ui/TimeDial';
 import { accountValueOf } from '../../lib/accountBalance';
 import { paymentModeLabel } from '../../lib/accountsView';
 import { LoanPaymentRefused, loanErrorMessage } from '../../lib/loanSchedule';
 import { recentCategories, suggestCategory, type CategorySuggestion } from '../../lib/categorySuggest';
 import { buildTxn, undoableNewTxn, txnFieldErrors, type TxnField } from '../../lib/txnBuild';
+import { confirmAndDeleteTxn, markJustSaved } from '../../lib/txnDelete';
 import type { Transaction, TxnType, Recurrence, PaymentMode, LoanDue } from '../../types';
 
 interface Props {
@@ -411,6 +409,7 @@ export default function TransactionFormModal(props: Props) {
       return;
     }
     const { txn, loan } = built;
+    markJustSaved(txn.id);   // v10.148.0 (motion spec E) — the list washes the new row in
 
     setSaving(true);
     try {
@@ -466,21 +465,8 @@ export default function TransactionFormModal(props: Props) {
 
   async function del() {
     if (!initial) return;
-    // Aurora 4.0 CF3 — a sheet naming the entry and where it comes off.
-    const st = useStore.getState();
-    const category = initial.category && initial.type !== 'transfer' && initial.type !== 'investment' ? getCat(initial.category).label : null;
-    const where = [category, txnAccountLabel(initial, st.accounts, st.assets, st.debts)].filter(Boolean).join(' and ');
-    const ok = await confirmSheet(deleteTransactionRequest({
-      name: initial.description?.trim() ?? '', amount: fmt(Math.abs(initial.amount), initial.currency), where,
-    }));
-    if (!ok) return;
-    try {
-      await removeTransaction(initial.id);
-      toast('Transaction deleted', 'info');
-      onClose();
-    } catch (e) {
-      toast(`Delete failed: ${(e as Error).message}`, 'error');
-    }
+    // Aurora 4.0 CF3 — a sheet naming the entry and where it comes off. v10.148.0: shared with a row's swipe.
+    if (await confirmAndDeleteTxn(initial)) onClose();
   }
 
   // The current value may be a legacy method not in the derived list — keep it selectable.

@@ -249,12 +249,12 @@ export default function Dashboard() {
             <MetricTile
               to={`/transactions?type=income&month=${mk}`} label={t('monthly-income')}
               spine="hsl(var(--sage))"
-              value={<AnimatedMoney amount={month.income} currency={baseCur} maxChars={9} className="text-sage" />}
+              value={<AnimatedMoney viewKey="dash-income" amount={month.income} currency={baseCur} maxChars={9} className="text-sage" />}
             />
             <MetricTile
               to={`/transactions?type=expense&month=${mk}`} label={t('monthly-expenses')}
               spine="var(--ff-ink-3)"
-              value={<AnimatedMoney amount={month.expense} currency={baseCur} maxChars={9} />}
+              value={<AnimatedMoney viewKey="dash-spent" amount={month.expense} currency={baseCur} maxChars={9} />}
               sub={projectedExpense > month.expense + 0.5 ? <>Heading for about {fmtShort(projectedExpense, baseCur)}</> : undefined}
             />
             <MetricTile
@@ -319,7 +319,7 @@ export default function Dashboard() {
                       <span className="num text-ink-mid flex-shrink-0">{fmtShort(line.spent, baseCur)} / {fmtShort(line.limit, baseCur)}</span>
                     </div>
                     <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}>
-                      <div className="h-full rounded-full chart-grow transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
+                      <div className="h-full rounded-full chart-grow" style={{ width: `${pct}%`, background: color }} />
                     </div>
                   </div>
                 );
@@ -333,7 +333,7 @@ export default function Dashboard() {
                       <span className="num text-terra flex-shrink-0">{fmtShort(line.spent, baseCur)} over · not planned</span>
                     </div>
                     <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}>
-                      <div className="h-full rounded-full chart-grow transition-[width] duration-500" style={{ width: '100%', background: 'hsl(var(--terra))' }} />
+                      <div className="h-full rounded-full chart-grow" style={{ width: '100%', background: 'hsl(var(--terra))' }} />
                     </div>
                   </div>
                 );
@@ -452,7 +452,7 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
         <Link to={`/transactions?month=${mk}`} className="block min-w-0">
           <div className="mono-label mb-1.5">Cash flow · this month so far</div>
           <div className="num font-bold text-[30px] leading-tight" style={{ color: good ? 'var(--good-text)' : 'var(--crit-text)' }}>
-            {good ? '+' : ''}<AnimatedMoney amount={net} currency={baseCur} maxChars={10} />
+            {good ? '+' : ''}<AnimatedMoney hero viewKey="dash-cashflow" amount={net} currency={baseCur} maxChars={10} />
           </div>
         </Link>
         {/* v10.147.0 (UX audit B) — the "74% kept" pill is gone: the footer below already says "Savings rate 74%",
@@ -521,7 +521,7 @@ function NetWorthHero({ ta, tl, baseCur }: { ta: number; tl: number; baseCur: st
       <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded" style={{ background: 'hsl(var(--denim))' }} />
       <div className="mono-label mb-1.5">Net worth · today</div>
       <div className={`num font-bold text-[30px] leading-tight ${ta - tl >= 0 ? 'text-ink' : 'text-terra'}`}>
-        <AnimatedMoney amount={ta - tl} currency={baseCur} maxChars={11} />
+        <AnimatedMoney hero viewKey="dash-networth" amount={ta - tl} currency={baseCur} maxChars={11} />
       </div>
       <div className="flex gap-[18px] mt-2.5 text-[12.5px] text-ink-mid">
         <span>Assets <b className="num text-sage">{fmtShort(ta, baseCur)}</b></span>

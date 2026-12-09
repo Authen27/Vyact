@@ -75,6 +75,9 @@ test('FIN-FC-002 - Ask examples fill the composer without calling Ask Vyact', as
     await page.goto('/chat');
     const composer = page.getByRole('textbox', { name: 'Your question or entry', exact: true });
     await expect(page.getByRole('heading', { name: 'Pip', exact: true })).toHaveCSS('font-weight', '400');
+    // v10.148.0 (Pip review) — four examples show by default; the rest are one tap away.
+    await expect(page.locator('[data-testid^="ask-intent-"]')).toHaveCount(4);
+    await page.getByTestId('ask-more-examples').click();
     // v10.52.0 — each example is one chip: its visible text is the label, the full
     // sentence is its tooltip, and tapping it fills the composer. Touch target is
     // 44px tall on phones (36px from sm up).
@@ -132,6 +135,7 @@ test('FIN-FC-005 - Ask set-up buttons open the budget, debt and asset forms', as
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto('/reports');
     await page.getByRole('button', { name: 'Ask Pip', exact: true }).click();
+    await page.getByTestId('ask-more-examples').click();   // v10.148.0 — behind More examples
     const setup = page.getByRole('region', { name: 'Set up with a form', exact: true });
     await setup.getByRole('button', { name: label }).click();
     await page.waitForURL(`**${path}`);

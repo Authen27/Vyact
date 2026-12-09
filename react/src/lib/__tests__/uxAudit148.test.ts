@@ -175,3 +175,31 @@ describe('H5 · one search finds pages, entries and Pip', async () => {
     expect(src('components/layout/MobileHeader.tsx')).toContain('data-testid="mobile-search"');
   });
 });
+
+describe('Motion spec · native feel', () => {
+  it('UXA148-MO-001 · page push/pop/tab crossfade, a sliding segment pill, sheets drag to close', () => {
+    expect(src('components/layout/Layout.tsx')).toContain('<RouteTransition>{children}</RouteTransition>');
+    const rt = src('components/layout/RouteTransition.tsx');
+    expect(rt).toContain("kind === 'push' ? 24 : -24");
+    expect(src('components/ui/SegRail.tsx')).toContain('layoutId={pillId}');
+    const dlg = src('components/ui/AccessibleDialog.tsx');
+    expect(dlg).toContain("drag={isSheet ? 'y' : false}");
+    expect(dlg).toContain('info.offset.y > h * 0.25 || info.velocity.y > 600');
+  });
+  it('UXA148-MO-002 · Pip: capped reveal, delayed dots, cards after text, receipt on save', () => {
+    const chat = src('pages/Chat.tsx');
+    expect(chat).toContain('Math.min(600, words.length * 25)');
+    expect(chat).toContain('ask-typing-delay');
+    expect(chat).toContain('delay: 0.12');
+    expect(src('components/chat/CaptureCard.tsx')).toContain('collapses to a one-line receipt');
+  });
+  it('UXA148-MO-003 · rows press, wash in and swipe; money counts only what changed; no width animation', () => {
+    const row = src('components/transactions/TxnRow.tsx');
+    expect(row).toContain('row-press');
+    expect(row).toContain('row-wash');
+    expect(row).toContain('drag="x"');
+    expect(src('components/ui/AnimatedMoney.tsx')).toContain('Math.min(600, durationMs)');
+    expect(src('index.css')).toContain('@keyframes vy-grow { from { transform: scaleX(0); } }');
+    expect(src('pages/Dashboard.tsx')).not.toContain('transition-[width]');
+  });
+});

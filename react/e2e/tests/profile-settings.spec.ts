@@ -4,7 +4,7 @@ import { defaultSeed } from '../fixtures/seed';
 
 // v10.49.1 (#45) — rewritten for the Board E Settings screen and the Aurora dashboard.
 //  · Settings are grouped rows that expand in place (`openSettingsRow`); only Profile
-//    stays open. Theme cards are Nocturne / Mist / System.
+//    stays open. Theme cards are Dark / Light / System (v10.148.0; were Nocturne / Mist).
 //  · Household Type moved to the Households page (it lives on the household record).
 //  · The dashboard has no "Total Balance" card and Reports has no "All-Time" cards
 //    (v10.31 reads one date range); money is read from the Monthly Income / Monthly
@@ -89,8 +89,8 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
 
     await page.goto('/reports');
     await page.waitForURL('**/reports');
-    await expect(panel(page, 'Period Summary')).toContainText('€');
-    await expect(panel(page, 'Period Summary')).not.toContainText('$');
+    await expect(panel(page, 'Period summary')).toContainText('€');
+    await expect(panel(page, 'Period summary')).not.toContainText('$');
   });
 
   test('PROFILE-FC-003 · changing language and date format updates shipped UI labels and row dates', async ({
@@ -166,14 +166,14 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
       await expect.poll(() => storeState(page, 'theme')).toBe(theme);
     };
 
-    await pick('Mist', 'warm');
+    await pick('Light', 'warm');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'warm');
-    await survivesReload('Mist', 'warm');
+    await survivesReload('Light', 'warm');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'warm');
 
-    await pick('Nocturne', 'dark');
+    await pick('Dark', 'dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await survivesReload('Nocturne', 'dark');
+    await survivesReload('Dark', 'dark');
 
     await pick('System', 'system');
     await survivesReload('System', 'system');
@@ -236,7 +236,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
 
       await page.goto('/reports');
       await page.waitForURL('**/reports');
-      const summary = panel(page, 'Period Summary');
+      const summary = panel(page, 'Period summary');
       await expect(summary).toContainText('$100');
       await expect(summary).toContainText('$40');
       await expect(summary).toContainText('+$60');
@@ -275,7 +275,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
     test('FX-FC-005 · changing the household currency changes the symbol only, without precision loss', async ({ page }) => {
       await page.goto('/reports');
       await page.waitForURL('**/reports');
-      const summary = panel(page, 'Period Summary');
+      const summary = panel(page, 'Period summary');
       const breakdown = panel(page, 'Category breakdown');
 
       // W3b (D14): face value — the EUR-labelled rows count as dollars, and the rates are ignored.

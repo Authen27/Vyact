@@ -3,6 +3,7 @@
 // asked. Save builds and checks exactly as the transaction form does (lib/txnBuild.ts) and writes the
 // same way: a plain upsert, or payLoan for a Loan / EMI entry. v10.141.0 (owner, 21 Nov 2026): a transfer is
 // saved here too, with From and To picked on the card; an investment needs its asset, so it goes to the form.
+import { markJustSaved } from '../../lib/txnDelete';
 import { useMemo, useRef, useState } from 'react';
 import { Check, PencilLine } from 'lucide-react';
 import { useStore } from '../../store';
@@ -79,6 +80,7 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
             ? `EMI #${res.instalmentNo} recorded — ${fmt(res.interest, currency)} interest, ${fmt(res.principal, currency)} off the loan`
             : `Part of EMI #${res.instalmentNo} recorded. The rest is still due.`, 'success');
         } else {
+          markJustSaved(built.txn.id);   // v10.148.0 (motion spec D5) — washes in on Transactions
           await upsertTransaction(built.txn);
           const id = built.txn.id;
           toast('Transaction added', 'success', undoableNewTxn(null, type, category)
@@ -93,6 +95,19 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
         setSaving(false);
       }
     });
+  }
+
+  // v10.148.0 (motion spec D5) — once saved, the card collapses to a one-line receipt (the wrapper's `layout`
+  // animates the height change): "✓ Saved · Groceries ₹640".
+  if (saved) {
+    return (
+      <div className="card-raised px-3.5 py-2.5 mt-2 max-w-[85%] min-w-0 flex items-center gap-1.5 text-[13px]" data-testid="pip-capture" role="status">
+        <Check size={15} aria-hidden style={{ color: 'var(--good-text)' }} />
+        <span className="font-medium" style={{ color: 'var(--good-text)' }}>Saved</span>
+        <span className="text-ink-mid truncate">· {what}</span>
+        <span className="num text-ink ml-auto flex-shrink-0">{seed.amount != null ? fmt(seed.amount, currency) : ''}</span>
+      </div>
+    );
   }
 
   return (

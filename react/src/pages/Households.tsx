@@ -176,7 +176,7 @@ export default function Households() {
         {/* Basic household identity (name/type) still lives on this device even
             without cloud — it just isn't shared with other members/devices. */}
         {active && (
-          <Panel title="Household Settings" sub={active.name}>
+          <Panel title="Household settings" sub={active.name}>
             <div className="p-5 grid sm:grid-cols-2 gap-4">
               <HouseholdNameField name={active.name}
                 onSave={async next => { await renameHousehold(active.id, next); toast('Renamed', 'success'); }} />
@@ -336,7 +336,7 @@ export default function Households() {
           {/* Household settings — type lives on the household record itself, not
               the user's profile, so it's edited here rather than in Settings. */}
           <div className="mt-3.5">
-            <Panel title="Household Settings">
+            <Panel title="Household settings">
               <div className="p-4 max-w-md space-y-4">
                 <HouseholdNameField name={active.name} disabled={!can(myRole, 'edit_household_settings')}
                   onSave={async next => {
@@ -374,7 +374,7 @@ export default function Households() {
 
           {/* Danger zone — only what cannot be undone easily: leave and delete (HH2). */}
           <div className="mt-6">
-            <Panel title="Danger Zone">
+            <Panel title="Danger zone">
               <div className="p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div>

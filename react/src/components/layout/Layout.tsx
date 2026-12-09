@@ -5,6 +5,7 @@ import TopBar from './TopBar';
 import MobileHeader from './MobileHeader';
 import SubNav from './SubNav';
 import CommandPalette from './CommandPalette';
+import RouteTransition from './RouteTransition';
 import MobileTabBar from './MobileTabBar';
 import FloatingTools from './FloatingTools';
 import AddFab from './AddFab';
@@ -51,7 +52,8 @@ export default function Layout({ children }: { children: ReactNode }) {
           <SyncConflictBanner />
           {/* Aurora 4.0 OF1 — offline, and how many changes wait on this device. */}
           <OfflineStrip />
-          {children}
+          {/* v10.148.0 (motion spec A) — push / pop / tab-crossfade between pages. */}
+          <RouteTransition>{children}</RouteTransition>
         </div>
       </main>
 

@@ -95,7 +95,9 @@ describe('A3 · confirmations and undo', () => {
 
   it('A3-CF-SITES · each page asks through the sheet with its own copy', () => {
     const uses: [string, RegExp][] = [
-      ['components/transactions/TransactionFormModal.tsx', /deleteTransactionRequest\(/],
+      // v10.148.0 — the form's Delete and a row's swipe share lib/txnDelete.ts.
+      ['lib/txnDelete.ts', /deleteTransactionRequest\(/],
+      ['components/transactions/TransactionFormModal.tsx', /confirmAndDeleteTxn\(/],
       ['pages/Splits.tsx', /deleteSplitRequest\([^]*closeSplitRequest\(/],
       ['components/splits/SplitFormModal.tsx', /deleteSplitRequest\(/],
       ['pages/Budgets.tsx', /deleteBudgetRequest\(/],

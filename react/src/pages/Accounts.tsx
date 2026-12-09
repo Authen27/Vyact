@@ -140,7 +140,7 @@ export default function Accounts() {
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
             <div className="min-w-0">
               <div className="ui-label">Spendable now</div>
-              <AnimatedMoney amount={view.summary.spendableNow} currency={baseCurrency} className="num font-bold text-[27px] text-ink" />
+              <AnimatedMoney hero viewKey="accounts-spendable" amount={view.summary.spendableNow} currency={baseCurrency} className="num font-bold text-[27px] text-ink" />
             </div>
             <div className="text-right text-[12px] leading-[1.75] text-ink-dim">
               <div>{METRIC.cashAvailable.label} <span className="num font-semibold" style={{ color: 'var(--good-text)' }}>{fmtNet(view.summary.cashAvailable, baseCurrency)}</span></div>
@@ -265,7 +265,7 @@ function SummaryTile({ label, amount, currency, tone }: { label: string; amount:
     <div className="rounded-r3 p-4 min-w-0" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
       <div className="ui-label mb-2">{label}</div>
       <span style={tone ? { color: STATUS_TEXT[tone] } : undefined}>
-        <AnimatedMoney amount={amount} currency={currency} className="num font-bold text-[22px]" />
+        <AnimatedMoney viewKey={`accounts-tile-${label}`} amount={amount} currency={currency} className="num font-bold text-[22px]" />
       </span>
     </div>
   );

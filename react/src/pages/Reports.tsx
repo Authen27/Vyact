@@ -350,7 +350,7 @@ export default function Reports() {
             : <NetBarChart data={data} currency={baseCur} />
           }
         </Panel>
-        <Panel title="Category Breakdown" sub="Chart date range" className="min-w-0">
+        <Panel title="Category breakdown" sub="Chart date range" className="min-w-0">
           <CategoryDonut data={donutData} currency={baseCur} animate={false} />
           {/* Board D — needs-vs-wants verdict split bar. Both segments round
               their OWN outer corner (rather than relying solely on the
@@ -394,7 +394,7 @@ export default function Reports() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 min-w-0">
-        <Panel title="Period Summary">
+        <Panel title="Period summary">
           {data.length === 0
             ? <EmptyState icon="📊" message="No data" />
             : (
@@ -414,7 +414,7 @@ export default function Reports() {
             )
           }
         </Panel>
-        <Panel title="Top Expense Categories" sub="In range, reportable" className="min-w-0">
+        <Panel title="Top expense categories" sub="In range, reportable" className="min-w-0">
           <section aria-label="Top expense categories" className="min-w-0">
             <CategoryBars data={topCats} currency={baseCur} />
           </section>

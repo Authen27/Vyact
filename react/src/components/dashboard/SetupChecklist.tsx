@@ -67,7 +67,7 @@ export default function SetupChecklist() {
         </div>
       </div>
       <div className="trough h-1.5 mt-2.5 mb-1.5" role="img" aria-label={`${done} of ${steps.length} steps done`}>
-        <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${(done / steps.length) * 100}%`, background: 'hsl(var(--sage))' }} />
+        <div className="h-full rounded-full" style={{ width: `${(done / steps.length) * 100}%`, background: 'hsl(var(--sage))' }} />
       </div>
       <ul>
         {steps.map((step, i) => (
