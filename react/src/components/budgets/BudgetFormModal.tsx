@@ -114,7 +114,18 @@ export default function BudgetFormModal(props: Props) {
         allocs: rows,
       });
     } else {
-      setForm(blank(profile.baseCurrency));
+      // v10.148.0 (design audit M2) — a new budget opens on the first month that has none (this month usually
+      // does, and it is offered as "· edit" instead).
+      const start = blank(profile.baseCurrency);
+      const taken = useStore.getState().budgets;
+      for (let i = 0; i < 6; i++) {
+        const d = new Date(new Date().getFullYear(), new Date().getMonth() + i, 1);
+        if (!taken.some(b => b.scope === 'month' && b.periodYear === d.getFullYear() && b.periodMonth === d.getMonth() + 1)) {
+          start.periodYear = String(d.getFullYear()); start.periodMonth = String(d.getMonth() + 1);
+          break;
+        }
+      }
+      setForm(start);
     }
     // Deliberately NOT depending on `allocations` — see above. `initial` is a
     // store object whose identity also churns, so key on its id.

@@ -652,7 +652,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
           chat was removed. The honest caveat now sits under the composer, where
           it's read at the moment of asking: Pip is AI-based and can be wrong. */}
       <Panel className={embedded ? 'flex-1 min-h-0 flex flex-col' : 'lg:flex-1 lg:min-h-0 lg:flex lg:flex-col'}>
-        <div ref={scrollRef} data-testid="ask-scroll" className={`px-4 py-4 space-y-3 overflow-y-auto overflow-x-hidden ${embedded ? 'flex-1 min-h-0' : 'h-[calc(100dvh-21rem)] min-h-[16rem] lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1'}`}>
+        <div ref={scrollRef} data-testid="ask-scroll" className={`px-4 py-4 space-y-3 overflow-y-auto overflow-x-hidden ${embedded ? 'flex-1 min-h-0' : 'h-[calc(100dvh-23rem)] sm:h-[calc(100dvh-21rem)] min-h-[16rem] lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1'}`}>
           {history.length === 0 && proactive && (
             // v10.147.0 (UX audit C): a concern (it offers "want to see why?") is amber; good news is green — the
             // coral warning box used to carry "on track to save 74%".

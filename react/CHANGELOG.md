@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.147.1`** (consumer)
+> **Current production version: `v10.148.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -22,6 +22,50 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.148 — Honest month figures, one way to fill in a form, one search, and an app that moves like one
+
+### v10.148.0 — The design audit and the Pip / search / motion review, done *(2026-12-09)*
+
+**The month, honestly**
+- The Dashboard says **"Income so far"** and **"Spent so far"**, with where spending is heading by month-end. The
+  savings rate, its tip and Pip's banner judge the month it is heading for (spending so far + bills still due +
+  everyday spending at its daily rate), not the first days of it. The cash-flow chart marks the current month "in
+  progress" and leaves it out of the average.
+- The greeting says how the month is going ("Good morning, Alex — on track this month").
+- Insight cards state the change; what a term means sits behind an ⓘ.
+
+**Forms**
+- Every form has the same shell and footer: **[Cancel] [Add budget]** (or "Save changes"), Delete under an edit. The
+  recurring schedule form moved to it too.
+- What is missing is said **under the field, after Save**, and focus moves there. No form disables Save without a
+  reason, shows an error before you type, or lets you save a ₹0 budget.
+- Budget: six categories first ("Show all 18"), empty fields, Suggest as a chip, and a month that already has a
+  budget says "· edit". Loan: "Add a loan or money owed", in loan-letter order, with the **monthly payment calculated**
+  from amount, rate and tenure and a one-line summary. Schedule: no category chosen for you, plain words ("Same
+  weekday", "After a number of payments"), and **Transfer** (savings sweeps). Split: tap household members or past
+  people; an email is only needed to notify. Account: "Add account", Bank or wallet / Credit card.
+- Dates in forms show in **your date format** (no more "12/09/2026"). Labels read in sentence case; focus is teal.
+
+**For households anywhere**
+- Payment modes and examples follow the household's currency: no UPI or Net banking outside India; **Check / Autopay
+  / ACH** in the US, **Direct Debit / Faster Payments** in the UK, **SEPA** in the euro area. "EMI" only in rupees
+  ("Monthly payment" elsewhere). Rupee households see lakh/crore in short figures too.
+
+**Search**
+- The search at the top finds **pages, your entries and "Ask Pip"** in one place (on phones, from the 🔍 in the app
+  bar). Transactions explains results ("5 entries for “groceries” · −$1,114"). No keyboard hints on touch screens.
+
+**Pip**
+- "How am I doing this month?" answers with the month's verdict, not a balance sheet. "What bills are left this
+  month?" answers for the month. Dates in words ("27 Dec"), the shop you named is kept ("at More"), no stock opener,
+  shorter answers, and "can I afford it?" takes off the bills still due this month.
+- Four examples to start (the rest behind "More examples"); no rating thumbs under a card to confirm.
+
+**Feels like an app**
+- Pages slide in and out (and crossfade between tabs), the selected tab slides, sheets drag down to close, rows
+  darken on press, swipe on a phone (right to edit, left to delete), a saved entry washes in, Pip's card collapses to
+  a receipt when saved, and money only counts up when it changed. Every motion respects Reduce motion.
 
 ## v10.147 — One answer about your month, the same words everywhere, and easier to read
 

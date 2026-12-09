@@ -475,6 +475,9 @@ export default function Transactions() {
         {/* Active-filter summary — search + Filters trigger now live in the
             toolbar above (board M1 row order); this strip just surfaces the
             live result count/net and lets users clear one filter at a time. */}
+        {/* v10.148.0 (Pip/search review §3) — only drawn when a filter is on: empty, it was a blank strip above the
+            first entry. */}
+        {activeFilters.length > 0 && (
         <div className="px-3 sm:px-4 py-2.5 border-b border-line">
           {/* Active filter chip row — lets users remove individual filters
               one tap at a time without re-opening the popover. */}
@@ -502,6 +505,7 @@ export default function Transactions() {
 
           {/* Aurora 4.0 T1 — no separate count/net strip: each month pill carries its count and net. */}
         </div>
+        )}
 
         {filtered.length === 0 ? (
           hasFilters ? (
