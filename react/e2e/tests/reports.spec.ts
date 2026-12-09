@@ -113,7 +113,7 @@ test.describe('§12 RPT-FC · Reports', () => {
     test('RPT-FC-003 · donut breakdown matches summed expense category totals', async ({ page }) => {
       await page.goto('/reports');
       await page.waitForURL('**/reports');
-      const breakdown = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Category Breakdown', exact: true }) }).first();
+      const breakdown = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Category breakdown', exact: true }) }).first();
 
       await expect(breakdown).toContainText('Food & Dining');
       await expect(breakdown).toContainText('Travel');

@@ -169,10 +169,10 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     // Audit F3/F5 — the assistant sees the same account-aware net worth and
     // allocation-derived budget lines the UI renders.
     // Track E, E4 — the live need/want map, as Reports reads it, so Pip's essential spend is Reports'.
-    const s = buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, accounts, budgetAllocations, undefined, classifications);
+    const s = buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, accounts, budgetAllocations, undefined, classifications, recurring);
     s.household.members = members.length;
     return s;
-  }, [txns, budgets, goals, debts, assets, profile, rates, accounts, budgetAllocations, members.length, classifications]);
+  }, [txns, budgets, goals, debts, assets, profile, rates, accounts, budgetAllocations, members.length, classifications, recurring]);
 
   useEffect(() => {
     // Audit S5 — persist under the household-scoped key (matches the init).

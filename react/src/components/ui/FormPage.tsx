@@ -82,7 +82,8 @@ export default function FormPage({
       tabIndex={-1}
       aria-labelledby={title || ariaLabel ? titleId : undefined}
       data-form-page=""
-      className={`${className} relative min-h-[100dvh] flex flex-col outline-none`}
+      // v10.148.0 (design audit L2) — every form page is ui-pilot: its micro-labels read in sentence case.
+      className={`ui-pilot ${className} relative min-h-[100dvh] flex flex-col outline-none`}
       style={{ background: 'var(--canvas)' }}
     >
       <header className="sticky top-0 z-20 border-b border-line" style={{ background: 'var(--canvas)' }}>

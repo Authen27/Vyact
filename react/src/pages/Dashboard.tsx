@@ -15,7 +15,7 @@ import { CategoryDonut } from '../components/charts/DonutCharts';
 import {
   selectMonthlyData, selectInsights,
   selectSpendByCategory, selectRecentTxns, selectNetWorth,
-  selectMonthlyDebtPayment,
+  selectMonthlyDebtPayment, selectMonthProjection,
 } from '../lib/selectors';
 import { fmtShort, monthName, nowMonthKey, today, formatDate } from '../lib/format';
 import { monthlyData } from '../lib/calculations';
@@ -61,7 +61,12 @@ export default function Dashboard() {
 
   const mk = nowMonthKey();
   const month = useStore(selectMonthlyData(mk));
-  const rate = month.income > 0 ? Math.round((month.income - month.expense) / month.income * 100) : 0;
+  // v10.148.0 (design audit H1) — the month is rarely over: income and spending are "so far", and the
+  // savings rate is the one the month heads for (spending so far + bills still due + everyday spending at
+  // its daily rate; lib/budgetProgress monthOutlook, shared with the chips and the budget verdict).
+  const projection = useStore(selectMonthProjection);
+  const projectedExpense = month.expense + Math.max(0, projection.projected - projection.spent);
+  const rate = month.income > 0 ? Math.round((month.income - projectedExpense) / month.income * 100) : 0;
   const insights = useStore(selectInsights);
   const spend = useStore(selectSpendByCategory(mk));
   const donutData = Object.entries(spend).map(([catId, amount]) => ({ catId, amount }));
@@ -143,19 +148,26 @@ export default function Dashboard() {
       };
     }
     if (month.income > 0) {
-      const saved = month.income - month.expense;
-      const good = saved >= 0;
+      // H1 — what the month heads for, not what the first days of it look like.
+      const kept = month.income - projectedExpense;
+      const good = kept >= 0;
       return {
         good,
         text: good ? (
-          <>You've kept <b style={{ color: 'var(--good-text)' }}>{fmtShort(saved, baseCur)}</b> this month — {rate}% of income.</>
+          <>This month heads for <b style={{ color: 'var(--good-text)' }}>{fmtShort(kept, baseCur)}</b> kept — about {rate}% of income.</>
         ) : (
-          <>You've overspent <b style={{ color: 'var(--warn-text)' }}>{fmtShort(-saved, baseCur)}</b> this month.</>
+          <>At this pace, spending passes income by <b style={{ color: 'var(--warn-text)' }}>{fmtShort(-kept, baseCur)}</b> this month.</>
         ),
       };
     }
     return null;
-  }, [outlook, month.income, month.expense, rate, baseCur]);
+  }, [outlook, month.income, projectedExpense, rate, baseCur]);
+
+  // v10.148.0 (design audit L6) — the greeting carries the month's state when there is one to say.
+  const verdictWords = outlook?.verdict === 'under' ? 'on track this month'
+    : outlook?.verdict === 'close' ? 'close to budget this month'
+    : outlook?.verdict === 'over' ? 'heading over budget this month'
+    : null;
 
   return (
     <div className="ui-pilot dashboard-stack" data-testid="dashboard-pilot">
@@ -163,7 +175,11 @@ export default function Dashboard() {
           tab bar's + adds a transaction, so there is no header + here. */}
       <PageHead
         flush
-        title={(() => { const who = (profile.name || '').trim().split(/\s+/)[0]; return who ? `${greet()}, ${who}` : greet(); })()}
+        title={(() => {
+          const who = (profile.name || '').trim().split(/\s+/)[0];
+          const hello = who ? `${greet()}, ${who}` : greet();
+          return verdictWords ? `${hello} — ${verdictWords}` : hello;
+        })()}
         subtitle={<>Family finance overview · {monthName(mk)}</>}
         action={{ label: 'Add transaction', icon: true, entity: 'transaction', headerPlus: false, onClick: () => openAddTxn() }}
       />
@@ -216,7 +232,7 @@ export default function Dashboard() {
               const body = (
                 <div className={`relative py-3 pr-4 pl-[18px] ${i ? 'border-t border-line' : ''}`}>
                   <span aria-hidden className="absolute left-0 top-[12px] bottom-[12px] w-[3px] rounded-r" style={{ background: tone }} />
-                  <div className="text-[13.5px] font-medium text-ink leading-snug">{c.icon} {c.text}</div>
+                  <div className="text-[13.5px] font-medium text-ink leading-snug">{c.icon} {c.text}<InsightInfo info={c.info} /></div>
                   {c.detail && <div className="text-[13px] text-ink-mid mt-1 leading-relaxed">{c.detail}</div>}
                 </div>
               );
@@ -239,11 +255,13 @@ export default function Dashboard() {
               to={`/transactions?type=expense&month=${mk}`} label={t('monthly-expenses')}
               spine="var(--ff-ink-3)"
               value={<AnimatedMoney amount={month.expense} currency={baseCur} maxChars={9} />}
+              sub={projectedExpense > month.expense + 0.5 ? <>Heading for about {fmtShort(projectedExpense, baseCur)}</> : undefined}
             />
             <MetricTile
               to="/reports?from=savings" label={t('savings-rate')}
               spine={rate >= 20 ? 'hsl(var(--sage))' : rate >= 0 ? 'hsl(var(--honey))' : 'hsl(var(--terra))'}
               value={<span className={rate >= 20 ? 'text-sage' : rate >= 0 ? 'text-honey' : 'text-terra'}>{rate}%</span>}
+              sub={month.income > 0 ? 'Projected for the month' : undefined}
             />
           </div>
           {insights.length > 0 && (
@@ -256,7 +274,7 @@ export default function Dashboard() {
                 const body = (
                   <div className="relative py-2 pr-4 pl-[18px] h-full">
                     <span aria-hidden className="absolute left-0 top-[10px] bottom-[10px] w-[3px] rounded-r" style={{ background: tone }} />
-                    <div className="text-[13px] font-medium text-ink leading-snug">{c.icon} {c.text}</div>
+                    <div className="text-[13px] font-medium text-ink leading-snug">{c.icon} {c.text}<InsightInfo info={c.info} /></div>
                     {c.detail && <div className="text-[13px] text-ink-mid mt-2 leading-relaxed">{c.detail}</div>}
                   </div>
                 );
@@ -414,8 +432,12 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
   const fill = `${line} L310 94 L10 94 Z`;
 
   const selPt = series[Math.min(sel, series.length - 1)];
-  const avg = nets.reduce((a, b) => a + b, 0) / (nets.length || 1);
-  const vsAvg = Math.abs(avg) > 1 ? Math.round(((selPt.net - avg) / Math.abs(avg)) * 100) : null;
+  // v10.148.0 (design audit H1) — the current month is unfinished: it is marked "in progress" and left out
+  // of the average, which is taken over the five closed months only.
+  const closed = nets.slice(0, -1);
+  const avg = closed.reduce((a, b) => a + b, 0) / (closed.length || 1);
+  const selInProgress = selPt.mk === mk;
+  const vsAvg = !selInProgress && Math.abs(avg) > 1 ? Math.round(((selPt.net - avg) / Math.abs(avg)) * 100) : null;
   const monLabel = (k: string) => monthName(k).split(' ')[0];
 
   const scrub = (clientX: number, el: HTMLElement) => {
@@ -428,7 +450,7 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
       <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded" style={{ background: tone }} />
       <div className="flex justify-between items-start">
         <Link to={`/transactions?month=${mk}`} className="block min-w-0">
-          <div className="mono-label mb-1.5">Cash flow · 6 months</div>
+          <div className="mono-label mb-1.5">Cash flow · this month so far</div>
           <div className="num font-bold text-[30px] leading-tight" style={{ color: good ? 'var(--good-text)' : 'var(--crit-text)' }}>
             {good ? '+' : ''}<AnimatedMoney amount={net} currency={baseCur} maxChars={10} />
           </div>
@@ -451,8 +473,10 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
           <div className="num text-[12px] font-bold leading-tight" style={{ color: selPt.net >= 0 ? 'var(--good-text)' : 'var(--crit-text)' }}>
             {monLabel(selPt.mk)} · {selPt.net >= 0 ? '+' : '−'}{fmtShort(Math.abs(selPt.net), baseCur)}
           </div>
-          {vsAvg !== null && (
-            <div className="text-[11px] text-ink-mid leading-tight">✦ {Math.abs(vsAvg)}% {vsAvg >= 0 ? 'above' : 'below'} your 6-mo average</div>
+          {selInProgress ? (
+            <div className="text-[11px] text-ink-mid leading-tight">Month in progress</div>
+          ) : vsAvg !== null && (
+            <div className="text-[11px] text-ink-mid leading-tight">✦ {Math.abs(vsAvg)}% {vsAvg >= 0 ? 'above' : 'below'} your 5-month average</div>
           )}
         </div>
         <svg viewBox="0 0 320 96" className="block w-full h-[72px] sm:h-[58px]" preserveAspectRatio="none">
@@ -480,7 +504,7 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
         {/* Net worth is now its own swipeable card beside this one on mobile
             (and the side-by-side hero on desktop), so the folded footer line
             was removed to avoid showing the figure twice. */}
-        <span>Savings rate <b className={`num ${rate >= 20 ? 'text-sage' : rate >= 0 ? 'text-honey' : 'text-terra'}`}>{rate}%</b></span>
+        <span>Savings rate, projected <b className={`num ${rate >= 20 ? 'text-sage' : rate >= 0 ? 'text-honey' : 'text-terra'}`}>{rate}%</b></span>
       </div>
     </div>
   );
@@ -507,15 +531,26 @@ function NetWorthHero({ ta, tl, baseCur }: { ta: number; tl: number; baseCur: st
   );
 }
 
-/** Board D1 §.metric — KPI tile with a bottom accent bar. */
-function MetricTile({ label, value, spine, to }: { label: string; value: ReactNode; spine: string; to: string }) {
+/** Board D1 §.metric — KPI tile with a bottom accent bar. v10.148.0: an optional sub-line (the projection). */
+function MetricTile({ label, value, spine, to, sub }: { label: string; value: ReactNode; spine: string; to: string; sub?: ReactNode }) {
   return (
     <Link to={to} className="relative block rounded-r2 px-4 py-3.5 overflow-hidden"
       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
       <span aria-hidden className="absolute left-0 right-0 bottom-0 h-[3px]" style={{ background: spine }} />
       <div className="ui-label mb-related">{label}</div>
       <div className="num font-bold text-[22px] leading-tight text-ink">{value}</div>
+      {sub && <div className="text-[12px] text-ink-mid mt-1">{sub}</div>}
     </Link>
+  );
+}
+
+/** v10.148.0 (design audit L4) — a chip's definition, once, behind an ⓘ (title + accessible name). */
+function InsightInfo({ info }: { info?: string }) {
+  if (!info) return null;
+  return (
+    <span role="img" aria-label={info} title={info}
+      className="inline-flex items-center justify-center ml-1.5 w-4 h-4 rounded-full text-[10px] text-ink-dim align-[1px]"
+      style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>i</span>
   );
 }
 

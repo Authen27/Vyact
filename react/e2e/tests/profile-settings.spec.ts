@@ -68,8 +68,8 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
   test('PROFILE-FC-002 · changing base currency reformats computed money displays', async ({ page }) => {
     await page.goto('/dashboard');
     await page.waitForURL('**/dashboard');
-    await expect(metric(page, 'Monthly Income')).toContainText('$5,000');
-    await expect(metric(page, 'Monthly Expenses')).toContainText('$1,550');
+    await expect(metric(page, 'Income so far')).toContainText('$5,000');
+    await expect(metric(page, 'Spent so far')).toContainText('$1,550');
 
     await page.goto('/settings');
     await page.waitForURL('**/settings');
@@ -83,9 +83,9 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
 
     await page.goto('/dashboard');
     await page.waitForURL('**/dashboard');
-    await expect(metric(page, 'Monthly Income')).toContainText('€');
-    await expect(metric(page, 'Monthly Income')).not.toContainText('$');
-    await expect(metric(page, 'Monthly Expenses')).toContainText('€');
+    await expect(metric(page, 'Income so far')).toContainText('€');
+    await expect(metric(page, 'Income so far')).not.toContainText('$');
+    await expect(metric(page, 'Spent so far')).toContainText('€');
 
     await page.goto('/reports');
     await page.waitForURL('**/reports');
@@ -99,7 +99,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
   }) => {
     await page.goto('/dashboard');
     await page.waitForURL('**/dashboard');
-    await expect(metric(page, 'Monthly Income')).toBeVisible();
+    await expect(metric(page, 'Income so far')).toBeVisible();
 
     await page.goto('/settings');
     await page.waitForURL('**/settings');
@@ -109,7 +109,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
 
     await page.goto('/dashboard');
     await page.waitForURL('**/dashboard');
-    await expect(metric(page, 'Ingresos Mensuales')).toBeVisible();
+    await expect(metric(page, 'Ingresos hasta hoy')).toBeVisible();
 
     await transactions.goto();
     await expect(page.getByRole('heading', { level: 1, name: 'Transacciones' })).toBeVisible();
@@ -231,8 +231,8 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
     test('FX-FC-001 · rows labelled in another currency count at face value; there is no rates sheet', async ({ page }) => {
       await page.goto('/dashboard');
       await page.waitForURL('**/dashboard');
-      await expect(metric(page, 'Monthly Income')).toContainText('$100');
-      await expect(metric(page, 'Monthly Expenses')).toContainText('$40');
+      await expect(metric(page, 'Income so far')).toContainText('$100');
+      await expect(metric(page, 'Spent so far')).toContainText('$40');
 
       await page.goto('/reports');
       await page.waitForURL('**/reports');
@@ -276,7 +276,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
       await page.goto('/reports');
       await page.waitForURL('**/reports');
       const summary = panel(page, 'Period Summary');
-      const breakdown = panel(page, 'Category Breakdown');
+      const breakdown = panel(page, 'Category breakdown');
 
       // W3b (D14): face value — the EUR-labelled rows count as dollars, and the rates are ignored.
       await expect(summary).toContainText('$10.25');

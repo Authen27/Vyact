@@ -7,8 +7,13 @@
 // already committed via recurring schedules over the period (money-model A8).
 
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import FormPage from '../ui/FormPage';
+import FormFooter from '../ui/FormFooter';
+import { focusFirstInvalid, type FieldErrors } from '../../lib/formErrors';
+import { formPath } from '../../lib/formRoutes';
+import { spendByCategoryInRange } from '../../lib/calculations';
 import { Input } from '../ui/Input';
 import Chip from '../ui/Chip';
 import { AmountField } from '../ui/NumericKeypad';
@@ -70,6 +75,11 @@ export default function BudgetFormModal(props: Props) {
 
   const [form, setForm]     = useState<FormState>(blank(profile.baseCurrency));
   const [saving, setSaving] = useState(false);
+  // v10.148.0 (design audit H3) — what is missing shows under its field after Save, never before.
+  const [errors, setErrors] = useState<FieldErrors<'total' | 'period'>>({});
+  // v10.148.0 (design audit M2) — the categories most spent in first; the rest behind "Show all".
+  const [showAll, setShowAll] = useState(false);
+  const navigate = useNavigate();
 
   // 🔴 HYDRATE ON OPEN ONLY.
   //
@@ -179,23 +189,18 @@ export default function BudgetFormModal(props: Props) {
   }
 
   async function save() {
-    if (total <= 0) { toast('Enter a total greater than 0', 'error'); return; }
-    // Uniqueness guard: prevent creating a duplicate budget for the same period.
-    if (!initial) {
-      if (form.scope === 'month') {
-        const dup = budgets.find(b => b.scope === 'month' && b.periodYear === Number(form.periodYear) && b.periodMonth === Number(form.periodMonth));
-        if (dup) {
-          toast(`A budget for ${MONTHS[Number(form.periodMonth) - 1]} ${form.periodYear} already exists`, 'error');
-          return;
-        }
-      } else if (form.scope === 'annual') {
-        const dup = budgets.find(b => b.scope === 'annual' && b.periodYear === Number(form.periodYear));
-        if (dup) {
-          toast(`An annual budget for ${form.periodYear} already exists`, 'error');
-          return;
-        }
-      }
+    // v10.148.0 (design audit H3) — no ₹0 budget, and no second budget for a period: said under the field.
+    const next: FieldErrors<'total' | 'period'> = {};
+    if (total <= 0) next.total = allocSum > 0
+      ? 'Enter a total — or use "Raise total" to match what you allocated'
+      : 'Enter a total above 0, or an amount for at least one category';
+    if (!initial && existingFor(form.scope, Number(form.periodYear), Number(form.periodMonth))) {
+      next.period = form.scope === 'month'
+        ? `${MONTHS[Number(form.periodMonth) - 1]} ${form.periodYear} already has a budget — pick it to edit it`
+        : `${form.periodYear} already has an annual budget — pick it to edit it`;
     }
+    setErrors(next);
+    if (next.total || next.period) { focusFirstInvalid(next.period ? '[data-testid="budget-periods"] button' : undefined); return; }
     // Aurora 4.0 FB1 — going over the total is shown while editing (the amber note with Raise total /
     // Trim allocations), so Save no longer stops to ask "Save anyway?". It still saves as typed.
     setSaving(true);
@@ -250,6 +255,11 @@ export default function BudgetFormModal(props: Props) {
   }
 
   const currencySymbol = CURRENCY_MAP[form.currency]?.symbol ?? '$';
+  /** The household's budget for a period, if it has one (one per month, one per year). */
+  function existingFor(scope: BudgetScope, year: number, month?: number): Budget | undefined {
+    return budgets.find(b => b.id !== initial?.id && b.scope === scope && b.periodYear === year
+      && (scope === 'annual' || b.periodMonth === month));
+  }
 
   // Board M2 — period is a chip row: the next six months + two annual years.
   // If the form is bound to a period outside that window (e.g. editing an
@@ -273,72 +283,85 @@ export default function BudgetFormModal(props: Props) {
     return out;
   }, [form.scope, form.periodYear, form.periodMonth]);
 
-  // Board M2 footer — a single full-width primary that names the allocated
-  // total, with the "stays flexible" honesty note (create) or Delete (edit)
-  // as a quiet cap below.
+  // v10.148.0 (design audit H2/M5) — the shared footer: [Cancel] [Add budget | Save changes], Delete under an
+  // edit, and the flexible-money note as one plain sentence (was upper-case mono).
   const footer = (
-    <div>
-      <button type="button" onClick={save} disabled={saving}
-        className="btn-primary w-full h-[50px] text-[15.5px] rounded-r3 disabled:opacity-60">
-        {saving ? 'Saving…' : initial ? 'Update budget' : `Create budget · ${fmt(allocSum, form.currency)} allocated`}
-      </button>
-      <div className="text-center mt-2">
-        {initial ? (
-          <button type="button" onClick={del}
-            className="font-mono text-[11px] tracking-[0.15em] uppercase text-terra hover:underline">
-            Delete
-          </button>
-        ) : (
-          <span className="font-mono text-[11px] tracking-[0.12em] uppercase text-ink-dim">
-            {remaining >= 0
-              ? `${fmt(remaining, form.currency)} stays flexible — allocate any time`
-              : `over by ${fmt(-remaining, form.currency)}`}
-          </span>
-        )}
-      </div>
-    </div>
+    <FormFooter
+      onCancel={onClose}
+      saving={saving}
+      primary={{ label: initial ? 'Save changes' : 'Add budget', onClick: () => void save() }}
+      destructive={initial ? { label: 'Delete budget', onClick: () => void del() } : undefined}
+      note={!initial && total > 0
+        ? (remaining >= 0
+          ? <>Anything you don't allocate stays flexible{remaining > 0 ? <> ({fmt(remaining, form.currency)})</> : null}.</>
+          : <>Allocations are {fmt(-remaining, form.currency)} over the total.</>)
+        : undefined}
+    />
   );
 
+  // M2 — which categories show before "Show all": any with an amount, then the most spent in the last three
+  // months, up to six.
+  const visibleCategories = useMemo(() => {
+    if (showAll) return EXPENSE_CATEGORIES;
+    const end = new Date();
+    const start = new Date(end.getFullYear(), end.getMonth() - 3, 1);
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const spent = spendByCategoryInRange(transactions, iso(start), iso(end), form.currency, rates);
+    const byUse = [...EXPENSE_CATEGORIES].sort((a, b) => (spent[b.id] ?? 0) - (spent[a.id] ?? 0));
+    const picked = new Set(form.allocs.filter(r => (parseAmount(r.amount) || 0) > 0).map(r => r.category));
+    const target = Math.max(6, picked.size);
+    for (const c of byUse) { if (picked.size >= target) break; picked.add(c.id); }
+    return EXPENSE_CATEGORIES.filter(c => picked.has(c.id));
+    // Recomputed when a row gains an amount, so a filled row never hides.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showAll, transactions, form.currency, rates, form.allocs.length]);
+
   return (
-    <FormPage open={open} title={initial ? 'Edit Budget' : 'Add Budget'} onClose={onClose} footer={footer} helpTopicId="budget">
+    <FormPage open={open} title={initial ? 'Edit budget' : 'Add budget'} onClose={onClose} footer={footer} helpTopicId="budget">
       {/* Board M2 — period chips (forms doctrine: chips, not scope buttons +
-          month/year dropdowns). */}
+          month/year dropdowns). v10.148.0 (M2): a period that already has a budget says "edit" and opens it. */}
       <div className="mb-4">
         <div className="mono-label mb-1.5">Period</div>
-        <div className="flex gap-1.5 flex-wrap">
+        <div className="flex gap-1.5 flex-wrap" data-testid="budget-periods">
           {periodChips.map(p => {
             const on = form.scope === p.scope && Number(form.periodYear) === p.year
               && (p.scope === 'annual' || Number(form.periodMonth) === p.month);
+            const existing = !initial ? existingFor(p.scope, p.year, p.month) : undefined;
             return (
-              <Chip key={`${p.scope}-${p.year}-${p.month ?? 'y'}`} on={on}
-                onClick={() => setForm(f => ({ ...f, scope: p.scope, periodYear: String(p.year), periodMonth: String(p.month ?? f.periodMonth) }))}>
-                {p.label}
+              <Chip key={`${p.scope}-${p.year}-${p.month ?? 'y'}`} on={on && !existing}
+                onClick={() => {
+                  if (existing) { navigate(formPath.budgetEdit(existing.id), { replace: true }); return; }
+                  setErrors(e => ({ ...e, period: undefined }));
+                  setForm(f => ({ ...f, scope: p.scope, periodYear: String(p.year), periodMonth: String(p.month ?? f.periodMonth) }));
+                }}>
+                {existing ? <>{p.label} · edit</> : p.label}
               </Chip>
             );
           })}
         </div>
+        {errors.period && <p role="alert" className="text-[12px] mt-2 text-terra">{errors.period}</p>}
       </div>
 
       {/* Board M2 — one big total (amount hero). */}
       <div className="mb-1">
         <div className="mono-label mb-1.5">Total</div>
         <div className="py-1">
-          <AmountField value={form.limit} currencySymbol={currencySymbol}
-            onChange={v => setForm(f => ({ ...f, limit: v }))} />
+          <AmountField value={form.limit} currencySymbol={currencySymbol} error={errors.total}
+            onChange={v => { setErrors(e => ({ ...e, total: undefined })); setForm(f => ({ ...f, limit: v })); }} />
         </div>
       </div>
 
-      {/* Board M2 — allocations as tappable neu rows (pip suggests via Suggest). */}
+      {/* Board M2 — allocations as tappable neu rows. v10.148.0 (M2): Suggest is a chip above the list, not a
+          small link. */}
       <div className="mt-4">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="mono-label">Allocations</span>
-          <button type="button" onClick={applySuggestions} title="Suggest from spending history"
-            className="flex items-center gap-1 text-coral text-[0.72rem] hover:opacity-70">
-            <Sparkles size={12} /> Suggest
-          </button>
-        </div>
+        <div className="mono-label mb-1.5">By category</div>
+        <button type="button" onClick={applySuggestions}
+          className="mb-2.5 inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full text-[13px] font-medium"
+          style={{ color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 10%, transparent)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent)' }}>
+          <Sparkles size={14} aria-hidden /> Suggest amounts from your bills and spending
+        </button>
         <div className="space-y-1.5">
-          {EXPENSE_CATEGORIES.map((cc) => {
+          {visibleCategories.map((cc) => {
             const value = amountFor(cc.id);
             const filled = (parseAmount(value) || 0) > 0;
             return (
@@ -354,7 +377,7 @@ export default function BudgetFormModal(props: Props) {
                 </span>
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <span className="text-ink-dim text-[12.5px]">{currencySymbol}</span>
-                  <Input type="number" min="0" step="0.01" value={value} placeholder="0"
+                  <Input type="number" min="0" step="0.01" value={value}
                     aria-label={`Budget for ${cc.label}`}
                     onChange={e => setAmountFor(cc.id, e.target.value)}
                     className="!h-[32px] !py-0 !w-[92px] text-right num text-[12.5px]" />
@@ -363,6 +386,12 @@ export default function BudgetFormModal(props: Props) {
             );
           })}
         </div>
+        {!showAll && visibleCategories.length < EXPENSE_CATEGORIES.length && (
+          <button type="button" onClick={() => setShowAll(true)} className="mt-2 min-h-[44px] text-[13px] font-medium"
+            style={{ color: 'var(--accent-text)' }}>
+            Show all {EXPENSE_CATEGORIES.length} categories
+          </button>
+        )}
         {/* W4h (owner decision D27) — what the total leaves unallocated, as a line of its own. */}
         <div className="flex items-center gap-2.5 px-3 py-2 mt-1.5 rounded-r2" data-testid="budget-unallocated"
           style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>

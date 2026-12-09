@@ -475,7 +475,7 @@ body[data-consent-open] [data-install-banner] { display: none; }
     font-family: var(--ff-sans);
   }
   .input::placeholder { color: var(--ff-ink-4); }
-  .input:focus { box-shadow: var(--neu-inset), 0 0 0 2px var(--accent); }
+  .input:focus { box-shadow: var(--neu-inset), 0 0 0 2px hsl(var(--denim)); }
 
   input[type="checkbox"], input[type="radio"] {
     accent-color: var(--ff-coral);
@@ -591,7 +591,7 @@ body[data-consent-open] [data-install-banner] { display: none; }
     box-shadow: var(--neu-inset);
     background: color-mix(in srgb, var(--accent) 10%, var(--canvas));
   }
-  .seg-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .seg-option:focus-visible { outline: 2px solid hsl(var(--denim)); outline-offset: 2px; }
 
   /* Aurora 4.0 EM1 — the in-panel empty state's action: an accent text link with a 44px target. */
   .empty-link {
@@ -668,10 +668,17 @@ body[data-consent-open] [data-install-banner] { display: none; }
   white-space: normal;
   line-height: 1.25;
 }
+/* v10.148.0 (design audit L1) — focus is teal everywhere: coral means "error" or "the primary action". */
 .ui-pilot :is(button, input, select, textarea, a):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid hsl(var(--denim));
   outline-offset: 3px;
 }
+.field-control:focus { border-color: hsl(var(--denim)); box-shadow: 0 0 0 3px hsl(var(--denim) / .22); }
+.field-control[aria-invalid="true"] { border-color: hsl(var(--terra)); }
+/* v10.148.0 (motion spec H) — the save press: 80 ms to 0.97, released over 180 ms. */
+.save-press { transition: transform var(--ff-dur-2) var(--ff-ease-out), opacity var(--ff-dur-2); }
+.save-press:active:not(:disabled) { transform: scale(.97); transition-duration: var(--ff-dur-1); }
+@media (prefers-reduced-motion: reduce) { .save-press:active:not(:disabled) { transform: none; } }
 .ui-pilot :is(.field-control, .input) {
   min-height: var(--control-height);
   border-radius: var(--control-radius);
@@ -719,7 +726,7 @@ body[data-consent-open] [data-install-banner] { display: none; }
 .ui-segments input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
 .ui-segments input[type="radio"]:disabled { cursor: not-allowed; }
 .ui-segment { display: flex; justify-content: center; align-items: center; min-height: var(--control-height); padding: .5rem; border-radius: .5rem; font: 500 .8125rem/1.25 var(--ff-sans); text-align: center; overflow-wrap: normal; color: hsl(var(--ink-mid)); cursor: pointer; }
-.ui-segments input:focus-visible + .ui-segment { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ui-segments input:focus-visible + .ui-segment { outline: 2px solid hsl(var(--denim)); outline-offset: 2px; }
 .ui-pilot .ui-field > label { font: 500 .75rem/1.5 var(--ff-sans); letter-spacing: 0; text-transform: none; margin-bottom: var(--space-related); }
 .ui-form-stack { display: flex; flex-direction: column; gap: var(--space-field); padding-block: var(--space-section-content); }
 .ui-form-stack > * { margin-block: 0; }
@@ -749,7 +756,7 @@ body[data-consent-open] [data-install-banner] { display: none; }
   padding: .625rem .75rem;
   box-shadow: none;
 }
-.field-control.ff-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.field-control.ff-select:focus-visible { outline: 2px solid hsl(var(--denim)); outline-offset: 2px; }
 .field-control.ff-select:disabled { opacity: .55; cursor: not-allowed; }
 .field-control.ff-select[aria-invalid="true"] { border-color: var(--crit); }
 @media (max-width: 639px) {

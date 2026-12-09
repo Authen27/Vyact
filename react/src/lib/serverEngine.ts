@@ -117,7 +117,7 @@ export function contextFromRows(rows: HouseholdRows): AssistantContext {
 
   const tz = householdTz(rows);
   const summary = buildSafeSummary(transactions, budgets, goals, debts, assets, profile, rates, accounts, budgetAllocations, tz,
-    classificationMap(rows.classifications));
+    classificationMap(rows.classifications), recurring);
   summary.household.members = rows.memberCount;
   return {
     summary, transactions, budgets, budgetAllocations, goals, debts, assets, recurring,

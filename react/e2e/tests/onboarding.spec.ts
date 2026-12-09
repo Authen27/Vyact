@@ -31,7 +31,7 @@ test.describe('§20 ONB-FC · onboarding', () => {
     await expect(page.getByText(/^Family finance overview/)).toBeVisible();
     // An empty local household gets the demo data on first run (dataSlice first-run seed),
     // so the dashboard is populated rather than empty.
-    await expect(page.getByRole('heading', { level: 2, name: 'Budget Progress' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Budget progress' })).toBeVisible();
   });
 
   test('ONB-FC-006 · the setup opens with its promise: built for the household, everything editable, a currency to start', async ({ page }) => {

@@ -28,7 +28,7 @@ import {
 import { STATES_ASSUMPTIONS, STATES_THIN_HISTORY, firstSentences } from './pipAnswerRules';
 import { getCat, NEEDS_WANTS_MAP, CURRENCIES, EXPENSE_CATEGORIES, CATEGORIES_BY_TYPE, LEGACY_CATEGORY_ALIASES } from '../constants';
 import { fmt, convert, addDaysISO } from './format';
-import { nowMonthKey, getMonthKey, wallClock } from './format';
+import { nowMonthKey, getMonthKey, wallClock, today } from './format';
 import type { SafeSummary } from './aiSummary';
 import { baselineLabel, spendBaseline } from './spendBaseline';
 import { expandRRule } from './rrule';
@@ -3004,9 +3004,12 @@ export function proactiveInsight(ctx: AssistantContext): ProactiveInsight | null
     };
   }
   // 3) Positive: beating the savings target.
-  if (s.thisMonth.netSavingsRate >= 0.2) {
+  // v10.148.0 (design audit H1) — the rate the month heads for, not the first days of it (on the 9th, just
+  // after payday, the month-to-date rate read 95%). Not said before the 10th: too little month to project.
+  const dayOfMonth = Number(today(ctx.tz).slice(8, 10));
+  if (dayOfMonth >= 10 && s.thisMonth.projectedSavingsRate >= 0.2) {
     // v10.46.0 — the response contract: state it, no praise (was "— nicely done.").
-    return { text: `You're on track to save ${Math.round(s.thisMonth.netSavingsRate * 100)}% of your income this month.` };
+    return { text: `At this pace you'll keep about ${Math.round(s.thisMonth.projectedSavingsRate * 100)}% of your income this month, bills included.` };
   }
   return null;
 }

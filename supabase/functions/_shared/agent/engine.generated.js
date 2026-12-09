@@ -46,7 +46,7 @@
 //   react/src/lib/splitMoney.ts
 //   react/src/lib/supabaseAdapter.ts
 // @ts-nocheck
-// react/src/constants.ts
+//#region react/src/constants.ts
 const NEEDS_WANTS_MAP = {
 	food_dining: "need",
 	groceries: "need",
@@ -333,7 +333,8 @@ const DEFAULT_RATES = {
 	SGD: 1.34,
 	BRL: 5.05
 };
-// react/node_modules/dinero.js/dist/esm/trimScale-C3-DjbPM.js
+//#endregion
+//#region react/node_modules/dinero.js/dist/esm/trimScale-C3-DjbPM.js
 const INVALID_AMOUNT_MESSAGE = "Amount is invalid.";
 const INVALID_SCALE_MESSAGE = "Scale is invalid.";
 const UNEQUAL_CURRENCIES_MESSAGE = "Objects must have the same currency.";
@@ -557,7 +558,8 @@ function add(...[augend, addend]) {
 * @public
 */
 const toSnapshot = toSnapshot$1;
-// react/node_modules/dinero.js/dist/esm/index.js
+//#endregion
+//#region react/node_modules/dinero.js/dist/esm/index.js
 /**
 * Returns the sum of two numbers.
 *
@@ -694,7 +696,8 @@ const dinero = createDinero({
 		assert(Number.isInteger(scale), INVALID_SCALE_MESSAGE);
 	}
 });
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/aed.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/aed.js
 /**
 * United Arab Emirates dirham.
 */
@@ -703,7 +706,8 @@ var AED = {
 	base: 10,
 	exponent: 2
 };
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/aud.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/aud.js
 /**
 * Australian dollar.
 */
@@ -712,7 +716,8 @@ var AUD = {
 	base: 10,
 	exponent: 2
 };
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/brl.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/brl.js
 /**
 * Brazilian real.
 */
@@ -721,7 +726,8 @@ var BRL = {
 	base: 10,
 	exponent: 2
 };
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/cad.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/cad.js
 /**
 * Canadian dollar.
 */
@@ -730,7 +736,8 @@ var CAD = {
 	base: 10,
 	exponent: 2
 };
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/chf.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/chf.js
 /**
 * Swiss franc.
 */
@@ -739,7 +746,8 @@ var CHF = {
 	base: 10,
 	exponent: 2
 };
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/cny.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/cny.js
 /**
 * Renminbi (Chinese) yuan.
 */
@@ -748,7 +756,8 @@ var CNY = {
 	base: 10,
 	exponent: 2
 };
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/eur.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/eur.js
 /**
 * Euro.
 */
@@ -757,7 +766,8 @@ var EUR = {
 	base: 10,
 	exponent: 2
 };
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/gbp.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/gbp.js
 /**
 * Pound sterling.
 */
@@ -766,7 +776,8 @@ var GBP = {
 	base: 10,
 	exponent: 2
 };
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/inr.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/inr.js
 /**
 * Indian rupee.
 */
@@ -775,7 +786,8 @@ var INR = {
 	base: 10,
 	exponent: 2
 };
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/jpy.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/jpy.js
 /**
 * Japanese yen.
 */
@@ -784,7 +796,8 @@ var JPY = {
 	base: 10,
 	exponent: 0
 };
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/sgd.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/sgd.js
 /**
 * Singapore dollar.
 */
@@ -793,7 +806,8 @@ var SGD = {
 	base: 10,
 	exponent: 2
 };
-// react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/usd.js
+//#endregion
+//#region react/node_modules/@dinero.js/currencies/dist/esm/iso4217/amendments/168/usd.js
 /**
 * United States dollar.
 */
@@ -802,7 +816,8 @@ var USD = {
 	base: 10,
 	exponent: 2
 };
-// react/src/lib/money.ts
+//#endregion
+//#region react/src/lib/money.ts
 /**
 * Registry of every currency the consumer app supports.
 *
@@ -923,7 +938,8 @@ function parseMoneyFromCloud(v) {
 	const n = typeof v === "number" ? v : Number(v);
 	return Number.isFinite(n) ? n : 0;
 }
-// react/src/lib/householdTypes.ts
+//#endregion
+//#region react/src/lib/householdTypes.ts
 /**
 * A stored type, as one of today's four. 'shared' (retired) is family and 'multi_biz'
 * (app-only, never in the database) is business. These are the migration's own mappings
@@ -940,7 +956,8 @@ function normalizeHouseholdType(type) {
 		default: return "family";
 	}
 }
-// react/src/lib/format.ts
+//#endregion
+//#region react/src/lib/format.ts
 const pad2 = (n) => String(n).padStart(2, "0");
 /** The calendar date (YYYY-MM-DD) of an instant in `tz`, or in the device's zone when `tz` is absent or unknown. */
 function dateKeyIn(at, tz) {
@@ -1039,7 +1056,8 @@ function fmt(amount, currency = "USD") {
 		});
 	}
 }
-// react/src/lib/rrule.ts
+//#endregion
+//#region react/src/lib/rrule.ts
 /** The date a day-of-month lands on in a given month under a policy; null = skip (no policy). */
 function landDay(year, month0, dom, policy) {
 	if (monthHasDay(year, month0, dom)) return new Date(Date.UTC(year, month0, dom));
@@ -1231,7 +1249,8 @@ function firstOccurrenceOnOrAfter(rule, dtstart, from, opts = {}) {
 	}
 	return null;
 }
-// react/src/lib/recurring.ts
+//#endregion
+//#region react/src/lib/recurring.ts
 /**
 * The schedule's rule: its RRULE, or one derived from its columns exactly as the database's
 * `recurrence_rrule_from_legacy` derives it (weekday 0 = Sunday).
@@ -1271,18 +1290,18 @@ function nextScheduleOccurrence(s, after) {
 }
 const DAY_MS$1 = 864e5;
 function cyrb128(str) {
-	let h1 = 0x6a09e667, h2 = 0xbb67ae85, h3 = 0x3c6ef372, h4 = 0xa54ff53a;
+	let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
 	for (let i = 0; i < str.length; i++) {
 		const k = str.charCodeAt(i);
 		h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
-		h2 = h3 ^ Math.imul(h2 ^ k, 0xab0e9789);
+		h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
 		h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
-		h4 = h1 ^ Math.imul(h4 ^ k, 0xa1e38b93);
+		h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
 	}
 	h1 = Math.imul(h3 ^ h1 >>> 18, 597399067);
-	h2 = Math.imul(h4 ^ h2 >>> 22, 0xab0e9789);
+	h2 = Math.imul(h4 ^ h2 >>> 22, 2869860233);
 	h3 = Math.imul(h1 ^ h3 >>> 17, 951274213);
-	h4 = Math.imul(h2 ^ h4 >>> 19, 0xa1e38b93);
+	h4 = Math.imul(h2 ^ h4 >>> 19, 2716044179);
 	return [
 		(h1 ^ h2 ^ h3 ^ h4) >>> 0,
 		h2 >>> 0,
@@ -1369,7 +1388,8 @@ function advanceSchedule(schedule) {
 function isStaleOccurrence(occurrence, now = today(), maxDays = 45) {
 	return (Date.parse(now) - Date.parse(occurrence)) / DAY_MS$1 > maxDays;
 }
-// react/src/lib/calculations.ts
+//#endregion
+//#region react/src/lib/calculations.ts
 function effectiveDinero(t, baseCurrency, _rates) {
 	return toDinero(t.split?.isSplit && typeof t.split.yourShare === "number" ? t.split.yourShare : t.amount, baseCurrency);
 }
@@ -1509,7 +1529,8 @@ function spendByCategoryInRange(transactions, start, end, baseCurrency, rates) {
 	for (const [k, d] of Object.entries(buckets)) out[k] = fromDinero(d);
 	return out;
 }
-// react/src/lib/splitMoney.ts
+//#endregion
+//#region react/src/lib/splitMoney.ts
 /** A split you paid whose paying account carries the whole bill (new since v10.134.0). */
 function isFullDebitSplit(t) {
 	return t.type === "expense" && t.split?.isSplit === true && t.split.fullDebit === true && t.split.paidBy === "me";
@@ -1553,7 +1574,8 @@ function owedToYouShares(txns) {
 function owedToYou(txns) {
 	return Math.round(owedToYouShares(txns).reduce((s, x) => s + x.amount, 0) * 100) / 100;
 }
-// react/src/lib/accountBalance.ts
+//#endregion
+//#region react/src/lib/accountBalance.ts
 /** The encoded legacy account key for an Account (paymentMethod scheme).
 *  Audit F2: liability accounts prefer the explicit debtId link (the old
 *  assetId: debt.id overload violated the FK). */
@@ -1671,7 +1693,8 @@ function reconcileAccount(account, computedBalance, statedValue, kind, opts = {}
 		}
 	};
 }
-// react/src/lib/supabaseAdapter.ts
+//#endregion
+//#region react/src/lib/supabaseAdapter.ts
 const provToRow = (p) => ({
 	confidence: p.confidence ?? void 0,
 	source: p.source ?? void 0,
@@ -1916,7 +1939,8 @@ function profileFromRows(prof, hh, email) {
 		pipAnswerLength: prof.pip_answer_length === "detailed" ? "detailed" : "short"
 	};
 }
-// react/src/lib/budgetIntel.ts
+//#endregion
+//#region react/src/lib/budgetIntel.ts
 const EXPENSE_IDS$1 = new Set(EXPENSE_CATEGORIES.map((c) => c.id));
 /**
 * W4h (v10.77.0; owner decision D27) — the category a budget line can carry: the CURRENT expense id
@@ -1929,7 +1953,8 @@ function budgetCategoryOf(id) {
 	const current = LEGACY_CATEGORY_ALIASES[id] ?? id;
 	return EXPENSE_IDS$1.has(current) ? current : null;
 }
-// react/src/lib/budgetOrdering.ts
+//#endregion
+//#region react/src/lib/budgetOrdering.ts
 /** spent ÷ limit, NOT clamped at 100%. A zero limit with any spend is the most
 *  over a line can be; a zero limit with no spend is unused. */
 function utilisation(spent, limit) {
@@ -1974,7 +1999,8 @@ function budgetPeriodWindow(b) {
 	};
 	return null;
 }
-// react/src/lib/budgetProgress.ts
+//#endregion
+//#region react/src/lib/budgetProgress.ts
 const round2$4 = (n) => Math.round(n * 100) / 100;
 const pad = (n) => String(n).padStart(2, "0");
 /** The current calendar month of `now` as a window (a legacy rolling budget applies to every month). */
@@ -2096,7 +2122,65 @@ function budgetLinesNow(budgets, allocations, transactions, opts) {
 		notPlanned: source ? source.notPlanned.map(tag(source)) : []
 	};
 }
-// react/src/lib/netWorth.ts
+const isLoanExpense = (t) => t.category === "loan_emi" || !!t.linkedDebtId || !!t.emiSplit;
+/** True when an entry is a bill: made by a schedule, a loan instalment, or matching an active schedule. */
+function isBill(t, schedules) {
+	if (t.recurringScheduleId || t.recurring || isLoanExpense(t)) return true;
+	return schedules.some((s) => s.active && s.transactionTemplate?.type === "expense" && s.transactionTemplate.category === t.category && Math.abs((s.transactionTemplate.amount ?? 0) - t.amount) <= Math.max(1, t.amount * .01));
+}
+function monthOutlook(input) {
+	const now = input.now ?? today();
+	const { baseCurrency, rates } = input;
+	const schedules = (input.schedules ?? []).filter((s) => s.active);
+	const [y, m, d] = now.split("-").map(Number);
+	const daysInMonth = new Date(y, m, 0).getDate();
+	const start = `${now.slice(0, 7)}-01`;
+	const end = `${now.slice(0, 7)}-${String(daysInMonth).padStart(2, "0")}`;
+	const daysLeft = daysInMonth - d;
+	let spent = 0, billsPaid = 0;
+	for (const t of reportableTxns(input.transactions)) {
+		if (t.type !== "expense" || t.date < start || t.date > now) continue;
+		const amt = effectiveAmount(t, baseCurrency, rates);
+		spent += amt;
+		if (isBill(t, schedules)) billsPaid += amt;
+	}
+	let billsDue = 0;
+	for (const s of schedules) {
+		const tpl = s.transactionTemplate;
+		if (!tpl || tpl.type !== "expense" || !(tpl.amount > 0)) continue;
+		let cur = s;
+		for (let i = 0; i < 40 && cur.nextDueDate && cur.nextDueDate <= end; i++) {
+			if (cur.nextDueDate > now) billsDue += convert(tpl.amount, tpl.currency || baseCurrency, baseCurrency, rates);
+			const next = advanceSchedule(cur);
+			if (!next.nextDueDate || next.nextDueDate <= cur.nextDueDate) break;
+			cur = next;
+		}
+	}
+	for (const debt of input.debts ?? []) {
+		if ((debt.direction ?? "owed_by_me") !== "owed_by_me" || debt.paidOffAt || !debt.dueDate) continue;
+		if (debt.dueDate <= now || debt.dueDate > end) continue;
+		const last = reportableTxns(input.transactions).filter((t) => t.type === "expense" && isLoanExpense(t) && (t.linkedDebtId === debt.id || t.emiSplit?.debt_id === debt.id)).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+		if (last) billsDue += effectiveAmount(last, baseCurrency, rates);
+	}
+	const everyday = Math.max(0, spent - billsPaid);
+	const dailyEveryday = d > 0 ? everyday / d : 0;
+	const projected = round2$4(spent + billsDue + dailyEveryday * daysLeft);
+	const limit = input.limit != null && input.limit > 0 ? input.limit : null;
+	const verdict = limit == null ? null : spent > limit || projected > limit ? "over" : projected > limit * .9 ? "close" : "under";
+	return {
+		spent: round2$4(spent),
+		billsPaid: round2$4(billsPaid),
+		billsDue: round2$4(billsDue),
+		dailyEveryday: round2$4(dailyEveryday),
+		projected,
+		daysLeft,
+		limit,
+		verdict,
+		gap: limit == null ? 0 : round2$4(Math.abs(limit - projected))
+	};
+}
+//#endregion
+//#region react/src/lib/netWorth.ts
 const LIABILITY_KINDS = /* @__PURE__ */ new Set(["credit_card", "loan"]);
 /** Liability-side rows: liability accounts at their live balances, plus any
 *  owed-by-me debt no account represents. */
@@ -2247,7 +2331,8 @@ function baselineLabel(months) {
 	if (first === last) return `${name(first)} ${first.slice(0, 4)}`;
 	return first.slice(0, 4) === last.slice(0, 4) ? `${name(first)}–${name(last)} ${last.slice(0, 4)}` : `${name(first)} ${first.slice(0, 4)}–${name(last)} ${last.slice(0, 4)}`;
 }
-// react/src/lib/aiSummary.ts
+//#endregion
+//#region react/src/lib/aiSummary.ts
 /**
 * Average monthly spend over the shared baseline (`spendBaseline`). A household with no
 * completed month falls back to the current month with `partialMonthOnly: true`.
@@ -2268,10 +2353,19 @@ function spendBasis(txns, baseCurrency, rates, opts = {}) {
 		averageDiscretionary: b.averageDiscretionary
 	};
 }
-function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, accounts = [], allocations = [], tz, classifications) {
+function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, accounts = [], allocations = [], tz, classifications, schedules = []) {
 	const cur = profile.baseCurrency;
 	const mk = nowMonthKey(tz);
 	const month = monthlyData(txns, mk, cur, rates);
+	const outlook = monthOutlook({
+		transactions: txns,
+		schedules,
+		debts,
+		baseCurrency: cur,
+		rates,
+		now: today(tz)
+	});
+	const projectedExpense = month.expense + Math.max(0, outlook.projected - outlook.spent);
 	const nwProjection = computeNetWorth({
 		assets,
 		accounts,
@@ -2339,6 +2433,9 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 			income: round2$1(month.income),
 			expense: round2$1(month.expense),
 			netSavingsRate: month.income > 0 ? round2$1((month.income - month.expense) / month.income) : 0,
+			projectedSavingsRate: month.income > 0 ? round2$1((month.income - projectedExpense) / month.income) : 0,
+			projectedExpense: round2$1(projectedExpense),
+			billsDue: outlook.billsDue,
 			topCategories
 		},
 		trend6m,
@@ -2376,7 +2473,8 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 	};
 }
 const round2$1 = (n) => Math.round(n * 100) / 100;
-// react/src/lib/askVyactParser.ts
+//#endregion
+//#region react/src/lib/askVyactParser.ts
 /** Pure string hygiene: lowercase, collapse whitespace, normalise currency
 *  symbols and unicode punctuation. Leaves digits/words intact for extraction. */
 function normalise(raw) {
@@ -2837,7 +2935,8 @@ function resolveCategoryId(raw) {
 function matchCategory(text) {
 	for (const kw of KEYWORDS_BY_LEN) if (new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:s|es)?\\b`).test(text)) return KEYWORD_MAP[kw];
 }
-// react/src/lib/pipAnswerRules.ts
+//#endregion
+//#region react/src/lib/pipAnswerRules.ts
 /** The answer says what it rests on or assumes. */
 const STATES_ASSUMPTIONS = /\b(assum\w*|based on|if (your|you|spending|income|nothing)|usual(ly)?|average|\d+ (completed )?months?|so far|history|after (your )?card|at (your|this) (rate|pace))\b/i;
 /** The answer says the history is too short to rely on. */
@@ -2896,7 +2995,8 @@ function renderChipsAsNumberedList(chips) {
 	if (!list) return "";
 	return list.map((c, i) => `${i + 1}. ${c.label}`).join("\n");
 }
-// react/src/lib/askVyactLlm.ts
+//#endregion
+//#region react/src/lib/askVyactLlm.ts
 /** The 14 intents `resolve()` implements. The model must return one of these. */
 const INTENT_IDS = [
 	"capture.expense",
@@ -3956,7 +4056,8 @@ function entryListReply(e, ctx, utterance) {
 function resolveConfiguredModelCall(householdId, turnSignal) {
 	return null;
 }
-// react/src/config/features.ts
+//#endregion
+//#region react/src/config/features.ts
 const FEATURES = {
 	playStore: {
 		live: false,
@@ -3991,7 +4092,8 @@ function isAskVyactEnabled() {
 function isAskVyactBucketEnabled(bucket) {
 	return isAskVyactEnabled() && FEATURES.askVyact[bucket] === true;
 }
-// react/src/lib/askVyactBackend.ts
+//#endregion
+//#region react/src/lib/askVyactBackend.ts
 const cur = (ctx) => ctx.baseCurrency;
 const money = (n, ctx) => fmt(Math.round(n), cur(ctx));
 /**
@@ -6873,7 +6975,8 @@ const STALE_CHECK_KINDS = [
 function staleAccounts(accounts, now) {
 	return accounts.filter((a) => !a.isArchived && STALE_CHECK_KINDS.includes(a.kind) && staleDays(a, now) !== null);
 }
-// react/src/lib/notifications.ts
+//#endregion
+//#region react/src/lib/notifications.ts
 const NOTIF_META = {
 	recurring_due_confirm: {
 		icon: "↻",
@@ -7363,7 +7466,8 @@ const PRIVATE_FALLBACK = {
 function lockScreenText(type) {
 	return Object.prototype.hasOwnProperty.call(PRIVATE_TEXT, type) ? PRIVATE_TEXT[type] : PRIVATE_FALLBACK;
 }
-// react/src/lib/notificationRows.ts
+//#endregion
+//#region react/src/lib/notificationRows.ts
 const CTX_KEYS = [
 	"scheduleId",
 	"budgetId",
@@ -7397,7 +7501,8 @@ function toInsertRow(n) {
 		dedupe_key: n.dedupeKey
 	};
 }
-// react/src/lib/serverEngine.ts
+//#endregion
+//#region react/src/lib/serverEngine.ts
 /** `transactions` rows → the app's Transactions, with the adapter's own mapper. */
 function txnsFromRows(rows) {
 	return rows.map((r) => mapCloudRow("transactions", r));
@@ -7431,7 +7536,7 @@ function shapesFromRows(rows) {
 function contextFromRows(rows) {
 	const { transactions, budgets, budgetAllocations, goals, debts, assets, accounts, recurring, profile, rates } = shapesFromRows(rows);
 	const tz = householdTz(rows);
-	const summary = buildSafeSummary(transactions, budgets, goals, debts, assets, profile, rates, accounts, budgetAllocations, tz, classificationMap(rows.classifications));
+	const summary = buildSafeSummary(transactions, budgets, goals, debts, assets, profile, rates, accounts, budgetAllocations, tz, classificationMap(rows.classifications), recurring);
 	summary.household.members = rows.memberCount;
 	return {
 		summary,
@@ -7706,4 +7811,5 @@ function renderForWhatsApp(turn, appUrl) {
 		chipPrompts: chips.map((c) => c.prompt)
 	};
 }
+//#endregion
 export { DEFAULT_HOUSEHOLD_TZ, STALE_AFTER_DAYS, WHATSAPP_MAX_CHARS, answerOnServer, approveOccurrenceOnServer, balancesToCheck, budgetLinesOnServer, cleanOffending, contextFromRows, countSpendEntries, effectiveAmount, fmt, lockScreenTextOnServer, notificationsOnServer, reconcileOnServer, recurringPostPlan, renderForWhatsApp, runwaySnapshot, spendByCategoryInRange, spendEntryKey, spendRows, staleAccountCount, systemPromptFor, txnsFromRows };
