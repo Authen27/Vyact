@@ -25,7 +25,7 @@ const PAST_DOM = 2;          // safely before the 22nd, so it must roll forward
 
 async function openForm(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Add schedule', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Add Recurring Schedule' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Add schedule' })).toBeVisible();
 }
 
 async function fillSchedule(
@@ -39,6 +39,8 @@ async function fillSchedule(
   // The payment method. Its absence was defect 3. A select-only "Pay from"
   // dropdown since v10.27.1 (fixed-choice dropdowns use `Select`), not buttons.
   await page.getByLabel('Pay from').selectOption({ label: opts.account });
+  // v10.148.0 (design audit M4) — the form no longer chooses a category for you.
+  await page.getByRole('dialog', { name: 'Add schedule' }).getByRole('combobox', { name: 'Category', exact: true }).selectOption('rent_mortgage');
 }
 
 test.describe('§ Recurring · create · delete · regression', () => {
@@ -50,7 +52,7 @@ test.describe('§ Recurring · create · delete · regression', () => {
     await fillSchedule(page, {
       name: 'E2E Rent', amount: '1200', dom: DOM, account: 'E2E Checking',
     });
-    await page.getByRole('button', { name: 'Save schedule' }).click();
+    await page.getByRole('button', { name: 'Add schedule', exact: true }).last().click();
 
     const row = page.getByText('E2E Rent').first();
     await expect(row).toBeVisible();
@@ -75,7 +77,7 @@ test.describe('§ Recurring · create · delete · regression', () => {
     await fillSchedule(page, {
       name: 'E2E Salary', amount: '5000', dom: PAST_DOM, account: 'E2E Checking',
     });
-    await page.getByRole('button', { name: 'Save schedule' }).click();
+    await page.getByRole('button', { name: 'Add schedule', exact: true }).last().click();
 
     await expect(page.getByText('E2E Salary').first()).toBeVisible();
     // The 2nd of May has gone, so June. What must NEVER appear is a date before
@@ -89,7 +91,7 @@ test.describe('§ Recurring · create · delete · regression', () => {
     await fillSchedule(page, {
       name: 'E2E Doomed', amount: '99', dom: DOM, account: 'E2E Checking',
     });
-    await page.getByRole('button', { name: 'Save schedule' }).click();
+    await page.getByRole('button', { name: 'Add schedule', exact: true }).last().click();
     await expect(page.getByText('E2E Doomed').first()).toBeVisible();
 
     // Aurora 4.0 CF7 — the row's Delete opens a sheet (past entries stay; future ones stop).
@@ -120,7 +122,7 @@ test.describe('§ Recurring · create · delete · regression', () => {
     await fillSchedule(page, {
       name: 'E2E Neutral', amount: '4321', dom: DOM, account: 'E2E Checking',
     });
-    await page.getByRole('button', { name: 'Save schedule' }).click();
+    await page.getByRole('button', { name: 'Add schedule', exact: true }).last().click();
     await expect(page.getByText('E2E Neutral').first()).toBeVisible();
 
     await transactions.goto();

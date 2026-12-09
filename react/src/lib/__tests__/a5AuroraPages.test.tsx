@@ -68,7 +68,8 @@ describe('A5 · Plan and Track pages', () => {
     expect(s).toMatch(/aria-label="Edit schedule"[^]*?aria-label="Delete schedule"/);
     expect(s).toMatch(/className="sm:hidden absolute inset-0 z-\[1\]"/);
     expect(s).toMatch(/if \(await deleteSchedule\(editing\)\)/);
-    expect(s).toMatch(/Delete schedule\s*<\/button>/);
+    // v10.148.0 (H2) — the shared footer carries it.
+    expect(s).toMatch(/label: 'Delete schedule'/);
   });
 
   it('A5-DB1-DB2-DBT3-001 · Debts: left-aligned summary, Pay and Schedule in view, the rest in ⋯, ring says paid off', () => {

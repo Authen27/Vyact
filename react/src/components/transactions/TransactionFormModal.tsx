@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import FormPage from '../ui/FormPage';
+import FormFooter from '../ui/FormFooter';
+import DateField from '../ui/DateField';
 import Chip from '../ui/Chip';
 import { Field, Select } from '../ui/Input';
 import SegmentedControl from '../ui/SegmentedControl';
@@ -21,7 +23,7 @@ import { confirmSheet } from '../../lib/confirmSheet';
 import { deleteTransactionRequest } from '../../lib/confirmCopy';
 import TimeDial from '../ui/TimeDial';
 import { accountValueOf } from '../../lib/accountBalance';
-import { PAYMENT_MODE_LABEL } from '../../lib/accountsView';
+import { paymentModeLabel } from '../../lib/accountsView';
 import { LoanPaymentRefused, loanErrorMessage } from '../../lib/loanSchedule';
 import { recentCategories, suggestCategory, type CategorySuggestion } from '../../lib/categorySuggest';
 import { buildTxn, undoableNewTxn, txnFieldErrors, type TxnField } from '../../lib/txnBuild';
@@ -485,37 +487,23 @@ export default function TransactionFormModal(props: Props) {
   const currentAccount = resolveAccount(form.paymentMethod, assets, debts);
   const currentInList = accounts.some(a => a.value === form.paymentMethod);
   const typeMeta = TYPE_CHIPS.find(t => t.type === form.type);
-  const modalTitle = `${initial ? 'Edit' : 'Add'} ${typeMeta?.label ?? 'transaction'}`;
+  // v10.148.0 (design audit M5) — sentence case: "Add expense", "Edit income".
+  const modalTitle = `${initial ? 'Edit' : 'Add'} ${(typeMeta?.label ?? 'transaction').toLowerCase()}`;
   const currencySymbol = CURRENCIES[form.currency]?.symbol ?? '$';
   const todayStr = today();
   const yStr = yesterdayStr();
 
 
-  /* Aurora 4.0 F2 — "Save {type}" with "Save & add another" as a secondary button beside it (was a
-     plain-text link under it). An edit keeps Delete as the quiet link below. */
+  /* v10.148.0 (design audit H2/M5) — the shared footer: [Cancel] [Add & start another] [Add expense]; an edit
+     says "Save changes" and keeps Delete as the quiet link below. */
   const footer = (
-    <div>
-      <div className="flex gap-2">
-        <button type="button" onClick={() => persist(false)} disabled={saving}
-          className="btn-primary flex-1 disabled:opacity-60">
-          {saving ? 'Saving…' : initial ? `Update ${form.type}` : `Save ${form.type}`}
-        </button>
-        {!initial && (
-          <button type="button" onClick={() => persist(true)} disabled={saving}
-            className="btn-secondary flex-1 disabled:opacity-60">
-            Save &amp; add another
-          </button>
-        )}
-      </div>
-      {initial && (
-        <div className="text-center mt-2">
-          <button type="button" onClick={del}
-            className="ui-action text-terra hover:underline min-h-[44px]">
-            Delete
-          </button>
-        </div>
-      )}
-    </div>
+    <FormFooter
+      onCancel={onClose}
+      saving={saving}
+      primary={{ label: initial ? 'Save changes' : `Add ${form.type}`, onClick: () => void persist(false) }}
+      secondary={initial ? undefined : { label: 'Add & start another', onClick: () => void persist(true) }}
+      destructive={initial ? { label: 'Delete', onClick: () => void del() } : undefined}
+    />
   );
   const member = members.find(m => m.id === form.memberId);
   const detailsLine = [
@@ -605,9 +593,8 @@ export default function TransactionFormModal(props: Props) {
           <Chip on={form.date === yStr} onClick={() => setForm(f => ({ ...f, date: yStr }))}>Yesterday</Chip>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <input type="date" value={form.date}
-            onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-            className="input h-[44px] py-0 px-3 w-full min-w-0" aria-label="Pick a date" />
+          {/* v10.148.0 (design audit H6) — shown in the household's date format, not the browser's mm/dd/yyyy. */}
+          <DateField label="Pick a date" value={form.date} onChange={v => setForm(f => ({ ...f, date: v }))} />
           <button type="button" onClick={() => setShowTimeDial(v => !v)}
             className="input h-[44px] py-0 px-3 w-full min-w-0 flex items-center justify-center gap-1.5 num"
             aria-label="Pick a time" aria-expanded={showTimeDial}>
@@ -637,7 +624,7 @@ export default function TransactionFormModal(props: Props) {
       {payingModes.length > 0 && <Field label="Payment mode">
         <Select value={form.paymentMode} onChange={e => setForm(f => ({ ...f, paymentMode: e.target.value as PaymentMode | '' }))}>
           <option value="">Not specified</option>
-          {payingModes.map(mode => <option key={mode} value={mode}>{PAYMENT_MODE_LABEL[mode]}</option>)}
+          {payingModes.map(mode => <option key={mode} value={mode}>{paymentModeLabel(mode, profile.baseCurrency)}</option>)}
         </Select>
       </Field>}
 

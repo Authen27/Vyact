@@ -64,8 +64,10 @@ describe('A6 · forms and onboarding', () => {
     expect(at('<AmountField value={form.amount}')).toBeLessThan(at('<SegmentedControl label="Transaction type"'));
     expect(at('<SegmentedControl label="Transaction type"')).toBeLessThan(at('aria-label="Description"'));
     expect(at('aria-label="Description"')).toBeLessThan(at('testId="txn-category"'));
-    expect(s).toMatch(/className="btn-secondary flex-1 disabled:opacity-60">\n\s*Save &amp; add another/);
-    expect(s).toMatch(/<div className="grid grid-cols-2 gap-2">\n\s*<input type="date"[^]*?className="input h-\[44px\][^]*?aria-label="Pick a time"/);
+    // v10.148.0 (H2/M5) — the shared footer: "Add & start another" beside "Add expense".
+    expect(s).toMatch(/secondary=\{initial \? undefined : \{ label: 'Add & start another'/);
+    // v10.148.0 (H6) — the date shows in the household's format (DateField), beside the time.
+    expect(s).toMatch(/<div className="grid grid-cols-2 gap-2">[^]*?<DateField label="Pick a date"[^]*?aria-label="Pick a time"/);
     expect(s).toMatch(/data-testid="txn-all-details" aria-expanded=\{showDetails\}/);
     expect(s).toMatch(/form\.excluded \? 'not in totals' : 'counted in totals'/);
   });
@@ -84,7 +86,8 @@ describe('A6 · forms and onboarding', () => {
     const s = read('components/debts/DebtFormModal.tsx');
     const titles = [...s.matchAll(/<FormSection title="([^"]+)"/g)].map(m => m[1]);
     expect(titles).toEqual(['The loan', 'Repayment', 'Paying it']);
-    expect(s).toMatch(/The standard EMI for these terms is \{money\(suggested\)\}\.\{' '\}/);
+    // v10.148.0 (M3) — calculated from the terms; Use puts it back after a typed figure.
+    expect(s).toMatch(/Calculated from these terms: \{money\(suggested\)\}\.\{' '\}/);
     expect(s).toMatch(/>Use \{money\(suggested\)\}<\/button>/);
     expect(s).not.toMatch(/standard: \$\{money/);
   });

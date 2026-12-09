@@ -51,7 +51,8 @@ export interface SplitBuildContext {
 
 export type SplitBuild =
   | { ok: true; txn: Transaction; others: string[] }
-  | { ok: false; error: string; field?: 'category' };
+  /** v10.148.0 (design audit H3) — the part of the form an error belongs to, shown under it. */
+  | { ok: false; error: string; field?: 'category' | 'amount' | 'account' | 'people' | 'shares' };
 
 /** An even split of `bill` across `n` people, as typed shares; the rounding remainder goes to the first. */
 export function evenShares(bill: number, n: number): string[] {
@@ -63,36 +64,39 @@ export function evenShares(bill: number, n: number): string[] {
   return shares.map(s => (bill > 0 ? s.toFixed(2) : ''));
 }
 
-/** Who a participant is: their email in the cloud, their name on this device. */
-export const splitPersonId = (p: SplitPersonDraft, cloudActive: boolean) => (cloudActive ? (p.email ?? '').trim() : p.name.trim());
+/** Who a participant is. v10.148.0 (design audit M6): in the cloud, their email when given — an email is only
+ *  needed to notify them — else their name; on this device, their name. */
+export const splitPersonId = (p: SplitPersonDraft, cloudActive: boolean) =>
+  (cloudActive ? ((p.email ?? '').trim() || p.name.trim()) : p.name.trim());
 
 export function buildSplitTxn(draft: SplitDraft, ctx: SplitBuildContext): SplitBuild {
   const { initial, cloudActive } = ctx;
   const amount = parseAmount(draft.amount);
-  if (isNaN(amount) || amount <= 0) return { ok: false, error: 'Enter a valid total greater than 0' };
+  if (isNaN(amount) || amount <= 0) return { ok: false, error: 'Enter the total, more than 0', field: 'amount' };
   if (!draft.category) return { ok: false, error: 'Choose a category', field: 'category' };
   if (ctx.accountRequired && !draft.paymentMethod) {
-    return { ok: false, error: `Choose an account this was ${draft.type === 'income' ? 'paid into' : 'paid with'}` };
+    return { ok: false, error: `Choose an account this was ${draft.type === 'income' ? 'paid into' : 'paid with'}`, field: 'account' };
   }
   const parts = draft.participants
     .map(p => ({ ...p, shareNum: parseAmount(p.share) }))
     .filter(p => (p.isYou || splitPersonId(p, cloudActive)) && !isNaN(p.shareNum) && p.shareNum >= 0);
   const you = parts.find(p => p.isYou);
-  if (!you) return { ok: false, error: 'A split needs your share' };
-  if (parts.length < 2) return { ok: false, error: 'Add at least one other participant' };
+  if (!you) return { ok: false, error: 'A split needs your share', field: 'shares' };
+  if (parts.length < 2) return { ok: false, error: 'Add at least one other person', field: 'people' };
   if (parts.some(p => !p.isYou && !splitPersonId(p, cloudActive))) {
-    return { ok: false, error: cloudActive ? 'Every participant needs an email' : 'All participants must have a name' };
+    return { ok: false, error: 'Give everyone a name', field: 'people' };
   }
   const sum = parts.reduce((s, p) => s + p.shareNum, 0);
   if (Math.abs(sum - amount) > 0.01) {
-    return { ok: false, error: `Shares (${sum.toFixed(2)}) must add up to the total (${amount.toFixed(2)})` };
+    return { ok: false, error: `Shares (${sum.toFixed(2)}) must add up to the total (${amount.toFixed(2)})`, field: 'shares' };
   }
 
-  // v10.59.0 (owner, items 1–3) — shared by email only, never with yourself.
-  const others = cloudActive ? parts.filter(p => !p.isYou).map(p => (p.email ?? '').trim().toLowerCase()) : [];
+  // v10.59.0 (owner, items 1–3) — shared by email only, never with yourself. v10.148.0 (M6): a person with no
+  // email is on the split by name and is not notified.
+  const others = cloudActive ? parts.filter(p => !p.isYou && (p.email ?? '').trim()).map(p => (p.email ?? '').trim().toLowerCase()) : [];
   for (let i = 0; i < others.length; i++) {
     const problem = participantEmailProblem(others[i], ctx.ownEmail, others.slice(0, i));
-    if (problem) return { ok: false, error: `${others[i] || 'A participant'}: ${problem}` };
+    if (problem) return { ok: false, error: `${others[i] || 'A participant'}: ${problem}`, field: 'people' };
   }
 
   const fullDebit = draft.type === 'expense' && (initial ? initial.split?.fullDebit === true : true);

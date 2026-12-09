@@ -32,7 +32,7 @@ import { fmt, fmtNet, fmtSigned, dateKeyIn } from '../lib/format';
 import { getCat } from '../constants';
 import { spring } from '../lib/motion';
 import {
-  PAYMENT_MODE_LABEL, STALE_AFTER_DAYS, accountGroup, accountsSummary, cardFigures, nextDueDate, staleDays,
+  paymentModeLabel, STALE_AFTER_DAYS, accountGroup, accountsSummary, cardFigures, nextDueDate, staleDays,
 } from '../lib/accountsView';
 import type { Account, Transaction } from '../types';
 import PageHead from '../components/ui/PageHead';
@@ -332,7 +332,7 @@ function AccountRow({ acc, balance, currency, now, ledgerOpen, onOpen, onReconci
     line = 'Notes and coins you hold';
   } else {
     line = acc.paymentModes?.length
-      ? acc.paymentModes.map(m => PAYMENT_MODE_LABEL[m]).join(' · ')
+      ? acc.paymentModes.map(m => paymentModeLabel(m, currency)).join(' · ')
       : 'Add the payment modes you use';
   }
   const stale = days !== null;

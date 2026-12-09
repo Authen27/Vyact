@@ -21,7 +21,8 @@ export default function AddFab() {
   const openAddDebt   = useStore(s => s.openAddDebt);
   const openAddAsset  = useStore(s => s.openAddAsset);
   const openAddSplit  = useStore(s => s.openAddSplit);
-  const pageEntity = usePageAction()?.entity;
+  const pageAction = usePageAction();
+  const pageEntity = pageAction?.entity;
 
   const dir = useScrollDirection();
   const [open, setOpen] = useState(false);
@@ -48,6 +49,9 @@ export default function AddFab() {
 
   // (After the hooks so they run unconditionally — rules-of-hooks.)
   if (location.pathname.startsWith('/auth/') || location.pathname.startsWith('/onboarding')) return null;
+  // v10.148.0 (design audit L3) — one + per screen: a page with its own add button (in its header) has no
+  // floating + beside it; the floating + stays on pages that have none (Reports, Insights, Settings…).
+  if (pageAction) return null;
 
   const pick = (fn: () => void) => { setOpen(false); fn(); };
   const items: { entity: AddEntity; label: string; icon: ReactNode; run: () => void }[] = [

@@ -60,3 +60,65 @@ describe('L4 · a chip states its change; the definition sits behind an ⓘ', ()
     expect(nw.detail).not.toMatch(/Net worth = /);
   });
 });
+
+describe('H2/H3/M5 · one form shell, one validation pattern, one verb per object', () => {
+  const forms = [
+    'components/transactions/TransactionFormModal.tsx', 'components/budgets/BudgetFormModal.tsx',
+    'components/accounts/AccountFormModal.tsx', 'components/debts/DebtFormModal.tsx',
+    'components/splits/SplitFormModal.tsx', 'components/assets/AssetFormModal.tsx', 'pages/Recurring.tsx',
+  ];
+  it('UXA148-H2-001 · every entity form uses FormPage and the shared FormFooter', () => {
+    for (const f of forms) {
+      const s = src(f);
+      expect(s, f).toMatch(/<FormPage[\s>]/);
+      expect(s, f).toMatch(/<FormFooter[\s>]/);
+      expect(s, f).not.toMatch(/HalfSheet/);
+    }
+  });
+  it('UXA148-H3-001 · no form disables Save to mean "not ready", and none shows an error before input', () => {
+    expect(src('components/accounts/AccountFormModal.tsx')).not.toMatch(/disabled=\{!canSubmit\}/);
+    expect(src('pages/Recurring.tsx')).not.toMatch(/Pick an account — without one/);
+    expect(src('components/budgets/BudgetFormModal.tsx')).toMatch(/next\.total = /);
+  });
+  it('UXA148-M5-001 · titles are sentence case', () => {
+    for (const f of forms) expect(src(f), f).not.toMatch(/title=\{[^}]*'(Add|Edit) [A-Z]/);
+  });
+});
+
+describe('H4 · wording follows the household, not India by default', async () => {
+  const { paymentModesFor, paymentModeLabel, accountNameExample } = await import('../accountsView');
+  it('UXA148-H4-001 · no UPI or Net banking outside INR; US says Check and Autopay; UK says Direct Debit', () => {
+    expect(paymentModesFor('bank', 'USD')).not.toContain('upi');
+    expect(paymentModesFor('credit_card', 'GBP')).not.toContain('upi_on_card');
+    expect(paymentModesFor('bank', 'INR')).toContain('upi');
+    expect(paymentModeLabel('cheque', 'USD')).toBe('Check');
+    expect(paymentModeLabel('auto_debit', 'USD')).toBe('Autopay');
+    expect(paymentModeLabel('auto_debit', 'GBP')).toBe('Direct Debit');
+    expect(paymentModeLabel('net_banking', 'EUR')).toBe('Bank transfer (SEPA)');
+    expect(paymentModeLabel('net_banking', 'INR')).toBe('Net banking');
+    expect(accountNameExample('bank', 'USD')).not.toMatch(/HDFC/);
+  });
+  it('UXA148-H4-002 · the loan form says "Monthly payment" outside INR and "Loan amount" everywhere', () => {
+    const s = src('components/debts/DebtFormModal.tsx');
+    expect(s).toContain("const payWord = isInr ? 'EMI' : 'Monthly payment';");
+    expect(s).not.toMatch(/Sanctioned amount/);
+  });
+});
+
+describe('M6 · a split person needs a name; an email only to notify them', async () => {
+  const { splitPersonId } = await import('../splitBuild');
+  it('UXA148-M6-001 · in the cloud a name alone identifies a person', () => {
+    expect(splitPersonId({ name: 'Sam', share: '', isYou: false, paid: false }, true)).toBe('Sam');
+    expect(splitPersonId({ name: 'Sam', email: 'sam@example.com', share: '', isYou: false, paid: false }, true)).toBe('sam@example.com');
+  });
+});
+
+describe('M4 · the schedule form', () => {
+  it('UXA148-M4-001 · no default category, plain words, and Transfer', () => {
+    const s = src('pages/Recurring.tsx');
+    expect(s).toContain("setCategory(''); setAutoConfirm(true);");
+    expect(s).toContain('Same weekday (e.g. 2nd Tuesday)');
+    expect(s).toContain('After a number of payments');
+    expect(s).toContain("transfer:   { label: 'Transfer'");
+  });
+});

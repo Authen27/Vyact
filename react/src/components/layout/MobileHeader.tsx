@@ -8,7 +8,6 @@
 // small outlined + next to the bell (PH1 B′), since the page title row is
 // hidden on phones (X3).
 import { Link, useLocation } from 'react-router-dom';
-import { Plus } from 'lucide-react';
 import { useStore } from '../../store';
 import { Pip } from './Brand';
 import AccountMenu from './AccountMenu';
@@ -75,7 +74,8 @@ export default function MobileHeader() {
         >
           {/* v10.147.0 (UX audit G): a word beside the + ("+ Budget"), so it is not mistaken for the tab bar's
               + (which adds a transaction). */}
-          <Plus size={16} strokeWidth={2.2} aria-hidden />
+          {/* v10.148.0 (design audit L3) — words only ("Add budget"): the tab bar's + is the one + on a phone
+              screen, so this is not mistaken for it. */}
           <span aria-hidden>{shortAddLabel(plus.label)}</span>
         </button>
       )}
@@ -89,5 +89,6 @@ export default function MobileHeader() {
 /** "Add budget" → "Budget", "Create household" → "Household": the noun of the page's own add action. */
 function shortAddLabel(label: string): string {
   const noun = label.replace(/^\+\s*/, '').replace(/^(add|create|new)\s+(an?\s+)?/i, '').trim();
-  return noun ? noun.charAt(0).toUpperCase() + noun.slice(1) : 'Add';
+  // v10.148.0 (L3) — "Add budget", not "+ Budget".
+  return noun ? `Add ${noun.charAt(0).toLowerCase()}${noun.slice(1)}` : 'Add';
 }

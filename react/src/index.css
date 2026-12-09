@@ -675,6 +675,13 @@ body[data-consent-open] [data-install-banner] { display: none; }
 }
 .field-control:focus { border-color: hsl(var(--denim)); box-shadow: 0 0 0 3px hsl(var(--denim) / .22); }
 .field-control[aria-invalid="true"] { border-color: hsl(var(--terra)); }
+/* v10.148.0 (H6) — DateField: the native input is transparent over the formatted face; the face shows focus. */
+.date-field:focus-within > div[aria-hidden] { outline: 2px solid hsl(var(--denim)); outline-offset: 2px; }
+/* v10.148.0 (motion spec C) — an overlaid form rises into place (300 ms, house ease-out); reduced motion fades. */
+@keyframes sheet-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+.sheet-rise { animation: sheet-rise var(--ff-dur-3) var(--ff-ease-out) both; }
+@media (prefers-reduced-motion: reduce) { .sheet-rise { animation: sheet-fade 150ms linear both; } }
 /* v10.148.0 (motion spec H) — the save press: 80 ms to 0.97, released over 180 ms. */
 .save-press { transition: transform var(--ff-dur-2) var(--ff-ease-out), opacity var(--ff-dur-2); }
 .save-press:active:not(:disabled) { transform: scale(.97); transition-duration: var(--ff-dur-1); }

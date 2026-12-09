@@ -37,6 +37,9 @@ import { resolveParticipantNames } from '../../lib/sharedSplits';
 import { participantEmailProblem, needsConfirmation, confirmQuestion, splitSavedNotice, type ConfirmItem } from '../../lib/splitParticipants';
 import { buildSplitTxn, commitSplit, evenShares } from '../../lib/splitBuild';
 import Modal from '../ui/Modal';
+import FormFooter from '../ui/FormFooter';
+import DateField from '../ui/DateField';
+import { focusFirstInvalid } from '../../lib/formErrors';
 import type { Transaction } from '../../types';
 
 interface Props {
@@ -134,6 +137,8 @@ export default function SplitFormModal(props: Props) {
   const [suggestion, setSuggestion] = useState<CategorySuggestion | null>(null);
   const [catPicked, setCatPicked] = useState(false);
   const [catMissing, setCatMissing] = useState(false);
+  // v10.148.0 (design audit H3) — the one error, under the part of the form it belongs to.
+  const [formError, setFormError] = useState<{ field: 'amount' | 'account' | 'people' | 'shares'; message: string } | null>(null);
   const ownEmail = session?.user?.email ?? null;
 
   // v10.17 item 15 — a split is never paid from an investment account.
@@ -274,8 +279,16 @@ export default function SplitFormModal(props: Props) {
   function editShare(i: number, share: string) {
     setForm(f => ({ ...f, auto: false, participants: f.participants.map((x, j) => j === i ? { ...x, share } : x) }));
   }
-  function addParticipant() {
-    setForm(f => ({ ...f, participants: [...f.participants, { name: '', share: '', isYou: false, paid: false }] }));
+  function addParticipant(person?: { name: string; email?: string }) {
+    setFormError(null);
+    setForm(f => {
+      // A picked person fills the first empty row before a new one is added.
+      const empty = person ? f.participants.findIndex(p => !p.isYou && !p.name.trim() && !(p.email ?? '').trim()) : -1;
+      const row = { name: person?.name ?? '', email: person?.email, share: '', isYou: false, paid: false };
+      return empty >= 0
+        ? { ...f, participants: f.participants.map((p, i) => (i === empty ? { ...p, ...row } : p)) }
+        : { ...f, participants: [...f.participants, row] };
+    });
   }
   function removeParticipant(i: number) {
     setForm(f => ({ ...f, participants: f.participants.filter((_, j) => j !== i) }));
@@ -288,10 +301,12 @@ export default function SplitFormModal(props: Props) {
       memberId: defaultMemberId, time: nowTime(), today: today(), newId: uid,
     });
     if (!built.ok) {
-      if (built.field === 'category') setCatMissing(true);
-      toast(built.error, 'error');
+      if (built.field === 'category') { setCatMissing(true); focusFirstInvalid('[data-testid="txn-category"]'); }
+      else if (built.field) { setFormError({ field: built.field, message: built.error }); focusFirstInvalid(`[data-split-error="${built.field}"]`); }
+      else toast(built.error, 'error');
       return;
     }
+    setFormError(null);
 
     // v10.59.0 (owner, items 1–3) — each new person is confirmed before anything is saved.
     if (cloudActive && !confirmed) {
@@ -337,27 +352,37 @@ export default function SplitFormModal(props: Props) {
     }
   }
 
+  // v10.148.0 (design audit H2/M5) — the shared footer.
   const footer = (
-    <div className="flex items-center justify-between gap-2">
-      {editing ? (
-        <button type="button" onClick={del}
-          className="ui-action text-terra hover:underline min-h-[44px]">
-          Delete
-        </button>
-      ) : <span />}
-      <div className="flex gap-2">
-        <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button onClick={() => save()} disabled={saving}>{saving ? 'Saving…' : editing ? 'Update' : 'Add split'}</Button>
-      </div>
-    </div>
+    <FormFooter onCancel={onClose} saving={saving}
+      primary={{ label: editing ? 'Save changes' : 'Add split', onClick: () => void save() }}
+      destructive={editing ? { label: 'Delete', onClick: () => void del() } : undefined} />
   );
+
+  // v10.148.0 (design audit M6) — people to pick: household members first, then people from past splits.
+  const youName = (profile.name ?? '').trim().toLowerCase();
+  const peopleToPick = useMemo(() => {
+    const seen = new Set(form.participants.map(p => ((p.email ?? '').trim().toLowerCase() || p.name.trim().toLowerCase())).filter(Boolean));
+    const out: { name: string; email?: string }[] = [];
+    const push = (name: string, email?: string) => {
+      const key = (email ?? '').toLowerCase() || name.trim().toLowerCase();
+      if (!key || seen.has(key) || name.trim().toLowerCase() === youName) return;
+      seen.add(key); out.push({ name: name.trim() || (email ?? ''), email });
+    };
+    for (const m of members) if (m.id !== defaultMemberId) push(m.name);
+    for (const tx of [...transactions].sort((a, b) => (a.date < b.date ? 1 : -1))) {
+      for (const p of tx.split?.participants ?? []) if (!p.isYou) push(p.name || p.email || '', p.email);
+      if (out.length >= 8) break;
+    }
+    return out.slice(0, 8);
+  }, [members, defaultMemberId, transactions, form.participants, youName]);
 
   const sharesSum = form.participants.reduce((s, p) => s + (parseAmount(p.share) || 0), 0);
   const bill = parseAmount(form.amount) || 0;
   const sharesOk = Math.abs(sharesSum - bill) < 0.01 && bill > 0;
 
   return (
-    <FormPage open={open} onClose={onClose} title={editing ? 'Edit Split' : 'Add Split'} footer={footer} helpTopicId="split" className="ui-pilot">
+    <FormPage open={open} onClose={onClose} title={editing ? 'Edit split' : 'Add split'} footer={footer} helpTopicId="split" className="ui-pilot">
       {splitLocked && (
         <div className="well mb-3 px-3 py-2 text-[12px] leading-snug text-ink-mid">
           A member has already settled, so the total, type and settled rows are locked. You can still edit unpaid members.
@@ -376,8 +401,8 @@ export default function SplitFormModal(props: Props) {
 
       {/* Total amount hero. */}
       <div className="py-1 mb-1">
-        <AmountField value={form.amount} currencySymbol={currencySymbol}
-          onChange={splitLocked ? () => {} : v => setForm(f => ({ ...f, amount: v }))} />
+        <AmountField value={form.amount} currencySymbol={currencySymbol} error={formError?.field === 'amount' ? formError.message : undefined}
+          onChange={splitLocked ? () => {} : v => { setFormError(null); setForm(f => ({ ...f, amount: v })); }} />
       </div>
       <div className="text-center mono-label mb-2">Total {isIncome ? 'payout' : 'bill'} — only your share counts toward you</div>
 
@@ -405,13 +430,12 @@ export default function SplitFormModal(props: Props) {
           <Chip on={form.date === addDaysISO(today(), -1)} onClick={() => setForm(f => ({ ...f, date: addDaysISO(today(), -1) }))}>Yesterday</Chip>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <input type="date" value={form.date}
-            onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-            className="input h-[44px] py-0 px-3 w-full min-w-0" aria-label="Pick a date" />
+          {/* v10.148.0 (design audit H6) — in the household's date format. */}
+          <DateField label="Pick a date" value={form.date} onChange={v => setForm(f => ({ ...f, date: v }))} />
         </div>
-        <Field label={isIncome ? 'Paid into' : 'Paid with'}>
+        <Field label={isIncome ? 'Paid into' : 'Paid with'} error={formError?.field === 'account' ? formError.message : undefined}>
           <Select value={form.paymentMethod} required={accountRequired}
-            onChange={event => setForm(f => ({ ...f, paymentMethod: event.target.value }))}>
+            onChange={event => { setFormError(null); setForm(f => ({ ...f, paymentMethod: event.target.value })); }}>
             <option value="">Choose account</option>
             {accounts.map(account => <option key={account.value} value={account.value}>{acctEmoji(account.kind)} {account.label}</option>)}
           </Select>
@@ -422,16 +446,24 @@ export default function SplitFormModal(props: Props) {
           and "By amount" turns them into fields (the even-split link under the list is gone). */}
       <div className="mt-4">
         <div className="flex items-center justify-between gap-2 mb-1.5">
-          <div className="mono-label">{cloudActive ? 'Who’s in · tag by email' : 'People'}</div>
+          <div className="mono-label">Who’s in</div>
           {cloudActive && (
             <datalist id="split-email-suggestions">
               {emailSuggestions.map(e => <option key={e} value={e} />)}
             </datalist>
           )}
           {!splitLocked && (
-            <button type="button" onClick={addParticipant} className="empty-link">+ Add person</button>
+            <button type="button" onClick={() => addParticipant()} className="empty-link">+ Add by name</button>
           )}
         </div>
+        {/* M6 — tap a household member or someone from a past split; no email needed. */}
+        {!splitLocked && peopleToPick.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-2.5" role="group" aria-label="Add someone">
+            {peopleToPick.map(person => (
+              <Chip key={`${person.email ?? ''}|${person.name}`} onClick={() => addParticipant(person)}>+ {person.name}</Chip>
+            ))}
+          </div>
+        )}
         {!splitLocked && (
           <div className="mb-2.5">
             <SegmentedControl label="How to split" value={form.auto ? 'equal' : 'amount'}
@@ -449,21 +481,10 @@ export default function SplitFormModal(props: Props) {
                 <div className="flex items-center gap-2">
                   {p.isYou ? (
                     <div className="input flex-1 py-1.5 flex items-center text-ink-dim">You</div>
-                  ) : cloudActive ? (
-                    <input className="input flex-1 py-1.5" type="email" value={p.email ?? ''}
-                      placeholder="Tag someone by email — e.g. sam@email.com"
-                      list="split-email-suggestions" autoComplete="off"
-                      disabled={rowLocked}
-                      onChange={e => updateEmail(i, e.target.value)}
-                      onBlur={e => resolveEmail(e.target.value)}
-                      onKeyDown={e => {
-                        if (!rowLocked && (e.key === 'Backspace' || e.key === 'Delete') && !p.email && form.participants.length > 2) {
-                          e.preventDefault(); removeParticipant(i);
-                        }
-                      }} />
                   ) : (
-                    <input className="input flex-1 py-1.5" value={p.name} placeholder="Name" disabled={rowLocked}
-                      onChange={e => updateName(i, e.target.value)} />
+                    <input className="input flex-1 py-1.5" value={p.name} placeholder="Name" aria-label="Name" disabled={rowLocked}
+                      aria-invalid={formError?.field === 'people' && !p.name.trim() && !(p.email ?? '').trim() ? true : undefined}
+                      onChange={e => { setFormError(null); updateName(i, e.target.value); }} />
                   )}
                   {form.auto ? (
                     <span className="num w-24 text-right text-ink flex-shrink-0" aria-label={`${p.isYou ? 'Your' : `${p.name || p.email || 'Their'}`} share`}>
@@ -480,6 +501,14 @@ export default function SplitFormModal(props: Props) {
                       className="text-ink-dim hover:text-terra w-11 h-11 flex-shrink-0 flex items-center justify-center" aria-label="Remove participant">✕</button>
                   ) : <span className="w-11 flex-shrink-0" />}
                 </div>
+                {/* M6 — in the cloud an email is optional: only needed to notify them. */}
+                {!p.isYou && cloudActive && (
+                  <input className="input w-full py-1.5 text-[13px]" type="email" value={p.email ?? ''}
+                    placeholder="Email, to notify them (optional)" aria-label={`Email for ${p.name || 'this person'} (optional)`}
+                    list="split-email-suggestions" autoComplete="off" disabled={rowLocked}
+                    onChange={e => updateEmail(i, e.target.value)}
+                    onBlur={e => resolveEmail(e.target.value)} />
+                )}
                 {rowLocked && (
                   <div className="text-[12px] text-sage pl-1">✓ Settled, so this row is locked</div>
                 )}
@@ -498,6 +527,9 @@ export default function SplitFormModal(props: Props) {
             );
           })}
         </div>
+        {(formError?.field === 'people' || formError?.field === 'shares') && (
+          <p role="alert" tabIndex={-1} data-split-error={formError.field} className="text-[12px] mt-2 text-terra outline-none">{formError.message}</p>
+        )}
         {!form.auto && (
           <div className="mt-2 text-[12px]" style={{ color: sharesOk ? 'var(--good-text)' : 'var(--warn-text)' }}>
             Shares add up to {fmt(sharesSum, form.currency)} of {fmt(bill, form.currency)}{sharesOk ? ' ✓' : ' — they must match'}

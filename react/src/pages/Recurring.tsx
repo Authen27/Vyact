@@ -11,7 +11,10 @@ import CategoryPicker from '../components/ui/CategoryPicker';
 import { Field, Select } from '../components/ui/Input';
 import { AmountField } from '../components/ui/NumericKeypad';
 import { parseAmount } from '../lib/amountInput';
-import HalfSheet from '../components/ui/HalfSheet';
+import FormPage from '../components/ui/FormPage';
+import FormFooter from '../components/ui/FormFooter';
+import DateField from '../components/ui/DateField';
+import { focusFirstInvalid, type FieldErrors } from '../lib/formErrors';
 import FormSection from '../components/ui/FormSection';
 import SegmentedControl from '../components/ui/SegmentedControl';
 import { scheduleSummary } from '../lib/scheduleSummary';
@@ -31,13 +34,16 @@ import { confirmSheet } from '../lib/confirmSheet';
 import { deleteScheduleRequest } from '../lib/confirmCopy';
 import { METRIC } from '../lib/glossary';
 
-type SchedType = 'expense' | 'income' | 'investment';
+// v10.148.0 (design audit M4) — a transfer too: a savings sweep or a SIP paid from one account into another.
+type SchedType = 'expense' | 'income' | 'transfer' | 'investment';
+type SchedField = 'amount' | 'name' | 'category' | 'account' | 'to' | 'until';
 type MonthlyMode = 'dom' | 'nth';
 type EndsKind = 'never' | 'count' | 'until';
 
 const TYPE_META: Record<SchedType, { label: string; emoji: string }> = {
   expense:    { label: 'Expense',    emoji: '💸' },
   income:     { label: 'Income',     emoji: '💰' },
+  transfer:   { label: 'Transfer',   emoji: '🔄' },
   investment: { label: 'Investment', emoji: '📈' },
 };
 
@@ -167,9 +173,14 @@ export default function Recurring() {
   const [annualMonth, setAnnualMonth] = useState<number>(todayMonth());
   const [annualDay, setAnnualDay] = useState<number>(todayDom());
 
+  // v10.148.0 (design audit H3) — what is missing, under its field, after Save (never before any input).
+  const [errors, setErrors] = useState<FieldErrors<SchedField>>({});
+  const clearErr = (k: SchedField) => setErrors(e => (e[k] ? { ...e, [k]: undefined } : e));
+
   function resetForm() {
+    // v10.148.0 (design audit M4) — no category is chosen for the person (it opened on Rent / Mortgage).
     setType('expense'); setFreq('monthly'); setName(''); setAmount('');
-    setCategory('rent_mortgage'); setAutoConfirm(true); setReminderLead(3);
+    setCategory(''); setAutoConfirm(true); setReminderLead(3); setErrors({});
     setOwnerMemberId(''); setEndsKind('never'); setEndsCount('12');
     setEndsUntil(addDaysISO(today(), 365)); setRuleInterval(1); setShortMonthPolicy('last_day');
     setAccountId(''); setToAccountId('');
@@ -219,17 +230,20 @@ export default function Recurring() {
       openAddDebt({ mode: 'new', name: name.trim() || 'Loan', ...(emi > 0 ? { emi } : {}), autoRecord: true });
       return;
     }
-    if (!name || !amount) { toast('Enter a name and amount', 'error'); return; }
-    // Refuse to save a schedule that cannot produce a storable transaction.
-    // `ck_txn_accounts_by_type` rejects an account-less row with 23514, and the
-    // failure used to surface only as a transaction that silently never synced.
-    if (!accountId) { toast('Choose an account for this schedule', 'error'); return; }
-    if (type === 'investment' && !toAccountId) {
-      toast('Choose the investment to put this into', 'error'); return;
-    }
-    if (endsKind === 'until' && (!endsUntil || endsUntil < today())) {
-      toast('Choose an end date from today on', 'error'); return;
-    }
+    // v10.148.0 (design audit H3) — every problem under its field at once, focus on the first.
+    // Refuse to save a schedule that cannot produce a storable transaction: `ck_txn_accounts_by_type` rejects an
+    // account-less row with 23514, and the failure used to surface only as a transaction that never synced.
+    const e: FieldErrors<SchedField> = {};
+    if (!(parseAmount(amount) > 0)) e.amount = 'Enter the amount';
+    if (!name.trim()) e.name = 'Describe it — e.g. Rent, Salary';
+    if ((type === 'expense' || type === 'income') && !category) e.category = 'Choose a category';
+    if (!accountId) e.account = type === 'income' ? 'Choose the account it goes into' : 'Choose the account it comes from';
+    if (type === 'investment' && !toAccountId) e.to = 'Choose the investment to put this into';
+    if (type === 'transfer' && !toAccountId) e.to = 'Choose the account it goes into';
+    if (type === 'transfer' && toAccountId && toAccountId === accountId) e.to = 'Choose a different account from the one it comes from';
+    if (endsKind === 'until' && (!endsUntil || endsUntil < today())) e.until = 'Choose an end date from today on';
+    setErrors(e);
+    if (Object.values(e).some(Boolean)) { focusFirstInvalid(); return; }
     const rule = buildRule();
     const policy: ShortMonthPolicy = needsMonthEndRule ? shortMonthPolicy : 'last_day';
     const dom = (freq === 'monthly' || freq === 'custom_day') && monthlyMode === 'dom' ? dayOfMonth : undefined;
@@ -257,7 +271,7 @@ export default function Recurring() {
       transactionTemplate: {
         ...(editing?.transactionTemplate || {}),
         type, amount: parseAmount(amount), description: name,
-        category: type === 'investment' ? '' : category,
+        category: type === 'investment' || type === 'transfer' ? '' : category,
         currency: baseCur, recurring: freq === 'custom_day' ? 'monthly' : freq,
         memberId: ownerMemberId || undefined,
         // The per-type matrix `ck_txn_accounts_by_type` enforces: an expense
@@ -266,8 +280,9 @@ export default function Recurring() {
         // default is omitted, never sent as explicit null.
         // v10.26.0 (R4) — an investment moves money FROM an account INTO an
         // asset, so it names `assetId`, never a second account.
+        // v10.148.0 (M4) — a transfer moves FROM one account TO another (both named).
         accountId:   type === 'income' ? undefined : (accountId || undefined),
-        toAccountId: type === 'income' ? (accountId || undefined) : undefined,
+        toAccountId: type === 'income' ? (accountId || undefined) : type === 'transfer' ? (toAccountId || undefined) : undefined,
         assetId:     type === 'investment' ? (toAccountId || undefined) : undefined,
       },
       frequency: freq,
@@ -308,11 +323,12 @@ export default function Recurring() {
       const n = parseAmount(amount);
       return scheduleSummary({
         amount: n > 0 ? fmt(n, baseCur) : '',
-        what: name.trim() || (type === 'investment' ? 'investment' : getCat(category).label),
+        what: name.trim() || (type === 'investment' ? 'investment' : type === 'transfer' ? 'transfer' : category ? getCat(category).label : ''),
         rule,
         type,
         account: accounts.find(a => a.id === accountId)?.name,
-        into: type === 'investment' ? investmentAssets.find(a => a.id === toAccountId)?.name : undefined,
+        into: type === 'investment' ? investmentAssets.find(a => a.id === toAccountId)?.name
+          : type === 'transfer' ? accounts.find(a => a.id === toAccountId)?.name : undefined,
         autoConfirm,
         nextDue: scheduleDatesAfterSave(rule, policy, editing)?.nextDueDate ?? null,
         todayISO: today(),
@@ -324,16 +340,19 @@ export default function Recurring() {
 
   function populateFromSchedule(s: RecurringSchedule) {
     setEditing(s);
-    setType((['expense','income','investment'] as const).includes(s.transactionTemplate.type as SchedType) ? s.transactionTemplate.type as SchedType : 'expense');
+    setErrors({});
+    const sType = (['expense','income','transfer','investment'] as const).includes(s.transactionTemplate.type as SchedType) ? s.transactionTemplate.type as SchedType : 'expense';
+    setType(sType);
     setFreq(s.frequency);
     setName(s.transactionTemplate.description);
     setAmount(String(s.transactionTemplate.amount));
-    setCategory(s.transactionTemplate.category || 'rent_mortgage');
+    setCategory(s.transactionTemplate.category || '');
     setAutoConfirm(s.autoConfirm);
     setReminderLead(([1,3,7] as const).includes(s.reminderLeadDays as 1|3|7) ? (s.reminderLeadDays as 1|3|7) : 3);
     setOwnerMemberId(s.ownerMemberId ?? s.transactionTemplate.memberId ?? '');
-    setAccountId(s.transactionTemplate.accountId ?? '');
-    setToAccountId(s.transactionTemplate.assetId ?? s.transactionTemplate.toAccountId ?? '');
+    // An income's account is its destination (toAccountId); every other type's is its source.
+    setAccountId((sType === 'income' ? s.transactionTemplate.toAccountId : s.transactionTemplate.accountId) ?? '');
+    setToAccountId(sType === 'income' ? '' : (s.transactionTemplate.assetId ?? s.transactionTemplate.toAccountId ?? ''));
     // Restore the sub-fields from the schedule's rule — its RRULE, or the one its columns describe
     // (W3e: a legacy weekly schedule used to reopen on today's weekday, not its own).
     const r = ruleOf(s);
@@ -505,26 +524,16 @@ export default function Recurring() {
         }
       </Panel>
 
-      <HalfSheet open={open} onClose={() => { setOpen(false); setEditing(null); }} title={editing ? 'Edit Recurring Schedule' : 'Add Recurring Schedule'}
+      {/* v10.148.0 (design audit H2) — the shared form shell (was a centred sheet), drawn over the page. */}
+      <FormPage overlay open={open} onClose={() => { setOpen(false); setEditing(null); }} title={editing ? 'Edit schedule' : 'Add schedule'}
+        helpTopicId="recurring"
         footer={
-          <div>
-            <button type="button" onClick={save} disabled={saving} aria-busy={saving}
-              className="btn-primary w-full h-[50px] text-[15.5px] rounded-r3 disabled:opacity-60">
-              {saving ? 'Saving…' : editing ? 'Update schedule' : 'Save schedule'}
-            </button>
-            <div className="flex justify-center gap-6 mt-1">
-              <button type="button" onClick={() => { setOpen(false); setEditing(null); }}
-                className="min-h-[44px] px-2 text-[13.5px] font-medium text-ink-mid hover:text-ink">
-                Cancel
-              </button>
-              {editing && (
-                <button type="button" onClick={async () => { if (await deleteSchedule(editing)) { setOpen(false); setEditing(null); } }}
-                  className="min-h-[44px] px-2 text-[13.5px] font-medium" style={{ color: 'var(--crit-text)' }}>
-                  Delete schedule
-                </button>
-              )}
-            </div>
-          </div>
+          <FormFooter
+            onCancel={() => { setOpen(false); setEditing(null); }}
+            saving={saving}
+            primary={{ label: editing ? 'Save changes' : 'Add schedule', onClick: () => void save() }}
+            destructive={editing ? { label: 'Delete schedule', onClick: () => { void (async () => { if (await deleteSchedule(editing)) { setOpen(false); setEditing(null); } })(); } } : undefined}
+          />
         }
       >
         {/* Aurora 4.0 RE1 — one live line on what this schedule will do, above ten-plus controls. */}
@@ -538,8 +547,8 @@ export default function Recurring() {
         <FormSection title="What">
         {/* Track chips — centered, matches Add Transaction's board M4 row. */}
         <div className="flex gap-1.5 flex-wrap justify-center mb-3">
-          {(['expense', 'income', 'investment'] as const).map(t => (
-            <Chip key={t} on={type === t} onClick={() => setType(t)}>
+          {(['expense', 'income', 'transfer', 'investment'] as const).map(t => (
+            <Chip key={t} on={type === t} onClick={() => { setType(t); setErrors({}); }}>
               <span aria-hidden>{TYPE_META[t].emoji}</span>{TYPE_META[t].label}
             </Chip>
           ))}
@@ -547,18 +556,21 @@ export default function Recurring() {
 
         {/* Amount hero — bare, same as Add Transaction. */}
         <div className="py-1 mb-1">
-          <AmountField value={amount} currencySymbol={CURRENCIES[baseCur]?.symbol ?? '$'} onChange={setAmount} />
+          <AmountField value={amount} currencySymbol={CURRENCIES[baseCur]?.symbol ?? '$'} error={errors.amount}
+            onChange={v => { clearErr('amount'); setAmount(v); }} />
         </div>
 
         <div className="mt-4">
           <div className="ui-label mb-1.5">Description</div>
-          <input className="input w-full" value={name} onChange={e => setName(e.target.value)}
-            placeholder="e.g. Rent · Salary · SIP" aria-label="Description" />
+          <input className="input w-full" value={name} onChange={e => { clearErr('name'); setName(e.target.value); }}
+            placeholder="e.g. Rent · Salary · Savings" aria-label="Description" aria-invalid={errors.name ? true : undefined} />
+          {errors.name && <p role="alert" className="text-[12px] mt-2 text-terra">{errors.name}</p>}
         </div>
 
-        {type !== 'investment' && (
+        {(type === 'expense' || type === 'income') && (
           <div className="mt-4">
-            <CategoryPicker type={type} value={category} onChange={setCategory} exclude={['loan_emi']} />
+            <CategoryPicker type={type} value={category} onChange={c => { clearErr('category'); setCategory(c); }} exclude={['loan_emi']}
+              error={errors.category} />
           </div>
         )}
 
@@ -571,27 +583,36 @@ export default function Recurring() {
             schedules inherited an account from their source transaction, which
             is why only form-created ones were affected. */}
         <div className="mt-4">
-          <Field label={type === 'income' ? 'Deposit to' : type === 'investment' ? 'Invest from' : 'Pay from'}>
-          <Select value={accountId} onChange={event => setAccountId(event.target.value)} required>
+          <Field label={type === 'income' ? 'Deposit to' : type === 'investment' ? 'Invest from' : type === 'transfer' ? 'From' : 'Pay from'} error={errors.account}>
+          <Select value={accountId} onChange={event => { clearErr('account'); setAccountId(event.target.value); }} required>
             <option value="">Choose account</option>
             {accounts.filter(a => a.isArchived !== true).map(a => (
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
           </Select>
           </Field>
-          {!accountId && (
-            <div className="mt-1.5 text-[12px] text-terra">
-              Pick an account — without one this schedule&apos;s transactions cannot sync.
-            </div>
-          )}
         </div>
+
+        {/* v10.148.0 (M4) — a transfer's destination: another of the household's accounts. */}
+        {type === 'transfer' && (
+          <div className="mt-4">
+            <Field label="To" error={errors.to}>
+            <Select value={toAccountId} onChange={event => { clearErr('to'); setToAccountId(event.target.value); }} required>
+              <option value="">Choose account</option>
+              {accounts.filter(a => a.isArchived !== true && a.id !== accountId && (a.kind === 'bank' || a.kind === 'cash' || a.kind === 'credit_card')).map(a => (
+                <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+            </Select>
+            </Field>
+          </div>
+        )}
 
         {/* An investment is spend-neutral: it moves money BETWEEN two accounts,
             so it needs a destination as well as a source. */}
         {type === 'investment' && (
           <div className="mt-4">
-            <Field label="Invest into" hint={investmentAssets.length === 0 ? 'Add an investment in Net Worth first.' : undefined}>
-            <Select value={toAccountId} onChange={event => setToAccountId(event.target.value)} required disabled={investmentAssets.length === 0}>
+            <Field label="Invest into" error={errors.to} hint={investmentAssets.length === 0 ? 'Add an investment in Net Worth first.' : undefined}>
+            <Select value={toAccountId} onChange={event => { clearErr('to'); setToAccountId(event.target.value); }} required disabled={investmentAssets.length === 0}>
               <option value="">Choose investment</option>
               {investmentAssets.map(a => (
                 <option key={a.id} value={a.id}>{a.name}</option>
@@ -644,7 +665,7 @@ export default function Recurring() {
             <div className="ui-label mb-1.5">Repeat on</div>
             <div className="flex gap-1.5 mb-2">
               <Chip on={monthlyMode === 'dom'} onClick={() => setMonthlyMode('dom')}>Day of month</Chip>
-              <Chip on={monthlyMode === 'nth'} onClick={() => setMonthlyMode('nth')}>Nth weekday</Chip>
+              <Chip on={monthlyMode === 'nth'} onClick={() => setMonthlyMode('nth')}>Same weekday (e.g. 2nd Tuesday)</Chip>
             </div>
             {monthlyMode === 'dom' ? (
               <div className="flex items-center gap-2">
@@ -714,16 +735,16 @@ export default function Recurring() {
           <div className="ui-label mb-1.5">Ends</div>
           <div className="flex gap-1.5 flex-wrap items-center">
             <Chip on={endsKind === 'never'} onClick={() => setEndsKind('never')}>Never</Chip>
-            <Chip on={endsKind === 'count'} onClick={() => setEndsKind('count')}>After N times</Chip>
+            <Chip on={endsKind === 'count'} onClick={() => setEndsKind('count')}>After a number of payments</Chip>
             <Chip on={endsKind === 'until'} onClick={() => setEndsKind('until')}>On a date</Chip>
             {endsKind === 'count' && (
               <input type="number" min={1} value={endsCount} onChange={e => setEndsCount(e.target.value)}
-                placeholder="12" aria-label="Number of occurrences"
+                aria-label="Number of payments"
                 className="input h-[44px] py-0 px-2.5 w-20" />
             )}
             {endsKind === 'until' && (
-              <input type="date" min={today()} value={endsUntil} onChange={e => setEndsUntil(e.target.value)}
-                aria-label="Last date" className="input h-[44px] py-0 px-2.5" />
+              <DateField label="Last date" min={today()} value={endsUntil} error={errors.until}
+                onChange={v => { clearErr('until'); setEndsUntil(v); }} />
             )}
           </div>
           {endsKind === 'count' && editing && (
@@ -754,7 +775,7 @@ export default function Recurring() {
         </div>
 
         </FormSection>
-      </HalfSheet>
+      </FormPage>
     </div>
   );
 }
