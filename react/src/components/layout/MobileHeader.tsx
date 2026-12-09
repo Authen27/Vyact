@@ -8,6 +8,7 @@
 // small outlined + next to the bell (PH1 B′), since the page title row is
 // hidden on phones (X3).
 import { Link, useLocation } from 'react-router-dom';
+import { Search } from 'lucide-react';
 import { useStore } from '../../store';
 import { Pip } from './Brand';
 import AccountMenu from './AccountMenu';
@@ -20,7 +21,9 @@ function greeting(): string {
   return h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night';
 }
 
-export default function MobileHeader() {
+// v10.148.0 (design audit H5; Pip/search review §2) — search opens from an icon in the app bar (native pattern):
+// the same one search as desktop (pages, entries, Ask Pip), not a page-level box in the header stack.
+export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => void }) {
   const location = useLocation();
   const profile = useStore(s => s.profile);
   const pageAction = usePageAction();
@@ -80,6 +83,12 @@ export default function MobileHeader() {
         </button>
       )}
 
+      {onOpenSearch && (
+        <button type="button" onClick={onOpenSearch} aria-label="Search pages, entries, or ask Pip" data-testid="mobile-search"
+          className="flex-shrink-0 w-[38px] h-[38px] rounded-full flex items-center justify-center text-ink-mid bg-transparent border-none cursor-pointer">
+          <Search size={18} aria-hidden />
+        </button>
+      )}
       <NotificationCenter />
       <AccountMenu trigger="avatar" />
     </div>

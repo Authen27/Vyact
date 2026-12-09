@@ -71,7 +71,11 @@ export default function Transactions() {
   })();
   const initialCat = searchParams.get('cat') || 'all';
 
-  const [search,   setSearch]   = useState('');
+  // v10.148.0 (H5) — the universal search's "See all in Transactions" arrives as ?q=.
+  const [search,   setSearch]   = useState(() => searchParams.get('q') ?? '');
+  // On phones the page's search box stays folded behind an icon until it is wanted (the header stack was five
+  // rows deep before the first entry).
+  const [phoneSearch, setPhoneSearch] = useState(() => !!searchParams.get('q'));
   const [type,     setType]     = useState<TxnFilter>(initialType as TxnFilter);
   const [cat,      setCat]      = useState(initialCat);
   const [month,    setMonth]    = useState('all');
@@ -209,6 +213,18 @@ export default function Transactions() {
     return rows.sort((a, b) => compareTxnRecency(a.txn, b.txn));
   }, [txns, schedules, search, type, cat, month, memberId, selectedDate, ctx]);
 
+  // v10.148.0 (design audit H5) — while a search is on: how many entries match and what they add up to (income
+  // in, spending out; transfers and investments move money, so they count at zero).
+  const searchSummary = useMemo(() => {
+    if (!search.trim()) return null;
+    const rows = filtered.filter(i => !i.projected);
+    const net = rows.reduce((s, { txn }) => {
+      const amt = txn.split?.isSplit ? txn.split.yourShare : txn.amount;
+      return s + (txn.type === 'income' ? amt : txn.type === 'expense' ? -amt : 0);
+    }, 0);
+    return { count: rows.length, net };
+  }, [filtered, search]);
+
   // v9.6 — group the (already date-sorted desc) list into month+year sections
   // and reveal them a page at a time. The product brief: a long flat list is
   // hostile; show the most recent months as collapsible accordions and let the
@@ -311,7 +327,7 @@ export default function Transactions() {
       {/* Board B M1 — search + calendar-toggle live on one row, above the
           type rail (the board's first toolbar row). On lg+ the calendar
           lives permanently in the right rail, so the toggle is mobile/tablet-only. */}
-      <div className="mb-3 flex items-center gap-2">
+      <div className={`mb-3 flex items-center gap-2 ${phoneSearch || search ? '' : 'max-sm:hidden'}`}>
         <div className="relative flex-1 min-w-0">
           <Search
             size={15}
@@ -322,7 +338,9 @@ export default function Transactions() {
             ref={searchRef}
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search transactions…  ( / )"
+            // v10.148.0 (H5) — no keyboard hint in the placeholder; "/" is a desktop shortcut, said in the title.
+            placeholder="Search transactions…"
+            title="Shortcut: press / to search"
             aria-label="Search transactions"
             className="!pl-9 !pr-9"
           />
@@ -353,7 +371,16 @@ export default function Transactions() {
 
       {/* Aurora 4.0 X5 — the type filter is the shared SegRail, with Filters + ★ Views chips
           on the same row. */}
-      <div className="mb-3 flex items-center gap-2 flex-wrap">
+      <div className="mb-3 flex items-center gap-2 flex-wrap max-sm:flex-nowrap">
+        {/* Phones: search and the calendar fold into this row as icons (H5, header stack). */}
+        {!(phoneSearch || search) && (
+          <button type="button" onClick={() => { setPhoneSearch(true); requestAnimationFrame(() => searchRef.current?.focus()); }}
+            aria-label="Search transactions" className="sm:hidden flex-shrink-0 h-[30px] w-[30px] rounded-pill flex items-center justify-center text-ink-mid"
+            style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
+            <Search size={14} aria-hidden />
+          </button>
+        )}
+        <div className="min-w-0 max-sm:flex-1 max-sm:overflow-x-auto [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
         <SegRail<TxnFilter>
           label="Transaction type"
           value={type}
@@ -366,6 +393,7 @@ export default function Transactions() {
             { value: 'investment', label: 'Invest' },
           ]}
         />
+        </div>
         <button
           type="button"
           onClick={() => setShowFilters(true)}
@@ -385,7 +413,8 @@ export default function Transactions() {
           disabled={!filtered.some(i => !i.projected)}
           aria-label="Export these transactions as CSV"
           title="Export these transactions as CSV"
-          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-[11.5px] flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+          // v10.148.0 (H5) — a rare desktop task: not in the phone's filter row (Settings › Export CSV remains).
+          className="max-sm:hidden h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-[11.5px] flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         >
           <Download size={13} /> CSV
@@ -435,6 +464,13 @@ export default function Transactions() {
         </div>
       )}
 
+      {/* v10.148.0 (H5) — results explain themselves: "5 entries for “groceries” · −₹X". */}
+      {searchSummary && (
+        <p className="mb-2.5 text-[13px] text-ink-mid" role="status" data-testid="search-summary">
+          {searchSummary.count} {searchSummary.count === 1 ? 'entry' : 'entries'} for “{search.trim()}”
+          {searchSummary.count > 0 && <> · <span className="num text-ink">{fmtSigned(searchSummary.net, profile.baseCurrency)}</span></>}
+        </p>
+      )}
       <Panel>
         {/* Active-filter summary — search + Filters trigger now live in the
             toolbar above (board M1 row order); this strip just surfaces the
@@ -555,8 +591,21 @@ export default function Transactions() {
       </Panel>
       </div>
 
-      {/* Board B D1 — desktop right rail: month summary + heat calendar. */}
+      {/* Board B D1 — desktop right rail: month summary + heat calendar. v10.148.0 (H5): while a search is on,
+          the summary is the RESULTS' (count and total), and the calendar dims — it does not filter by the search. */}
       <aside className="hidden lg:flex flex-col gap-3.5 lg:sticky lg:top-[124px]">
+        {searchSummary ? (
+          <div className="rounded-r3 p-4" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }} data-testid="search-summary-rail">
+            <div className="mono-label mb-2">Search results</div>
+            <div className="flex justify-between items-center py-1 text-[13px]">
+              <span className="text-ink-dim">Entries</span><b className="num text-ink">{searchSummary.count}</b>
+            </div>
+            <div className="flex justify-between items-center py-1 text-[13px]">
+              <span className="text-ink-dim">Total</span>
+              <b className={`num ${searchSummary.net >= 0 ? 'text-sage' : 'text-ink'}`}>{fmtSigned(searchSummary.net, profile.baseCurrency)}</b>
+            </div>
+          </div>
+        ) : (
         <div className="rounded-r3 p-4" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
           <div className="mono-label mb-2">{monthName(nowMonthKey())} summary</div>
           <div className="flex justify-between items-center py-1 text-[13px]">
@@ -574,6 +623,8 @@ export default function Transactions() {
             </b>
           </div>
         </div>
+        )}
+        <div className={searchSummary ? 'opacity-50 transition-opacity' : 'transition-opacity'}>
         <TxnCalendar
           transactions={txns}
           schedules={schedules}
@@ -583,6 +634,7 @@ export default function Transactions() {
           currency={profile.baseCurrency}
           mini
         />
+        </div>
       </aside>
       </div>
 

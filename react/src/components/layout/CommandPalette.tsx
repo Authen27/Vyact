@@ -5,9 +5,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusTrap } from '../../lib/focusTrap';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Wallet, Sparkles, type LucideIcon } from 'lucide-react';
+import { Search, Plus, Wallet, Sparkles, Receipt, ArrowRight, type LucideIcon } from 'lucide-react';
 import { useStore } from '../../store';
 import { SECTIONS, ACCOUNT_ROUTES, visiblePages } from './navModel';
+import { getCat } from '../../constants';
+import { fmt, formatDate, compareTxnRecency } from '../../lib/format';
+import type { Transaction } from '../../types';
+
+/**
+ * v10.148.0 (design audit H5; Pip/search review §2) — ONE search. The box at the top used to know only pages and
+ * actions, so "groceries" gave "No matches" in a household full of grocery entries. It now searches, in order:
+ * pages and actions, then the household's entries (top five, newest first), then "See all in Transactions", and
+ * last "Ask Pip". Entries match on description, note, category and amount.
+ */
+export function matchEntries(transactions: readonly Transaction[], query: string, limit = 5): Transaction[] {
+  const q = query.trim().toLowerCase();
+  if (q.length < 2) return [];
+  const digits = q.replace(/[^\d.]/g, '');
+  return [...transactions]
+    .filter(t => {
+      const hay = [t.description, t.note, t.category ? getCat(t.category).label : '', t.type].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q) || (digits.length >= 2 && String(t.amount).includes(digits));
+    })
+    .sort(compareTxnRecency)
+    .slice(0, limit);
+}
 
 interface Props { open: boolean; onClose: () => void }
 
@@ -18,6 +40,8 @@ interface Item {
   icon: LucideIcon;
   run: () => void;
   group: string;
+  /** A second line (an entry's category and date). */
+  sub?: string;
 }
 
 export default function CommandPalette({ open, onClose }: Props) {
@@ -25,6 +49,10 @@ export default function CommandPalette({ open, onClose }: Props) {
   const template = useStore(s => s.profile.template);
   const openAddTxn = useStore(s => s.openAddTxn);
   const openAddBudget = useStore(s => s.openAddBudget);
+  const openEditTxn = useStore(s => s.openEditTxn);
+  const transactions = useStore(s => s.transactions);
+  const baseCurrency = useStore(s => s.profile.baseCurrency);
+  const dateFormat = useStore(s => s.profile.dateFormat);
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -55,8 +83,27 @@ export default function CommandPalette({ open, onClose }: Props) {
     for (const r of ACCOUNT_ROUTES) {
       if (match(r.label, r.page)) out.push({ key: r.to, label: r.label, hint: 'Go', icon: r.icon, run: () => navigate(r.to), group: 'Account' });
     }
+    // H5 — then the entries themselves, the full list in Transactions, and Pip.
+    const query = q.trim();
+    if (query.length >= 2) {
+      const entries = matchEntries(transactions, query);
+      for (const t of entries) {
+        const cat = t.category ? getCat(t.category).label : t.type;
+        out.push({
+          key: `txn-${t.id}`, label: t.description || cat, sub: `${cat} · ${formatDate(t.date, dateFormat)}`,
+          hint: `${t.type === 'income' ? '+' : t.type === 'expense' ? '−' : ''}${fmt(t.amount, baseCurrency)}`,
+          icon: Receipt, run: () => openEditTxn(t), group: `Entries matching “${query}”`,
+        });
+      }
+      if (entries.length) {
+        out.push({ key: 'see-all', label: 'See all in Transactions', hint: 'Go', icon: ArrowRight,
+          run: () => navigate(`/transactions?q=${encodeURIComponent(query)}`), group: `Entries matching “${query}”` });
+      }
+      out.push({ key: 'ask-pip', label: `Ask Pip: “${query}”`, hint: 'AI', icon: Sparkles,
+        run: () => navigate(`/chat?ask=${encodeURIComponent(query)}`), group: 'Ask' });
+    }
     return out;
-  }, [q, template, navigate, openAddTxn, openAddBudget]);
+  }, [q, template, navigate, openAddTxn, openAddBudget, openEditTxn, transactions, baseCurrency, dateFormat]);
 
   useEffect(() => {
     if (!open) return;
@@ -91,11 +138,12 @@ export default function CommandPalette({ open, onClose }: Props) {
             ref={inputRef}
             value={q}
             onChange={e => { setQ(e.target.value); setSel(0); }}
-            placeholder="Search or jump to…"
-            aria-label="Search or jump to"
+            placeholder="Search pages, entries, or ask Pip…"
+            aria-label="Search pages, entries, or ask Pip"
             className="flex-1 bg-transparent border-none outline-none text-ink text-[16px]"
           />
-          <span className="mono-label px-2 py-1 rounded-md" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>Esc</span>
+          {/* No keyboard hints on touch screens (H5). */}
+          <span className="kbd-hint mono-label px-2 py-1 rounded-md" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>Esc</span>
         </div>
         <div className="max-h-[380px] overflow-y-auto p-2">
           {items.length === 0 && (
@@ -122,16 +170,20 @@ export default function CommandPalette({ open, onClose }: Props) {
                   >
                     <it.icon size={15} />
                   </span>
-                  <span className="flex-1 text-[0.9rem] font-medium text-ink">{it.label}</span>
-                  <span className="mono-label">{it.hint}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[0.9rem] font-medium text-ink truncate">{it.label}</span>
+                    {it.sub && <span className="block text-[12px] text-ink-dim truncate">{it.sub}</span>}
+                  </span>
+                  <span className={it.sub ? 'num text-[13px] text-ink-mid flex-shrink-0' : 'mono-label'}>{it.hint}</span>
                 </button>
               </div>
             );
           })}
         </div>
         <div className="flex gap-4 px-4 py-2.5 border-t border-line text-ink-dim text-[11px]">
-          <span>↑↓ navigate</span><span>↵ open</span>
-          <span className="ml-auto">{items.length} results</span>
+          <span className="kbd-hint">↑↓ navigate</span><span className="kbd-hint">↵ open</span>
+          {/* F — the count crossfades rather than the list animating per keystroke. */}
+          <span key={items.length} className="ml-auto fade-in" aria-live="polite">{items.length} results</span>
         </div>
       </div>
     </div>

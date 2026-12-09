@@ -42,7 +42,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <a href="#main-content" className="skip-link">Skip to content</a>
       <TopBar onOpenPalette={() => setPalette(true)} />
       {/* Board M1 — mobile chrome scrolls with the page (no fixed bar). */}
-      <MobileHeader />
+      <MobileHeader onOpenSearch={() => setPalette(true)} />
       <SubNav />
 
       <main id="main-content" tabIndex={-1} className="relative z-[1] focus:outline-none">

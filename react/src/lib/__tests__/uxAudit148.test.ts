@@ -156,3 +156,22 @@ describe('M1 · one number system per screen', async () => {
     expect(fmtShort(314000, 'USD', 'western')).toBe('$314K');
   });
 });
+
+describe('H5 · one search finds pages, entries and Pip', async () => {
+  const { matchEntries } = await import('../../components/layout/CommandPalette');
+  it('UXA148-H5-001 · "groceries" finds grocery entries, newest first, at most five', () => {
+    const rows = Array.from({ length: 7 }, (_, i) => txn({ id: `g${i}`, amount: 100 + i, category: 'groceries', date: `2026-11-0${i + 1}` }));
+    const found = matchEntries([...rows, txn({ id: 'x', category: 'travel', description: 'Train' })], 'groceries');
+    expect(found).toHaveLength(5);
+    expect(found[0].id).toBe('g6');
+    expect(matchEntries(rows, 'g')).toEqual([]);   // one letter is not a search
+    expect(matchEntries([txn({ id: 'a', amount: 640, description: 'More' })], '640').map(t => t.id)).toEqual(['a']);
+  });
+  it('UXA148-H5-002 · no keyboard hints on touch; Transactions explains its results', () => {
+    expect(src('index.css')).toMatch(/@media \(hover: none\), \(pointer: coarse\), \(max-width: 639px\) \{ \.kbd-hint/);
+    const t = src('pages/Transactions.tsx');
+    expect(t).not.toContain('( / )');
+    expect(t).toContain('data-testid="search-summary"');
+    expect(src('components/layout/MobileHeader.tsx')).toContain('data-testid="mobile-search"');
+  });
+});
