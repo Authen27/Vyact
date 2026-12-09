@@ -105,6 +105,9 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
     await page.waitForURL('**/settings');
     await openSettingsRow(page, 'Language & currency');
     await page.getByLabel('Language').selectOption('es');
+    // The store updates only after the adapter has saved, so waiting on it means a page.goto
+    // below cannot reload before the save lands (the cause of this test's flakes, Dec 2026).
+    await expect.poll(() => storeState(page, 'profile.language')).toBe('es');
     await expect(page.getByRole('heading', { level: 1, name: 'Ajustes' })).toBeVisible();
 
     await page.goto('/dashboard');
@@ -120,6 +123,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
     await page.waitForURL('**/settings');
     await openSettingsRow(page, 'Date format');
     await page.getByLabel('Date Format').selectOption('eu');
+    await expect.poll(() => storeState(page, 'profile.dateFormat')).toBe('eu');
     await transactions.goto();
     await expect(txnRow).toContainText('10 May 2026');
 
@@ -127,6 +131,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
     await page.waitForURL('**/settings');
     await openSettingsRow(page, 'Date format');
     await page.getByLabel('Date Format').selectOption('iso');
+    await expect.poll(() => storeState(page, 'profile.dateFormat')).toBe('iso');
     await transactions.goto();
     await expect(txnRow).toContainText('2026-05-10');
   });
@@ -342,6 +347,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
       await page.waitForURL('**/settings');
       await openSettingsRow(page, 'Debt preferences');
       await page.getByLabel('Payoff Strategy').selectOption('snowball');
+      await expect.poll(() => storeState(page, 'profile.payoffStrategy')).toBe('snowball');
 
       await page.goto('/debts');
       await page.waitForURL('**/debts');
