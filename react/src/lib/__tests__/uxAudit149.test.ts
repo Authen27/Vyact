@@ -100,3 +100,16 @@ describe('Finding 2 · touch feedback that matches importance', () => {
     expect(form).toMatch(/haptic\('success'\);[^\n]*\n\s*toast\(\n\s*initial \? 'Transaction updated' : 'Transaction added'/);
   });
 });
+
+describe('Finding 3 · a slow first load says so', () => {
+  it('UXA149-LOAD-001 · the app skeleton adds one line and Try again after 10 s, announced politely', async () => {
+    const { SLOW_LOAD_MS } = await import('../../components/ui/Skeleton');
+    expect(SLOW_LOAD_MS).toBe(10_000);
+    const sk = src('components/ui/Skeleton.tsx');
+    expect(sk).toMatch(/role="status" aria-live="polite"/);
+    expect(sk).toMatch(/Still fetching your household\. A slow connection can take a little longer\./);
+    expect(sk).toMatch(/<PageSkeleton shape=\{shapeForPath\(pathname\)\} \/>\n\s*<SlowLoadNote \/>/);
+    // The skeleton itself (not an empty state) is what shows while the household loads.
+    expect(src('App.tsx')).toMatch(/if \(loading\) return <AppSkeleton pathname=\{location\.pathname\} \/>;/);
+  });
+});
