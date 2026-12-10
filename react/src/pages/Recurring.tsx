@@ -449,7 +449,7 @@ export default function Recurring() {
                   </div>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <div className="text-body font-medium text-terra">
+                  <div className="text-body font-medium text-ink">
                     <Money amount={row.amount} currency={baseCur} className="font-medium" />
                   </div>
                   {row.date && <div className="text-meta text-ink-dim">{shortDate(row.date, dateFormat)}</div>}
@@ -508,7 +508,7 @@ export default function Recurring() {
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <div className={`text-body font-medium ${s.transactionTemplate.type === 'income' ? 'text-sage' : 'text-terra'}`}>
+                    <div className={`text-body font-medium ${s.transactionTemplate.type === 'income' ? 'text-sage' : 'text-ink'}`}>
                       <Money amount={s.transactionTemplate.amount} currency={baseCur} className="font-medium" signed={s.transactionTemplate.type === 'income'} />
                     </div>
                     <div className="text-meta text-ink-dim" title={formatDate(s.nextDueDate, dateFormat)}>next {shortDate(s.nextDueDate, dateFormat)}</div>
@@ -737,7 +737,7 @@ export default function Recurring() {
               </Select>
             </Field>
             {freq !== 'yearly' && shortMonthPolicy === 'next_month_first' && (
-              <div className="mt-1.5 text-meta text-terra">
+              <div className="mt-1.5 text-meta text-honey">
                 Some months will have two: the {dayOfMonth}th of a shorter month moves to the 1st of the next, which still has its own {dayOfMonth}th.
               </div>
             )}

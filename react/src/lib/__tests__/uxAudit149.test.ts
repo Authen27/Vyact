@@ -291,3 +291,21 @@ describe('Owner critique (copy sweep) · lists say a thing once, and red means p
     expect(src('components/budgets/BudgetPaceChart.tsx')).not.toMatch(/text-caption text-terra/);
   });
 });
+
+describe('Expense amounts in ink (owner-approved reference) · red means something is off', () => {
+  it('UXA149-EX-001 · an expense amount is ink with its "−"; income green, investment honey, transfer blue', () => {
+    const row = src('components/transactions/TxnRow.tsx');
+    expect(row).toMatch(/isXfer\s+\? 'text-denim'\s+:\s+'text-ink'/);
+    expect(row).toMatch(/: isInv \? '↗' : isXfer \? '⇄' : '−'/);
+  });
+  it('UXA149-EX-002 · schedules, liabilities and the Reports "out" column are not red by type', () => {
+    const rec = src('pages/Recurring.tsx');
+    expect(rec).not.toMatch(/'income' \? 'text-sage' : 'text-terra'/);
+    const nw = src('pages/NetWorth.tsx');
+    expect(nw).toContain('Total liabilities');
+    expect(nw).not.toMatch(/text-terra">Total/);
+    expect(nw).not.toMatch(/maxChars=\{11\} className="font-semibold text-terra/);
+    expect(src('pages/Reports.tsx')).not.toMatch(/amount=\{[dr]\.expense\}[^>]*text-terra/);
+    expect(src('pages/Dashboard.tsx')).not.toMatch(/valueClass="text-terra"/);
+  });
+});

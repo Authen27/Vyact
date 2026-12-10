@@ -40,6 +40,11 @@ The numbering history has some non-monotonic stretches that we keep documented h
   one calm group with its total and "Add them to the budget" (it was a red "over · not planned" row and bar per
   category, on Budgets and the Dashboard), and the pace chart's limit is a dim reference line. Red now means past
   a limit, nothing else.
+- Expense amounts are plain text with their "−" sign, on Transactions, the Dashboard, Recurring, Reports and Net
+  Worth's liabilities. Income stays green, investments honey, transfers blue, and red is kept for what is actually
+  off: a budget past its limit, a negative net, money you owe, an error.
+- Debts on a tablet or small laptop: the payoff list and the loan card stack until there is room for both (the card
+  was squeezed to one word a line between 1024 and 1280 px).
 
 **Quicker**
 - Select on Transactions (or hold an entry on a phone): change the category of many entries, or delete them, at once.

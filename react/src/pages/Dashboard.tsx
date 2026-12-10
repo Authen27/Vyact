@@ -384,7 +384,7 @@ export default function Dashboard() {
             <EmptyState compact message="Debt-free — nothing owed." />
           ) : (
             <div className="px-4 py-3 space-y-2">
-              <Row label={`Total · ${debts.length} accounts`} value={<Money amount={tl} currency={baseCur} maxChars={11} />} valueClass="text-terra" />
+              <Row label={`Total · ${debts.length} accounts`} value={<Money amount={tl} currency={baseCur} maxChars={11} />} valueClass="text-ink" />
               <Row label="Monthly minimum" value={<Money amount={monthlyDebtPmt} currency={baseCur} maxChars={11} />} valueClass="text-honey" />
               <Row
                 label="Debt-to-income"

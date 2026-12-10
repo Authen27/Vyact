@@ -60,7 +60,7 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
   const amtCls= t.type === 'income'  ? 'text-olive'
               : isInv               ? 'text-honey'
               : isXfer              ? 'text-denim'
-              :                       'text-terra';
+              :                       'text-ink';   // v10.149.0: expenses in ink; the "−" carries it, red means "off"
 
   const amount = isSplit ? t.split!.yourShare : t.amount;
 
