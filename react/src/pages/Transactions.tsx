@@ -112,6 +112,19 @@ export default function Transactions() {
   // On phones the page's search box stays folded behind an icon until it is wanted (the header stack was five
   // rows deep before the first entry).
   const [phoneSearch, setPhoneSearch] = useState(() => !!searchParams.get('q'));
+  /** Phones: leave search: clear it, fold the field back to the icon, and put focus back on that icon. */
+  const refocusSearchIcon = useRef(false);
+  const closePhoneSearch = () => {
+    setSearch('');
+    setPhoneSearch(false);
+    refocusSearchIcon.current = true;
+  };
+  // The icon only exists again after the re-render, so focus moves back to it here.
+  useEffect(() => {
+    if (phoneSearch || !refocusSearchIcon.current) return;
+    refocusSearchIcon.current = false;
+    document.querySelector<HTMLButtonElement>('[data-testid="phone-search-open"]')?.focus();
+  }, [phoneSearch]);
   const [type,     setType]     = useState<TxnFilter>(initialType as TxnFilter);
   const [cat,      setCat]      = useState(initialCat);
   const [month,    setMonth]    = useState('all');
@@ -402,7 +415,11 @@ export default function Transactions() {
             placeholder="Search transactions…"
             title="Shortcut: press / to search"
             aria-label="Search transactions"
-            className="!pl-9 !pr-9"
+            // v10.149.0 (owner critique #1 and #3) — 40px like the chips beside it, not a 46px slab; Esc and a
+            // blur with nothing typed fold it back to the icon on phones.
+            onKeyDown={e => { if (e.key === 'Escape') closePhoneSearch(); }}
+            onBlur={() => { if (!search.trim()) setPhoneSearch(false); }}
+            className="!pl-9 !pr-9 !h-10 !py-0"
           />
           {search && (
             <button
@@ -415,11 +432,20 @@ export default function Transactions() {
             </button>
           )}
         </div>
+        {/* v10.149.0 (owner critique #1) — the phone search had no way back to the icon once opened: Cancel clears
+            it and folds it away, as iOS and Android search bars do. */}
+        {phoneSearch && (
+          <button type="button" onClick={closePhoneSearch} className="sm:hidden flex-shrink-0 min-h-[40px] px-1 text-body font-medium"
+            style={{ color: 'var(--accent-text)' }}>
+            Cancel
+          </button>
+        )}
         <button
           onClick={() => setShowCalendar(v => !v)}
           aria-pressed={showCalendar}
+          aria-label="Expense calendar"
           title="Toggle expense calendar"
-          className={`lg:hidden flex-shrink-0 h-[38px] w-[38px] rounded-r2 border flex items-center justify-center transition-colors ${
+          className={`lg:hidden flex-shrink-0 h-10 w-10 rounded-r2 border flex items-center justify-center transition-colors ${
             showCalendar
               ? 'bg-coral-tint border-coral/40 text-coral'
               : 'bg-bg border-line text-ink-mid hover:bg-bg3 hover:text-ink'
@@ -435,12 +461,12 @@ export default function Transactions() {
         {/* Phones: search and the calendar fold into this row as icons (H5, header stack). */}
         {!(phoneSearch || search) && (
           <button type="button" onClick={() => { setPhoneSearch(true); requestAnimationFrame(() => searchRef.current?.focus()); }}
-            aria-label="Search transactions" className="sm:hidden flex-shrink-0 h-[30px] w-[30px] rounded-pill flex items-center justify-center text-ink-mid"
+            aria-label="Search transactions" data-testid="phone-search-open" className="sm:hidden flex-shrink-0 h-[30px] w-[30px] rounded-pill flex items-center justify-center text-ink-mid"
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
             <Search size={14} aria-hidden />
           </button>
         )}
-        <div className="min-w-0 max-sm:flex-1 max-sm:overflow-x-auto [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
+        <div className="min-w-0 max-sm:flex-1 max-sm:overflow-x-auto [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,#000_85%,transparent)]" style={{ scrollbarWidth: 'none' }}>
         <SegRail<TxnFilter>
           label="Transaction type"
           value={type}
@@ -472,7 +498,7 @@ export default function Transactions() {
           onClick={() => (selecting ? stopSelecting() : startSelecting())}
           aria-pressed={selecting}
           className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
-          style={selecting ? { color: 'var(--accent-ink)', background: 'var(--accent)' } : { color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
+          style={selecting ? { background: 'var(--accent)', color: 'var(--accent-ink)' } : { color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         >
           <CheckSquare size={14} aria-hidden /> {selecting ? 'Done' : 'Select'}
         </button>

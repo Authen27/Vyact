@@ -173,8 +173,6 @@ export default function TransactionFormModal(props: Props) {
   const [saving, setSaving] = useState(false);
   const loanOperation = useRef<string | null>(null);
   const [showTimeDial, setShowTimeDial] = useState(false); // v10.17 — circular 24h picker panel
-  // Aurora 4.0 FRM2 — member and the exclude switch sit behind one "More details" row.
-  const [showDetails, setShowDetails] = useState(false);
   // CAT2 — the suggestion from the description, until the person picks a category themselves.
   const [suggestion, setSuggestion] = useState<CategorySuggestion | null>(null);
   const [catPicked, setCatPicked] = useState(false);
@@ -271,7 +269,6 @@ export default function TransactionFormModal(props: Props) {
     if (!open) return;
     loanOperation.current = null;
     setShowTimeDial(false);
-    setShowDetails(false);
     setSuggestion(null);
     setCatMissing(false);
     // An opened row or a seed that names a category keeps it: only a blank pick takes suggestions.
@@ -510,11 +507,6 @@ export default function TransactionFormModal(props: Props) {
       destructive={initial ? { label: 'Delete', onClick: () => void del() } : undefined}
     />
   );
-  const member = members.find(m => m.id === form.memberId);
-  const detailsLine = [
-    member ? (member.id === defaultMemberId ? 'You' : member.name) : 'No member',
-    form.excluded ? 'not in totals' : 'counted in totals',
-  ].join(' · ');
 
   return (
     <FormPage open={open} onClose={onClose} title={modalTitle} footer={footer} className="ui-pilot" helpTopicId={helpTopicId}>
@@ -651,44 +643,30 @@ export default function TransactionFormModal(props: Props) {
       {isInvestment && investmentAssets.length === 0 &&
         <button type="button" onClick={() => openAddAsset()} className="btn-ghost">Add an investment</button>}
 
-      {/* Aurora 4.0 FRM2 — the member (almost always you) and the exclude switch are rarely changed:
-          one "More details" row shows their current values and opens in place. */}
-      <div className="mt-4">
-        <button type="button" data-testid="txn-all-details" aria-expanded={showDetails}
-          onClick={() => setShowDetails(v => !v)}
-          className="well w-full min-h-[48px] px-3.5 py-2 flex items-center justify-between gap-3 text-left">
-          <span className="min-w-0">
-            <span className="block text-body font-medium text-ink">More details</span>
-            <span className="block text-meta text-ink-dim truncate">{detailsLine}</span>
-          </span>
-          <ChevronDown size={16} aria-hidden className={`text-ink-dim flex-shrink-0 transition-transform ${showDetails ? 'rotate-180' : ''}`} />
-        </button>
-        {showDetails && (
-          <div className="mt-3">
-            <Field label="Member" hint={isTransfer ? 'Optional' : undefined}>
-              <Select data-testid="txn-member" value={form.memberId} onChange={e => setForm(f => ({ ...f, memberId: e.target.value }))}>
-                <option value="">{isTransfer ? 'None' : 'Choose member'}</option>
-                {members.map(member => <option key={member.id} value={member.id}>{member.name}{member.id === defaultMemberId ? ' (You)' : ''}</option>)}
-              </Select>
-            </Field>
+      {/* v10.149.0 (owner critique #4) — "More details" hid two controls behind a third. They are shown in place:
+          who it was is only asked when there is more than one person to choose from (otherwise it is you), and leaving
+          an entry out of the totals is one switch. Nothing hides, and the form is shorter than with the toggle. */}
+      {members.length > 1 && (
+        <div className="mt-4">
+          <Field label="Who" hint={isTransfer ? 'Optional' : undefined}>
+            <Select data-testid="txn-member" value={form.memberId} onChange={e => setForm(f => ({ ...f, memberId: e.target.value }))}>
+              <option value="">{isTransfer ? 'None' : 'Choose member'}</option>
+              {members.map(member => <option key={member.id} value={member.id}>{member.name}{member.id === defaultMemberId ? ' (You)' : ''}</option>)}
+            </Select>
+          </Field>
+        </div>
+      )}
 
-            {/* W3b (v10.66.0; owner decision D14) — every transaction is in the household's currency; an
-                edited legacy row is saved in it too (it already counted at face value). Nothing converts. */}
-            <div className="mt-4">
-              <label className="flex items-center gap-2 text-body text-ink-mid cursor-pointer select-none min-h-[44px]">
-                <input type="checkbox" checked={form.excluded}
-                  onChange={e => setForm(f => ({ ...f, excluded: e.target.checked }))} />
-                <span>Exclude from household totals and charts</span>
-              </label>
-              {/* W0 (FE-PUB-01) — this used to say "🔒 Private", but the entry stays visible to
-                  every member; only the totals leave it out. Say exactly that. */}
-              <p className="ml-6 text-meta text-ink-dim leading-snug">
-                Everyone in the household can still see this entry.
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* W3b (v10.66.0; owner decision D14) — every transaction is in the household's currency. W0 (FE-PUB-01) — the
+          entry stays visible to every member; only the totals leave it out. Say exactly that. */}
+      <label className="mt-3 flex items-start gap-2.5 cursor-pointer select-none min-h-[44px] py-2">
+        <input type="checkbox" checked={form.excluded} className="mt-1 accent-coral"
+          onChange={e => setForm(f => ({ ...f, excluded: e.target.checked }))} />
+        <span>
+          <span className="block text-body text-ink">Leave out of household totals</span>
+          <span className="block text-meta text-ink-dim leading-snug">Everyone in the household can still see it.</span>
+        </span>
+      </label>
 
       </div>
     </FormPage>

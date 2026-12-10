@@ -68,8 +68,11 @@ describe('A6 · forms and onboarding', () => {
     expect(s).toMatch(/secondary=\{initial \? undefined : \{ label: 'Add & start another'/);
     // v10.148.0 (H6) — the date shows in the household's format (DateField), beside the time.
     expect(s).toMatch(/<div className="grid grid-cols-2 gap-2">[^]*?<DateField label="Pick a date"[^]*?aria-label="Pick a time"/);
-    expect(s).toMatch(/data-testid="txn-all-details" aria-expanded=\{showDetails\}/);
-    expect(s).toMatch(/form\.excluded \? 'not in totals' : 'counted in totals'/);
+    // v10.149.0 (owner critique #4) — no "More details" toggle: Who (only with more than one member) and the totals
+    // switch show in place.
+    expect(s).not.toMatch(/txn-all-details|More details<\/span>/);
+    expect(s).toMatch(/\{members\.length > 1 && \(/);
+    expect(s).toMatch(/Leave out of household totals/);
   });
 
   it('A6-FS1-FS2-001 · splits: Equally by default with shares as text; description, category, date as Add transaction', () => {

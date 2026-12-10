@@ -179,3 +179,24 @@ export function writeRangeParams(params: URLSearchParams, range: ReportRange, gr
 export function groupingFromParam(value: string | null, fallback: ReportPeriod = 'month'): ReportPeriod {
   return GROUPINGS.includes(value as ReportPeriod) ? value as ReportPeriod : fallback;
 }
+
+/**
+ * v10.149.0 (owner critique #2) — the start of the latest window, ending at `to`, that `grouping` can draw without
+ * being coarsened (at most MAX_BUCKETS bars). Choosing Day over a year used to switch silently to Week: the tab the
+ * person pressed never lit up. Now the range comes to the grouping instead, and the page says so.
+ */
+export function fittingFrom(grouping: ReportPeriod, to: string): string {
+  const step = (iso: string, n: number) => {
+    const d = new Date(`${iso}T00:00:00Z`);
+    if (grouping === 'day') d.setUTCDate(d.getUTCDate() + n);
+    else if (grouping === 'week') d.setUTCDate(d.getUTCDate() + 7 * n);
+    else if (grouping === 'month') d.setUTCMonth(d.getUTCMonth() + n);
+    else if (grouping === 'quarter') d.setUTCMonth(d.getUTCMonth() + 3 * n);
+    else d.setUTCFullYear(d.getUTCFullYear() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  let from = step(to, -(MAX_BUCKETS - 1));
+  // Partial weeks and quarters can add a bucket at either end: walk forward until it fits.
+  while (calendarBuckets({ from, to }, grouping).length > MAX_BUCKETS) from = step(from, 1);
+  return from;
+}

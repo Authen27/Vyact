@@ -95,7 +95,7 @@ export default function EvergreenLearn({ openId, onConsumedOpen, suggested = [],
             <div className="relative min-w-0 max-w-xl">
               <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-dim pointer-events-none" />
               <input value={query} onChange={e => setQuery(e.target.value)} aria-label="Search lessons"
-                placeholder="Search lessons — saving, EMI, SIP, runway…" className="input has-leading-icon w-full pl-9" />
+                placeholder="Search lessons: saving, debt, emergency fund…" className="input has-leading-icon w-full pl-9" />
             </div>
             <div className="flex gap-1.5 flex-nowrap overflow-x-auto -mx-4 px-4 pb-1 sm:flex-wrap sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
               style={{ scrollbarWidth: 'none' }} role="group" aria-label="Filter lessons" data-testid="learn-chips">
