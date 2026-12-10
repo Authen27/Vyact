@@ -223,3 +223,20 @@ describe('Finding 6 · capture from a notification', () => {
     expect(sw).toMatch(/event\.action === 'add-expense' \? '\/transactions\/new'/);
   });
 });
+
+describe('Plan Batch 2 #5 · lessons in the household\'s currency', () => {
+  it('UXA149-LES-001 · rupee examples read in the household currency; India-only lessons stay with rupee households', async () => {
+    const ev = await import('../evergreen');
+    expect(ev.localiseMoney('Save ₹500 a week and ₹1.8 lakh a year', 'USD')).toBe('Save $500 a week and $180,000 a year');
+    expect(ev.localiseMoney('A ₹2 crore home', 'GBP')).toBe('A £20,000,000 home');
+    expect(ev.localiseMoney('Keep ₹15,000 aside', 'INR')).toBe('Keep ₹15,000 aside');
+    ev.setLessonCurrency('USD');
+    const usd = ev.allEvergreenCards();
+    expect(usd.some(c => c.tags.includes('india'))).toBe(false);
+    expect(usd.some(c => /₹/.test(c.title + c.body_md))).toBe(false);
+    expect(ev.evergreenCategories()).not.toContain('India');
+    ev.setLessonCurrency('INR');
+    expect(ev.allEvergreenCards().some(c => c.tags.includes('india'))).toBe(true);
+    expect(ev.evergreenCategories()).toContain('India');
+  });
+});

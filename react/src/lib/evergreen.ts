@@ -40,11 +40,59 @@ export interface EvergreenCard {
 
 const ALL: EvergreenCard[] = (library.cards as EvergreenCard[]).filter(c => c.published);
 
-/** Every published evergreen card, in authored order. */
-export function allEvergreenCards(): EvergreenCard[] { return ALL; }
+// v10.149.0 (plan Batch 2 #5; owner: implement option a) — the lessons were written with rupee examples. A household
+// in another currency now reads its own symbol and grouping ("₹1.8 lakh" → "$180,000"), and the lessons tagged
+// `india` (80C, PPF, HRA, UPI, the tax regimes…) are not offered to it. A rupee household sees them all, unchanged.
+// The amounts are illustrations, not conversions: an example keeps its number in the household's currency.
+const RUPEE = /₹\s?(\d[\d,]*(?:\.\d+)?)(\s?(?:lakh|lakhs|crore|crores|L|Cr)\b)?/g;
+
+/** Rewrites every rupee amount in `text` in `currency` (whole amounts stay whole). INR is left as written. */
+export function localiseMoney(text: string, currency: string): string {
+  if (!text || currency === 'INR' || !text.includes('₹')) return text;
+  return text.replace(RUPEE, (_m, num: string, unit?: string) => {
+    const base = Number(num.replace(/,/g, ''));
+    if (!Number.isFinite(base)) return _m;
+    const u = (unit ?? '').trim().toLowerCase();
+    const value = base * (u.startsWith('l') ? 1e5 : u.startsWith('c') ? 1e7 : 1);
+    try {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }).format(value);
+    } catch { return _m; }
+  });
+}
+
+function localiseRef(ref: VisualRef, currency: string): VisualRef {
+  if (typeof ref === 'string') return localiseMoney(ref, currency);
+  const out: Record<string, unknown> = { ...ref };
+  for (const [k, v] of Object.entries(out)) {
+    if (typeof v === 'string') out[k] = localiseMoney(v, currency);
+    else if (Array.isArray(v)) out[k] = v.map(x => (typeof x === 'string' ? localiseMoney(x, currency)
+      : Array.isArray(x) ? x.map(y => (typeof y === 'string' ? localiseMoney(y, currency) : y)) : x));
+  }
+  return out as unknown as VisualRef;
+}
+
+export function localiseCard(card: EvergreenCard, currency: string): EvergreenCard {
+  if (currency === 'INR') return card;
+  return { ...card, title: localiseMoney(card.title, currency), body_md: localiseMoney(card.body_md, currency),
+    visual_ref: localiseRef(card.visual_ref, currency) };
+}
+
+let lessonCurrency = 'INR';
+let LOCAL: EvergreenCard[] = ALL;
+/** The household's currency for lessons: set by the app when the household (or its currency) changes. */
+export function setLessonCurrency(currency: string): void {
+  if (!currency || currency === lessonCurrency) return;
+  lessonCurrency = currency;
+  LOCAL = currency === 'INR' ? ALL : ALL.filter(c => !c.tags.includes('india')).map(c => localiseCard(c, currency));
+}
+
+/** Every published evergreen card for this household, in authored order. */
+export function allEvergreenCards(): EvergreenCard[] { return LOCAL; }
 
 /** Distinct categories in authored order (Saving, Debt, …). */
 export const EVERGREEN_CATEGORIES: string[] = [...new Set(ALL.map(c => c.category))];
+/** The categories this household has lessons in (no empty "India" chip outside rupee households). */
+export function evergreenCategories(): string[] { return [...new Set(LOCAL.map(c => c.category))]; }
 
 /** Reading-time chip label, e.g. "30s read". */
 export function readingChip(seconds: number): string {
@@ -54,7 +102,7 @@ export function readingChip(seconds: number): string {
 /** Search + category filter over the library. Empty query/`all` returns the set. */
 export function filterEvergreen(query: string, category: string | 'all'): EvergreenCard[] {
   const q = query.trim().toLowerCase();
-  return ALL.filter(c => {
+  return LOCAL.filter(c => {
     if (category !== 'all' && c.category !== category) return false;
     if (!q) return true;
     return c.title.toLowerCase().includes(q)
@@ -67,7 +115,7 @@ export function filterEvergreen(query: string, category: string | 'all'): Evergr
 /** Contextual surfacing (spec §4): first published card matching any of the tags.
  *  Used by the For You feed's nudge_to_learn cards to deep-link a relevant lesson. */
 export function evergreenByTag(tags: string[]): EvergreenCard | undefined {
-  return ALL.find(c => c.tags.some(t => tags.includes(t)));
+  return LOCAL.find(c => c.tags.some(t => tags.includes(t)));
 }
 
 // ── Local favorites ─────────────────────────────────────────────────────────

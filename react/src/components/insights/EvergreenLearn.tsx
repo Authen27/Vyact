@@ -11,7 +11,7 @@ import EmptyState from '../ui/EmptyState';
 import CardVisual from './CardVisual';
 import EvergreenReel from './EvergreenReel';
 import {
-  filterEvergreen, readingChip, EVERGREEN_CATEGORIES,
+  filterEvergreen, readingChip, evergreenCategories,
   loadFavorites, saveFavorites, type EvergreenCard,
 } from '../../lib/evergreen';
 import { shareEvergreen } from '../../lib/share';
@@ -100,7 +100,7 @@ export default function EvergreenLearn({ openId, onConsumedOpen, suggested = [],
             <div className="flex gap-1.5 flex-nowrap overflow-x-auto -mx-4 px-4 pb-1 sm:flex-wrap sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
               style={{ scrollbarWidth: 'none' }} role="group" aria-label="Filter lessons" data-testid="learn-chips">
               <Chip active={category === 'all'} onClick={() => setCategory('all')}>All</Chip>
-              {EVERGREEN_CATEGORIES.map(c => <Chip key={c} active={category === c} onClick={() => setCategory(c)}>{c}</Chip>)}
+              {evergreenCategories().map(c => <Chip key={c} active={category === c} onClick={() => setCategory(c)}>{c}</Chip>)}
               <Chip active={favOnly} onClick={() => setFavOnly(v => !v)}><Heart size={14} className={favOnly ? 'fill-current' : ''} /> Saved</Chip>
             </div>
           </div>
