@@ -108,6 +108,13 @@ The numbering history has some non-monotonic stretches that we keep documented h
 - Learn, the For pages, About and Private now share the landing page's frame, header and footer: the same width and
   edges (nothing jumps between pages), a readable "Family budget app" under the logo, labels in sentence case, one
   button label (Start free) and one tagline.
+- The public pages now look like one site: section headings sit on the left (only the opening line and the closing
+  call to action stay centred), cards share one style, the For pages show their questions in two columns on wider
+  screens, the video tiles stay a readable size, and the main heading is the same size everywhere.
+- A new picture appears when a Vyact link is shared: the current line, "Run your home’s money together.", with an
+  example household’s month. Shared links and search results also use one description of the app.
+- Clearer landing page wording: what makes Vyact different from other budget apps, that only the owner can delete a
+  household, and no claims about bank connections.
 
 **A setup that gives back first**
 - The welcome asks for nothing: one promise and one button. The currency is picked beside your pay amount instead.

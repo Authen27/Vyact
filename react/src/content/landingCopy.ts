@@ -17,8 +17,8 @@
 export const SITE_TITLE = 'Vyact – Family Budget App & Shared Expense Tracker';
 
 export const SITE_DESCRIPTION =
-  'A shared budget app for couples and families: one household budget, bills before they’re due, split costs, ' +
-  'debt payoff and net worth. Free to start.';
+  'The family budget app your whole household shares: budgets, bills, splits, debt payoff and net worth in one place, ' +
+  'in your own currency. Free to start.';
 
 /** The one standard description (llms.txt, JSON-LD, store listings, directories — #22). */
 export const STANDARD_DESCRIPTION =
@@ -32,7 +32,7 @@ export const STANDARD_DESCRIPTION =
 export const HERO = {
   title: 'Run your home’s money together.',
   lede:
-    'One shared budget for everyone at home: spending, bills, splits, debts and net worth, in your own currency. ' +
+    'Vyact is the family budget app for everyone at home: spending, bills, splits, debts and net worth, in your own currency. ' +
     'Ask Pip if you can afford it, and get the answer from your own numbers.',
   fine: 'Free to start · No card needed · Phone and desktop',
   /** Caption under the hero phone: the figures in it are an example household, never a visitor's data. */
@@ -84,7 +84,7 @@ export const TRUST = {
     'Only the people you invite can see your household.',
     'You choose who can edit and who can only view.',
     'Export everything, any time.',
-    'Delete your household whenever you like.',
+    'Leave, or as the owner delete your household, whenever you like.',
     'Never sold. Never used for ads.',
   ],
 };
@@ -135,7 +135,7 @@ export const FAQ: [string, string][] = [
   ['What is Vyact?', STANDARD_DESCRIPTION],
   ['Who is Vyact for?',
     'Any household that shares money: couples, families, flatmates, or anyone managing money alone who wants the full picture. Everyone you invite works from the same budgets, bills and totals.'],
-  ['How is Vyact different from a budgeting app?',
+  ['How is Vyact different from other budget apps?',
     'Most budgeting apps are built for one person. Vyact is built for a household: shared budgets and bills, splits with people outside your home, debts and net worth, and roles for who can edit. Pip answers questions from all of it.'],
   ['How do entries get in?',
     'A few taps on your phone, bills that post themselves (or wait for your OK), or a sentence to Pip that you confirm before it is saved.'],

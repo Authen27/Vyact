@@ -727,3 +727,14 @@ describe('one site frame (#layout-audit-1-5)', () => {
     expect(server).not.toMatch(/Open app|Get started|Open Vyact →/);
   });
 });
+
+describe('social preview image', () => {
+  it('CON-UNIT-PUB-031 · the share image carries the current line, never a retired one', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const svg = readFileSync(resolve(__dirname, '../../../public/og-vyact.svg'), 'utf8');
+    expect(svg).toContain('Run your home’s');
+    expect(svg).toContain('Family budget app');
+    expect(svg).not.toMatch(/Family Finance|Vyact Finance|Finance OS|Money conversations/i);
+  });
+});

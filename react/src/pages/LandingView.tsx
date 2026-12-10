@@ -178,7 +178,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
         {/* Hero — the promise on the left, the product on the right (below the buttons on phones). */}
         <section className="pt-12 pb-12 md:pt-16 md:pb-16 grid md:grid-cols-[minmax(0,1fr)_minmax(0,400px)] gap-10 md:gap-14 items-center">
           <div className="max-w-xl">
-            <h1 className="display-italic text-[2.5rem] md:text-[3.25rem] text-ink mb-5 leading-[1.06]">{HERO.title}</h1>
+            <h1 className="display-italic text-[2.5rem] md:text-[3rem] text-ink mb-5 leading-[1.06]">{HERO.title}</h1>
             <p className="text-lead leading-7 text-ink-mid mb-8">{HERO.lede}</p>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <Link to={primary('landing_hero')} onClick={cta('hero')} data-cta="hero" className="btn-primary inline-flex items-center gap-2 px-6 py-3.5 text-lead font-semibold rounded-full">
@@ -198,21 +198,21 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
 
         {/* Proof — true, checkable facts only. */}
         <section aria-label="At a glance" className="pb-12">
-          <ul className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-body text-ink-mid">
+          <ul className="flex flex-wrap gap-x-8 gap-y-2 text-body text-ink-mid">
             {PROOF.map(p => <li key={p} className="inline-flex items-center gap-2"><Check size={16} aria-hidden className="text-sage" /> {p}</li>)}
           </ul>
         </section>
 
         {/* v10.108.0 — the 15-second promo. Below the fold on phones, so the H1 stays the page's largest paint. */}
-        <section className="pb-16 max-w-3xl mx-auto" aria-labelledby="promo" data-testid="landing-promo">
-          <h2 id="promo" className={`${H2} mb-2 text-center`}>{PROMO.heading}</h2>
-          <p className="text-body leading-6 text-ink-mid mb-5 text-center">{PROMO.caption}</p>
+        <section className="pb-16 max-w-3xl" aria-labelledby="promo" data-testid="landing-promo">
+          <h2 id="promo" className={`${H2} mb-2`}>{PROMO.heading}</h2>
+          <p className="text-body leading-6 text-ink-mid mb-5">{PROMO.caption}</p>
           <PromoVideo playing={promoPlaying} onPlay={onPlayPromo} />
         </section>
 
         {/* Three apps, or one — the differentiator. */}
         <section className="pb-16" aria-labelledby="three-apps" data-testid="landing-three-apps">
-          <h2 id="three-apps" className={`${H2} mb-6 text-center`}>{THREE_APPS.title}</h2>
+          <h2 id="three-apps" className={`${H2} mb-6`}>{THREE_APPS.title}</h2>
           <div className="grid md:grid-cols-[repeat(3,minmax(0,1fr))_auto_minmax(0,1.2fr)] gap-3 items-stretch">
             {THREE_APPS.items.map(t => (
               <div key={t} className={`${CARD} p-4 flex items-start gap-2.5 opacity-80`}>
@@ -230,7 +230,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
 
         {/* How it starts */}
         <section className="pb-16" aria-labelledby="how">
-          <h2 id="how" className={`${H2} mb-6 text-center`}>Set up in about two minutes.</h2>
+          <h2 id="how" className={`${H2} mb-6`}>Set up in about two minutes.</h2>
           <ol className="grid md:grid-cols-3 gap-4">
             {STEPS.map(([title, body], i) => (
               <li key={title} className={`${CARD} p-5`}>
@@ -245,7 +245,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
 
         {/* Close-ups — what a household gets that a one-person budget app doesn't. */}
         <section className="pb-16" aria-labelledby="features">
-          <h2 id="features" className={`${H2} mb-6 text-center`}>Everything in one place.</h2>
+          <h2 id="features" className={`${H2} mb-6`}>Built for more than one person.</h2>
           <div className="grid sm:grid-cols-2 gap-4">
             {CLOSEUPS.map(([title, body], i) => (
               <div key={title} className={`${CARD} p-5 flex gap-3.5 items-start`}>
@@ -290,7 +290,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
 
         {/* Who it's for — plain <a>: /for/* and /learn/* are server-rendered pages, not app routes. */}
         <section className="pb-16" aria-labelledby="who">
-          <h2 id="who" className={`${H2} mb-6 text-center`}>Made for the way households actually run.</h2>
+          <h2 id="who" className={`${H2} mb-6`}>Made for the way households actually run.</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {AUDIENCES.map(a => (
               <a key={a.title} href={a.href} className={`${CARD} p-5 block group`}>
@@ -327,7 +327,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
             <a href="/learn" className="text-body font-semibold text-coral hover:underline">Browse the library →</a>
           </div>
           {/* v10.57.0 (B18) — three one-minute Shorts. Plain links + lazy thumbnails: no player loads. */}
-          <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-5 -mx-5 px-5 pb-1 mb-4 sm:scroll-px-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+          <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-5 -mx-5 px-5 pb-1 mb-4 sm:scroll-px-0 sm:grid sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,260px))] sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
             style={{ scrollbarWidth: 'none' }} data-testid="landing-shorts">
             {SHORTS.map(s => (
               <div key={s.id} className="w-[150px] flex-shrink-0 snap-start sm:w-auto min-w-0">
@@ -363,7 +363,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
         {/* FAQ — mirrored exactly by the FAQPage JSON-LD in dist/landing.html. v10.148.0 — the full frame width like every
             other section (it was a narrower 768px column), in two columns from 1024px so answers keep a readable length. */}
         <section className="pb-16" aria-labelledby="faq">
-          <h2 id="faq" className={`${H2} mb-6 text-center`}>Questions, answered.</h2>
+          <h2 id="faq" className={`${H2} mb-6`}>Questions, answered.</h2>
           <div className="grid lg:grid-cols-2 gap-2.5 items-start">
             {FAQ.map(([q, a]) => (
               <details key={q} className={`${CARD} px-5 py-4 group`}>
@@ -376,7 +376,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
 
         {/* Final CTA */}
         <section className="pb-16 text-center">
-          <h2 className={`${H2} mb-5`}>Set up your household in about two minutes.</h2>
+          <h2 className={`${H2} mb-5`}>Your household, in one place.</h2>
           <Link to={primary('landing_footer')} onClick={cta('footer')} data-cta="footer" className="btn-primary inline-flex items-center gap-2 px-6 py-3.5 text-lead font-semibold rounded-full">
             {primaryLabel} <ArrowRight size={16} aria-hidden />
           </Link>
