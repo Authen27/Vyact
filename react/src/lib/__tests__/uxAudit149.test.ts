@@ -113,3 +113,18 @@ describe('Finding 3 · a slow first load says so', () => {
     expect(src('App.tsx')).toMatch(/if \(loading\) return <AppSkeleton pathname=\{location\.pathname\} \/>;/);
   });
 });
+
+describe('Finding 5 · Select mode for several entries', () => {
+  it('UXA149-SEL-001 · only plain entries can be ticked; a long press on a phone starts selecting', () => {
+    const page = src('pages/Transactions.tsx');
+    expect(page).toMatch(/const canPick = \(t: Transaction\) => swipeDeletable\(t\) && \(t\.type === 'expense' \|\| t\.type === 'income'\);/);
+    expect(page).toMatch(/onToggleSelect=\{!item\.projected && canPick\(item\.txn\) \? togglePick : undefined\}/);
+    expect(page).toMatch(/holdMany\(ids, `\$\{ids\.length\} \$\{ids\.length === 1 \? 'entry' : 'entries'\} deleted`/);
+    expect(page).toMatch(/offerUndo\(toast, `Category changed on/);
+    const row = src('components/transactions/TxnRow.tsx');
+    expect(row).toMatch(/role=\{selecting \? \(selectable \? 'checkbox' : undefined\)/);
+    expect(row).toMatch(/aria-checked=\{selectable \? selected : undefined\}/);
+    expect(row).toMatch(/setTimeout\(\(\) => \{ longPressed\.current = true; haptic\('tap'\); onLongPress\(t\); endPress\(\); \}, 500\)/);
+    expect(row).toMatch(/const swipe = clickable && phone && !selecting;/);
+  });
+});

@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarDays, X, Search, SlidersHorizontal, RotateCcw, ChevronDown, Download, ReceiptText, SearchX } from 'lucide-react';
+import { CalendarDays, X, Search, SlidersHorizontal, RotateCcw, ChevronDown, Download, ReceiptText, SearchX, CheckSquare, Trash2 } from 'lucide-react';
 import { useStore } from '../store';
 import { useTranslation, useShortcuts } from '../hooks';
 import { Panel } from '../components/ui/Card';
@@ -22,6 +22,9 @@ import { transactionsCsv, downloadCsv } from '../lib/transactionsCsv';
 import type { Transaction, TxnType } from '../types';
 import SegRail from '../components/ui/SegRail';
 import PageHead from '../components/ui/PageHead';
+import { useHeldRemovals } from '../lib/useHeldRemovals';
+import { swipeDeletable } from '../lib/txnDelete';
+import { offerUndo } from '../lib/undoable';
 
 type TransactionListItem = {
   txn: Transaction;
@@ -66,6 +69,21 @@ export default function Transactions() {
   const rates   = useStore(s => s.rates);
   const members = useStore(s => s.members);
   const toast   = useStore(s => s.toast);
+  // v10.149.0 (interaction audit #5) — Select mode: tick several plain entries, then change their category or delete
+  // them (with Undo). Splits, loan payments and a bill's own entries are not selectable: they have their own flows.
+  const upsertTxn = useStore(s => s.upsertTransaction);
+  const removeTxn = useStore(s => s.removeTransaction);
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
+  const { hidden: heldTxns, holdMany } = useHeldRemovals();
+  const canPick = (t: Transaction) => swipeDeletable(t) && (t.type === 'expense' || t.type === 'income');
+  const togglePick = (t: Transaction) => setPicked(prev => {
+    const next = new Set(prev);
+    if (next.has(t.id)) next.delete(t.id); else next.add(t.id);
+    return next;
+  });
+  const startSelecting = (t?: Transaction) => { setSelecting(true); setPicked(t && canPick(t) ? new Set([t.id]) : new Set()); };
+  const stopSelecting = () => { setSelecting(false); setPicked(new Set()); };
   const schedules = useStore(s => s.recurringSchedules);
   const profile = useStore(s => s.profile);
   // Board B D1 — right-rail month summary: the CURRENT month's true (unfiltered)
@@ -175,7 +193,7 @@ export default function Transactions() {
   }, [searchParams, budgets, budgetAllocations, debts, accountsList]);
 
   const filtered = useMemo<TransactionListItem[]>(() => {
-    let f = [...txns];
+    let f = txns.filter(t => !heldTxns.has(t.id));
     if (selectedDate)       f = f.filter(t => t.date === selectedDate);
     if (type !== 'all')     f = f.filter(t => matchesType(t, type));
     if (cat !== 'all')      f = f.filter(t => matchesCategory(t, cat));
@@ -229,7 +247,7 @@ export default function Transactions() {
     }
 
     return rows.sort((a, b) => compareTxnRecency(a.txn, b.txn));
-  }, [txns, schedules, search, type, cat, month, memberId, selectedDate, ctx]);
+  }, [txns, schedules, search, type, cat, month, memberId, selectedDate, ctx, heldTxns]);
 
   // v10.148.0 (design audit H5) — while a search is on: how many entries match and what they add up to (income
   // in, spending out; transfers and investments move money, so they count at zero).
@@ -335,6 +353,28 @@ export default function Transactions() {
     [filtered, profile.baseCurrency],
   );
 
+  // v10.149.0 (interaction audit #5) — what the bulk bar does.
+  const pickedTxns = txns.filter(t => picked.has(t.id));
+  const pickedType: 'expense' | 'income' | null = pickedTxns.length && pickedTxns.every(t => t.type === pickedTxns[0].type)
+    ? (pickedTxns[0].type as 'expense' | 'income') : null;
+  async function recategorise(category: string) {
+    if (!category || !pickedTxns.length) return;
+    const before = pickedTxns.map(t => ({ ...t }));
+    for (const t of before) await upsertTxn({ ...t, category });
+    stopSelecting();
+    offerUndo(toast, `Category changed on ${before.length} ${before.length === 1 ? 'entry' : 'entries'}`, async () => {
+      for (const t of before) await upsertTxn(t);
+    });
+  }
+  function deletePicked() {
+    const ids = pickedTxns.map(t => t.id);
+    if (!ids.length) return;
+    stopSelecting();
+    holdMany(ids, `${ids.length} ${ids.length === 1 ? 'entry' : 'entries'} deleted`, async () => {
+      for (const id of ids) await removeTxn(id);
+    });
+  }
+
   return (
     <div className="ui-pilot">
       {/* The tab bar's + adds a transaction on phones, so this page has no header + (PH1 B′). */}
@@ -427,6 +467,15 @@ export default function Transactions() {
         </button>
         {/* v10.55.0 (#69) — export exactly what the list shows (filters applied), never the
             projected future bills; Settings › Export CSV still exports everything. */}
+        <button
+          type="button"
+          onClick={() => (selecting ? stopSelecting() : startSelecting())}
+          aria-pressed={selecting}
+          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
+          style={selecting ? { color: 'var(--accent-ink)', background: 'var(--accent)' } : { color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
+        >
+          <CheckSquare size={14} aria-hidden /> {selecting ? 'Done' : 'Select'}
+        </button>
         <button
           type="button"
           onClick={exportShown}
@@ -594,6 +643,10 @@ export default function Transactions() {
                               showActions={!item.projected}
                               onEdit={openEditTxn}
                               dateShown={false}
+                              selecting={selecting}
+                              selected={picked.has(item.txn.id)}
+                              onToggleSelect={!item.projected && canPick(item.txn) ? togglePick : undefined}
+                              onLongPress={startSelecting}
                             />
                           ))}
                         </DayGroup>
@@ -713,6 +766,29 @@ export default function Transactions() {
           )}
         </div>
       </HalfSheet>
+
+      {selecting && (
+        <div role="toolbar" aria-label="Selected entries" data-testid="bulk-bar"
+          className="fixed left-0 right-0 z-[70] flex justify-center px-3 bottom-[calc(76px+env(safe-area-inset-bottom))] sm:bottom-6">
+          <div className="w-full max-w-[640px] flex items-center gap-2 flex-wrap rounded-r3 px-3.5 py-2.5"
+            style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
+            <span className="text-body font-semibold text-ink mr-auto" aria-live="polite">
+              {picked.size ? `${picked.size} selected` : 'Tap entries to select'}
+            </span>
+            <div className="min-w-[180px]">
+              <CategoryPicker type={pickedType ?? 'expense'} value="" label="Change category to"
+                disabled={!pickedType} testId="bulk-category"
+                hint={picked.size && !pickedType ? 'Pick only expenses, or only income' : undefined}
+                onChange={v => { void recategorise(v); }} />
+            </div>
+            <button type="button" onClick={deletePicked} disabled={!picked.size}
+              className="btn-ghost min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-40" style={{ color: 'var(--crit-text)' }}>
+              <Trash2 size={16} aria-hidden /> Delete
+            </button>
+            <button type="button" onClick={stopSelecting} className="btn-ghost min-h-[44px]">Cancel</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,8 @@
-import { ArrowRightLeft, TrendingUp, Users, ChevronRight } from 'lucide-react';
+import { useRef } from 'react';
+import { ArrowRightLeft, TrendingUp, Users, ChevronRight, Check } from 'lucide-react';
 import { motion, type PanInfo } from 'framer-motion';
 import { confirmAndDeleteTxn, swipeDeletable, wasJustSaved } from '../../lib/txnDelete';
-import { tapHaptic } from '../../lib/haptics';
+import { haptic, tapHaptic } from '../../lib/haptics';
 import type { Transaction } from '../../types';
 import { useStore } from '../../store';
 import { getCat } from '../../constants';
@@ -19,9 +20,20 @@ interface Props {
   onEdit?: (t: Transaction) => void;
   /** v10.148.0 (Part B) — false when the row sits under a day header that already says the date. */
   dateShown?: boolean;
+  /** v10.149.0 (interaction audit #5) — the list is in Select mode: a tap ticks the row instead of opening it. */
+  selecting?: boolean;
+  selected?: boolean;
+  /** Undefined: this row cannot be selected (a split, a loan payment, a bill's entry, a planned row). */
+  onToggleSelect?: (t: Transaction) => void;
+  /** Phones: holding a row for half a second starts Select mode with it ticked. */
+  onLongPress?: (t: Transaction) => void;
 }
 
-export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown = true }: Props) {
+export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown = true, selecting = false, selected = false, onToggleSelect, onLongPress }: Props) {
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
+  const longPressed = useRef(false);
+  const endPress = () => { if (pressTimer.current) clearTimeout(pressTimer.current); pressTimer.current = null; pressStart.current = null; };
   const members = useStore(s => s.members);
   const dateFormat = useStore(s => s.profile.dateFormat || 'us');
   const baseCurrency = useStore(s => s.profile.baseCurrency);
@@ -67,7 +79,7 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
   // haptic; otherwise it springs back. The press darkens the row (80 ms), release over 180 ms.
   const fresh = wasJustSaved(t.id);
   const phone = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches;
-  const swipe = clickable && phone;
+  const swipe = clickable && phone && !selecting;
   const onSwipeEnd = (_: unknown, info: PanInfo) => {
     const width = (typeof window !== 'undefined' ? window.innerWidth : 390);
     if (Math.abs(info.offset.x) < width * 0.3) return;
@@ -76,15 +88,43 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
     else void confirmAndDeleteTxn(t);
   };
 
+  const selectable = selecting && !!onToggleSelect;
+  const act = () => {
+    if (longPressed.current) { longPressed.current = false; return; }   // the click that ends a long press
+    if (selecting) { if (onToggleSelect) onToggleSelect(t); return; }
+    onEdit?.(t);
+  };
+  const longPress = phone && clickable && !selecting && onLongPress && onToggleSelect ? {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      pressStart.current = { x: e.clientX, y: e.clientY };
+      pressTimer.current = setTimeout(() => { longPressed.current = true; haptic('tap'); onLongPress(t); endPress(); }, 500);
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const s0 = pressStart.current;
+      if (s0 && Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 8) endPress();
+    },
+    onPointerUp: endPress, onPointerCancel: endPress,
+  } : {};
   const row = (
     <div
       data-testid="txn-row"
-      role={clickable ? 'button' : undefined}
-      tabIndex={clickable ? 0 : undefined}
-      onClick={clickable ? () => onEdit!(t) : undefined}
-      onKeyDown={clickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onEdit!(t); } } : undefined}
-      className={`group relative flex items-center gap-2.5 px-4 py-2.5 border-b border-line last:border-b-0 hover:bg-coral-tint/40 transition-colors ${clickable ? 'cursor-pointer row-press' : ''} ${fresh ? 'row-wash' : ''} ${wrapperBg}`}
+      data-selected={selecting ? String(selected) : undefined}
+      role={selecting ? (selectable ? 'checkbox' : undefined) : clickable ? 'button' : undefined}
+      aria-checked={selectable ? selected : undefined}
+      aria-disabled={selecting && !selectable ? true : undefined}
+      tabIndex={(selecting ? selectable : clickable) ? 0 : undefined}
+      onClick={selecting ? (selectable ? act : undefined) : clickable ? act : undefined}
+      onKeyDown={(selecting ? selectable : clickable) ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } } : undefined}
+      {...longPress}
+      className={`group relative flex items-center gap-2.5 px-4 py-2.5 border-b border-line last:border-b-0 hover:bg-coral-tint/40 transition-colors ${(selecting ? selectable : clickable) ? 'cursor-pointer row-press' : ''} ${selecting && !selectable ? 'opacity-50' : ''} ${selected ? 'bg-coral-tint/50' : ''} ${fresh ? 'row-wash' : ''} ${wrapperBg}`}
     >
+      {selecting && (
+        <span aria-hidden className="w-[22px] h-[22px] rounded-full flex items-center justify-center flex-shrink-0"
+          style={selected ? { background: 'var(--accent)', color: 'var(--accent-ink)' } : { boxShadow: 'inset 0 0 0 1.5px var(--ff-ink-3)', opacity: selectable ? 1 : 0.35 }}>
+          {selected && <Check size={14} className="icon-strong" />}
+        </span>
+      )}
       {/* Board B M1 — the row leads with the tinted category tile (34px,
           neu-sm). The payment-method chip no longer occupies the gutter; the
           account remains visible in the edit sheet and via filters. Transfer/

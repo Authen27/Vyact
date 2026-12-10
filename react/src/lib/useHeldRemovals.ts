@@ -36,5 +36,14 @@ export function useHeldRemovals() {
     }, () => show(id));
   }, [toast, show]);
 
-  return { hidden, hold };
+  /** The same for several items at once: one toast, one Undo, one commit. */
+  const holdMany = useCallback((ids: string[], text: string, commit: () => Promise<unknown>) => {
+    setHidden(h => { const next = new Set(h); for (const id of ids) next.add(id); return next; });
+    const showAll = () => setHidden(h => { const next = new Set(h); for (const id of ids) next.delete(id); return next; });
+    deferCommit(toast, text, async () => {
+      try { await commit(); } catch (e) { showAll(); toast(`Could not delete: ${(e as Error).message}`, 'error'); }
+    }, showAll);
+  }, [toast]);
+
+  return { hidden, hold, holdMany };
 }

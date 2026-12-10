@@ -60,3 +60,40 @@ test.describe('Finding 4 · pull to refresh on a phone', () => {
     await expect(page.getByTestId('pull-to-refresh')).toHaveCount(0);
   });
 });
+
+test.describe('Finding 5 · Select mode on Transactions', () => {
+  test.use({ seed: defaultSeed, contextOptions: { reducedMotion: 'reduce' } });
+
+  type TxnWindow = Window & { __ff_store?: { getState(): { transactions: { description: string; category: string }[] } } };
+  const categoryOf = (page: Page, d: string) => page.evaluate(desc => (window as TxnWindow).__ff_store!.getState()
+    .transactions.find(t => t.description === desc)?.category, d);
+
+  test('UXA149-E2E-004 · tick entries, change their category, and Undo puts it back', async ({ page }) => {
+    await page.goto('/transactions');
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+    await page.getByRole('checkbox').filter({ hasText: 'E2E Grocery' }).click();
+    await page.getByRole('checkbox').filter({ hasText: 'E2E Rent' }).click();
+    const bar = page.getByRole('toolbar', { name: 'Selected entries' });
+    await expect(bar).toContainText('2 selected');
+    await bar.getByRole('combobox').selectOption('shopping');
+    await expect(page.getByText('Category changed on 2 entries')).toBeVisible();
+    await expect.poll(() => categoryOf(page, 'E2E Grocery')).toBe('shopping');
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect.poll(() => categoryOf(page, 'E2E Grocery')).toBe('food');
+    await expect.poll(() => categoryOf(page, 'E2E Rent')).toBe('housing');
+  });
+
+  test('UXA149-E2E-005 · delete several with one Undo; nothing is deleted until the Undo window ends', async ({ page }) => {
+    await page.goto('/transactions');
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+    await page.getByRole('checkbox').filter({ hasText: 'E2E Grocery' }).click();
+    await page.getByRole('checkbox').filter({ hasText: 'E2E Rent' }).click();
+    await page.getByRole('toolbar', { name: 'Selected entries' }).getByRole('button', { name: /Delete/ }).click();
+    await expect(page.getByText('2 entries deleted')).toBeVisible();
+    await expect(page.getByTestId('txn-row').filter({ hasText: 'E2E Grocery' })).toHaveCount(0);
+    expect(await categoryOf(page, 'E2E Grocery')).toBe('food');    // still stored: held for Undo
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(page.getByTestId('txn-row').filter({ hasText: 'E2E Grocery' })).toHaveCount(1);
+    await expect(page.getByTestId('txn-row').filter({ hasText: 'E2E Rent' })).toHaveCount(1);
+  });
+});
