@@ -128,3 +128,37 @@ describe('Finding 5 · Select mode for several entries', () => {
     expect(row).toMatch(/const swipe = clickable && phone && !selecting;/);
   });
 });
+
+describe('Finding 11 · a new entry starts from the household\'s habit', () => {
+  it('UXA149-HAB-001 · the account last used for the category, else for the type; nothing when nothing fits', async () => {
+    const { usualAccount } = await import('../usualAccount');
+    const accounts = [
+      { id: 'bank', kind: 'bank', name: 'Bank', currency: 'USD' },
+      { id: 'card', kind: 'credit_card', name: 'Card', currency: 'USD' },
+      { id: 'old', kind: 'bank', name: 'Old', currency: 'USD', isArchived: true },
+    ] as never[];
+    const offered = ['asset:bank', 'card', 'cash'];
+    const t = (o: Record<string, unknown>) => ({ type: 'expense', category: 'food', date: '2026-05-01', ...o }) as never;
+    const txns = [
+      t({ category: 'food', date: '2026-05-02', accountId: 'card' }),
+      t({ category: 'food', date: '2026-05-09', accountId: 'bank' }),        // newest food → bank
+      t({ category: 'fuel', date: '2026-05-10', accountId: 'card' }),        // newest expense overall → card
+      t({ category: 'food', date: '2026-05-20', accountId: 'card', split: { isSplit: true } }),   // a split: ignored
+    ];
+    const { accountValueOf } = await import('../accountBalance');
+    const bankValue = accountValueOf(accounts[0] as never);
+    const cardValue = accountValueOf(accounts[1] as never);
+    const offeredWithBank = [bankValue, cardValue];
+    expect(usualAccount(txns, 'expense', 'food', accounts, offeredWithBank)).toBe(bankValue);
+    expect(usualAccount(txns, 'expense', 'rent', accounts, offeredWithBank)).toBe(cardValue);  // no rent yet: the type's newest
+    expect(usualAccount(txns, 'income', 'salary', accounts, offered)).toBe('');                // nothing fits
+    expect(usualAccount([t({ accountId: 'old' })], 'expense', 'food', accounts, offeredWithBank)).toBe(''); // not offered
+  });
+
+  it('UXA149-HAB-002 · it applies to new entries only, until the person picks an account', () => {
+    const form = src('components/transactions/TransactionFormModal.tsx');
+    expect(form).toMatch(/if \(!open \|\| initial \|\| acctPicked \|\| seedProp\?\.accountId\) return;/);
+    expect(form).toMatch(/onChange=\{e => \{ setAcctPicked\(true\);/);
+    expect(form).toMatch(/setAcctPicked\(Boolean\(initial \|\| seedProp\?\.accountId\)\);/);
+  });
+});

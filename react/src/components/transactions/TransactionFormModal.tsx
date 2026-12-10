@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { usualAccount } from '../../lib/usualAccount';
 import { haptic } from '../../lib/haptics';
 import { ChevronDown } from 'lucide-react';
 import FormPage from '../ui/FormPage';
@@ -177,6 +178,8 @@ export default function TransactionFormModal(props: Props) {
   // CAT2 — the suggestion from the description, until the person picks a category themselves.
   const [suggestion, setSuggestion] = useState<CategorySuggestion | null>(null);
   const [catPicked, setCatPicked] = useState(false);
+  // v10.149.0 (interaction audit #11) — the account follows the household's habit until the person picks one.
+  const [acctPicked, setAcctPicked] = useState(false);
   const [catMissing, setCatMissing] = useState(false);
   // v10.147.0 (UX audit D) — every missing field is shown under it at once (was: the first, as a corner toast).
   const [fieldErr, setFieldErr] = useState<Partial<Record<TxnField, string>>>({});
@@ -273,6 +276,7 @@ export default function TransactionFormModal(props: Props) {
     setCatMissing(false);
     // An opened row or a seed that names a category keeps it: only a blank pick takes suggestions.
     setCatPicked(Boolean(initial || seedProp?.category));
+    setAcctPicked(Boolean(initial || seedProp?.accountId));
     if (initial) {
       const initialTime = deriveInitialTime(initial);
       setForm({
@@ -343,6 +347,7 @@ export default function TransactionFormModal(props: Props) {
     // does not carry over.
     const next = suggestCategory(form.description, type);
     setCatPicked(false);
+    setAcctPicked(false);
     setCatMissing(false);
     setSuggestion(next);
     setForm(f => ({ ...f, type, category: next?.category ?? DEFAULT_CAT_BY_TYPE[type] }));
@@ -367,6 +372,17 @@ export default function TransactionFormModal(props: Props) {
   const cats = categoriesFor(form.type);
   // CAT3 — the household's most used categories of this type, listed first.
   const recent = useMemo(() => recentCategories(transactions, form.type, today()), [transactions, form.type]);
+
+  // v10.149.0 (interaction audit #11) — a NEW expense or income offers the account last used for its category (or
+  // for its type), as long as the person has not chosen one and nothing seeded it. Editing never changes it.
+  useEffect(() => {
+    if (!open || initial || acctPicked || seedProp?.accountId) return;
+    if (form.type !== 'expense' && form.type !== 'income') return;
+    const usual = usualAccount(transactions, form.type, form.category, accountsState, accounts.map(a => a.value));
+    if (usual && usual !== form.paymentMethod) setForm(f => ({ ...f, paymentMethod: usual }));
+    // form.paymentMethod is read, not a trigger: a deliberate change sets acctPicked instead.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initial, acctPicked, seedProp?.accountId, form.type, form.category, transactions, accountsState, accounts]);
 
   // Reset category to a valid one if type change orphans it ('' is "Choose category", never orphaned).
   useEffect(() => {
@@ -600,8 +616,8 @@ export default function TransactionFormModal(props: Props) {
 
       <Field label={isWithdraw ? 'Investment' : accountLabel} error={fieldErr.account}>
         <Select data-testid="txn-source" value={isWithdraw ? form.paymentMethodTo : form.paymentMethod}
-          required={accountRequired} onChange={e => setForm(f => isWithdraw
-            ? { ...f, paymentMethodTo: e.target.value } : { ...f, paymentMethod: e.target.value })}>
+          required={accountRequired} onChange={e => { setAcctPicked(true); setForm(f => isWithdraw
+            ? { ...f, paymentMethodTo: e.target.value } : { ...f, paymentMethod: e.target.value }); }}>
           <option value="">{isWithdraw ? 'Choose investment' : 'Choose account'}</option>
           {isWithdraw
             ? investmentAssets.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)
