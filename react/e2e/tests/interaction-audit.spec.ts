@@ -177,3 +177,15 @@ test.describe('Finding 13 · 200% text on a phone (WCAG 1.4.4)', () => {
     });
   }
 });
+
+test.describe('Finding 6 · capture from the share sheet', () => {
+  test.use({ seed: defaultSeed });
+
+  test('UXA149-E2E-010 · a shared text fills Pip\'s box (nothing is sent), and the address is cleaned', async ({ page }) => {
+    await page.goto('/chat?title=Receipt&text=Paid%20%2440%20at%20the%20bakery');
+    const box = page.getByPlaceholder('Ask about your money…');
+    await expect(box).toHaveValue('Receipt Paid $40 at the bakery');
+    await expect(page).toHaveURL(/\/chat$/);
+    await expect(page.getByText('Paid $40 at the bakery', { exact: true }).filter({ hasNot: box })).toHaveCount(0);   // not sent
+  });
+});

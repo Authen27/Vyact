@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { spring as houseSpring, ease as houseEase } from '../lib/motion';
 import {
@@ -264,6 +265,21 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     setInput(question);
     inputRef.current?.focus();
   }
+
+  // v10.149.0 (interaction audit #6) — arriving from the share sheet (/chat?text=…&title=…): the shared words fill the
+  // box and the URL is cleaned, so a reload does not paste them again. Nothing is sent until the person sends it.
+  const [shareParams, setShareParams] = useSearchParams();
+  useEffect(() => {
+    const shared = [shareParams.get('title'), shareParams.get('text'), shareParams.get('url')]
+      .map(v => (v ?? '').trim()).filter(Boolean);
+    if (!shared.length) return;
+    setInput(prev => prev || [...new Set(shared)].join(' ').slice(0, 1000));
+    const rest = new URLSearchParams(shareParams);
+    for (const k of ['title', 'text', 'url']) rest.delete(k);
+    setShareParams(rest, { replace: true });
+    // Run once per arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function send(question: string) {
     // Audit 6.5 — one turn at a time. `thinking` === activeTurn !== null, so a
