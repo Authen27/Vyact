@@ -86,7 +86,7 @@ export default function MobileTabBar() {
             ? { color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)' }
             : { color: 'var(--ff-ink-3)' }}>
           <Sparkles size={20} style={{ color: 'var(--accent-text)' }} />
-          <span className="font-display text-caption font-semibold">Ask</span>
+          <span className="font-display text-[min(0.6875rem,13px)] font-semibold">Ask</span>
         </button>
       </div>
     </nav>
@@ -112,7 +112,7 @@ function TabButton({ tab, on, onClick, className }: {
         : { color: 'var(--ff-ink-3)' }}
     >
       <tab.icon size={20} />
-      <span className="font-display text-caption font-semibold">{tab.label}</span>
+      <span className="font-display text-[min(0.6875rem,13px)] font-semibold">{tab.label}</span>
     </button>
   );
 }

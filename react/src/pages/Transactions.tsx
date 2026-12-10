@@ -457,7 +457,8 @@ export default function Transactions() {
 
       {/* Aurora 4.0 X5 — the type filter is the shared SegRail, with Filters + ★ Views chips
           on the same row. */}
-      <div className="mb-3 flex items-center gap-2 flex-wrap max-sm:flex-nowrap">
+      {/* v10.149.0 (audit #13) — wraps at large text sizes; the rail (basis 0) shrinks first at normal sizes. */}
+      <div className="mb-3 flex items-center gap-2 flex-wrap">
         {/* Phones: search and the calendar fold into this row as icons (H5, header stack). */}
         {!(phoneSearch || search) && (
           <button type="button" onClick={() => { setPhoneSearch(true); requestAnimationFrame(() => searchRef.current?.focus()); }}
@@ -466,7 +467,7 @@ export default function Transactions() {
             <Search size={14} aria-hidden />
           </button>
         )}
-        <div className="min-w-0 max-sm:flex-1 max-sm:overflow-x-auto [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,#000_85%,transparent)]" style={{ scrollbarWidth: 'none' }}>
+        <div className="min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:overflow-x-auto [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,#000_85%,transparent)]" style={{ scrollbarWidth: 'none' }}>
         <SegRail<TxnFilter>
           label="Transaction type"
           value={type}
@@ -629,7 +630,8 @@ export default function Transactions() {
                       so it stays visible while its rows scroll past; the
                       collapse toggle is a small circular button on the right. */}
                   <div
-                    className="sticky top-0 z-10 flex items-center gap-2.5 px-3.5 py-2.5 rounded-r2"
+                    // v10.149.0 (audit #13, WCAG 1.4.4/1.4.10) — wraps at large text sizes instead of pushing the toggle off-screen.
+                    className="sticky top-0 z-10 flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-2.5 rounded-r2"
                     style={{ background: 'var(--glass)', backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', border: '1px solid var(--glass-line)' }}
                   >
                     <span className="font-display font-medium text-ink text-lead">{group.label}</span>
@@ -637,7 +639,7 @@ export default function Transactions() {
                       {group.items.length} {group.items.length === 1 ? 'entry' : 'entries'}
                     </span>
                     {/* List option B (owner, 10 Dec) — the month says what came in and what went out; a single net hid both. */}
-                    <span className="ml-auto text-meta text-ink-dim whitespace-nowrap" data-testid="month-in-out">
+                    <span className="ml-auto text-meta text-ink-dim whitespace-nowrap min-w-0" data-testid="month-in-out">
                       In <span className="num font-semibold text-sage">{fmt(group.inflow, profile.baseCurrency)}</span>
                       <span aria-hidden> · </span>Out <span className="num font-semibold text-ink">{fmt(group.outflow, profile.baseCurrency)}</span>
                     </span>

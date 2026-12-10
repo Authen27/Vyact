@@ -141,7 +141,7 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
         {isXfer ? '🔄' : isInv ? '📈' : cat.icon}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-body font-semibold text-ink truncate">
+        <div className="text-body font-semibold text-ink line-clamp-2 [overflow-wrap:anywhere]">
           {t.description || (isXfer ? 'Transfer' : isInv ? 'Investment' : cat.label)}
           {/* Board B — transactions born from a recurring schedule carry a
               compact ↻ glyph instead of a text badge. */}

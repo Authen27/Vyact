@@ -46,7 +46,8 @@ describe('A5 · Plan and Track pages', () => {
   it('A5-T1-T2-001 · Transactions: no separate count/net strip; the month pill is 12px with entries', () => {
     const s = read('pages/Transactions.tsx');
     expect(s).not.toMatch(/'transaction' : 'transactions'/);
-    expect(s).toMatch(/className="sticky top-0 z-10 flex items-center gap-2\.5 px-3\.5 py-2\.5 rounded-r2"/);
+    // v10.149.0 (audit #13): the pill wraps at large text sizes.
+    expect(s).toMatch(/className="sticky top-0 z-10 flex flex-wrap items-center gap-x-2\.5 gap-y-1 px-3\.5 py-2\.5 rounded-r2"/);
     expect(s).toMatch(/'entry' : 'entries'/);
   });
 

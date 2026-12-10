@@ -47,7 +47,7 @@ export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => vo
         {isHome ? (
           <>
             <div className="text-meta leading-tight text-ink-dim">{greeting()}</div>
-            <div className="font-display font-bold text-title leading-tight tracking-tight text-ink truncate">
+            <div className="font-display font-bold text-[min(1.25rem,24px)] leading-tight tracking-tight text-ink truncate">
               {profile.name?.trim() || 'Welcome'}
             </div>
           </>
@@ -56,7 +56,7 @@ export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => vo
             <div className="text-meta leading-tight text-ink-dim">
               {section ? section.label : standalone ? 'Ask' : 'Account'}
             </div>
-            <div className="font-display font-bold text-title leading-tight tracking-tight text-ink truncate">
+            <div className="font-display font-bold text-[min(1.25rem,24px)] leading-tight tracking-tight text-ink truncate">
               {route?.label ?? 'Vyact'}
             </div>
           </>
@@ -72,7 +72,7 @@ export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => vo
           aria-label={plus.label}
           title={plus.label.replace(/^\+\s*/, '')}
           data-testid="header-plus"
-          className="flex-shrink-0 h-[38px] px-3 rounded-full flex items-center justify-center gap-1 border cursor-pointer bg-transparent text-small font-semibold"
+          className="flex-shrink-0 h-[38px] px-3 rounded-full flex items-center justify-center gap-1 border cursor-pointer bg-transparent text-[min(0.8125rem,15px)] font-semibold whitespace-nowrap"
           style={{ borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)', color: 'var(--accent-text)' }}
         >
           {/* v10.147.0 (UX audit G): a word beside the + ("+ Budget"), so it is not mistaken for the tab bar's

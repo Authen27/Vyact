@@ -140,3 +140,40 @@ test.describe('Finding 7 · the month-closed card', () => {
     await expect(page.getByTestId('month-closed')).toHaveCount(0);
   });
 });
+
+test.describe('Finding 13 · closing a sheet returns focus to what opened it (WCAG 2.4.3)', () => {
+  test.use({ seed: defaultSeed, contextOptions: { reducedMotion: 'reduce' } });
+
+  const cases: { name: string; path: string; opener: (p: Page) => ReturnType<Page['getByRole']> }[] = [
+    { name: 'notifications', path: '/dashboard', opener: p => p.getByRole('button', { name: /^Notifications/ }).first() },
+    { name: 'search everything', path: '/dashboard', opener: p => p.getByRole('button', { name: 'Search everything in Vyact, or ask Pip' }).first() },
+    { name: 'transaction filters', path: '/transactions', opener: p => p.getByRole('button', { name: /^Filters/ }).first() },
+  ];
+  for (const c of cases) {
+    test(`UXA149-E2E-008 · ${c.name}: Esc closes it and focus is back on its button`, async ({ page }) => {
+      await page.goto(c.path);
+      const opener = c.opener(page);
+      await opener.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('dialog').first()).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    });
+  }
+});
+
+test.describe('Finding 13 · 200% text on a phone (WCAG 1.4.4)', () => {
+  test.use({ seed: defaultSeed, viewport: { width: 390, height: 844 } });
+
+  for (const path of ['/dashboard', '/transactions', '/transactions/new', '/budgets', '/settings']) {
+    test(`UXA149-E2E-009 · ${path} reflows at 200% text with nothing pushed off the side`, async ({ page }) => {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      await page.waitForTimeout(300);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `${path} scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1);
+    });
+  }
+});

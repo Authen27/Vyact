@@ -24,16 +24,18 @@ export default function FormFooter({ onCancel, primary, secondary, destructive, 
   return (
     <div data-testid="form-footer">
       {note && <p className="text-small text-ink-mid mb-2.5 leading-snug">{note}</p>}
-      <div className="flex gap-2">
-        <button type="button" onClick={onCancel} className="btn-ghost min-h-[48px] px-4">Cancel</button>
+      {/* v10.149.0 (audit #13, WCAG 1.4.10) — one row at normal text sizes; at large sizes the buttons wrap instead of
+          pushing the primary off the screen (each keeps a rem-based minimum, so it grows with the text). */}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={onCancel} className="btn-ghost min-h-[48px] px-4 flex-grow-0">Cancel</button>
         {secondary && (
           <button type="button" onClick={secondary.onClick} disabled={saving}
-            className="btn-secondary flex-1 min-h-[48px] disabled:opacity-60">
+            className="btn-secondary flex-1 basis-[6.5rem] min-h-[48px] disabled:opacity-60">
             {secondary.label}
           </button>
         )}
         <button type="button" onClick={primary.onClick} disabled={saving} aria-busy={saving || undefined}
-          className="btn-primary flex-1 min-h-[48px] disabled:opacity-60 save-press">
+          className="btn-primary flex-1 basis-[6.5rem] min-h-[48px] disabled:opacity-60 save-press">
           {saving ? 'Saving…' : primary.label}
         </button>
       </div>
