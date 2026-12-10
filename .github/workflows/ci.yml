@@ -14,6 +14,10 @@ name: CI
 #      re-runs just the cheap gates job (lint · unit · build · version drift).
 #   3. Every job has a timeout-minutes cap. In Sep 2026 a hung Lane A burned 30
 #      minutes a run, over 100 times; that, not normal use, was most of the bill.
+#   4. (Dec 2026) The E2E lanes skip DRAFT pull requests and run when the PR is
+#      marked ready (ready_for_review below). Push work-in-progress as a draft to
+#      get the cheap gates only. Lane B is off while vyact-test is paused: set the
+#      repository variable LANE_B_PAUSED=true (a skipped job costs no minutes).
 on:
   push:
     branches: [main]
@@ -31,6 +35,8 @@ on:
       - 'docs/WHATSAPP_TEMPLATES.md'
   pull_request:
     branches: [main]
+    # The default three plus ready_for_review, so a draft that is marked ready runs E2E (rule 4).
+    types: [opened, synchronize, reopened, ready_for_review]
     # Same list as push: above. Keep the two in step.
     paths:
       - '**'
@@ -64,6 +70,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15   # normally ~2 min
     steps:
+      # Said here, in a job that runs anyway, because a skipped job can't print a warning.
+      - name: Lane B is switched off
+        if: github.event_name == 'pull_request' && vars.LANE_B_PAUSED == 'true'
+        run: |
+          msg="Lane B (cloud E2E) did not run: vyact-test is paused and LANE_B_PAUSED=true. Nothing has tested this change against a real database (RLS, constraints). To turn it back on: restore vyact-test in Supabase, then delete the LANE_B_PAUSED repository variable."
+          echo "::warning title=Lane B skipped::$msg"
+          { echo "### Lane B skipped"; echo; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -126,9 +139,9 @@ jobs:
 
   e2e:
     name: E2E — Lane A (local-only)
-    # PR only: the PR run already tested this change merged onto main. See the
-    # minutes-budget note at the top.
-    if: github.event_name == 'pull_request'
+    # PR only: the PR run already tested this change merged onto main. Not on drafts.
+    # See the minutes-budget note at the top.
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15   # normally ~3 min; a hang used to run to 30
     defaults: { run: { working-directory: react } }
@@ -169,7 +182,8 @@ jobs:
   # that is exactly how the suite once stayed "green" while testing nothing.
   lane-b:
     name: E2E — Lane B (cloud, needs SUPABASE_TEST_SERVICE_ROLE_KEY)
-    if: github.event_name == 'pull_request'
+    # Skipped (no runner, no minutes) while LANE_B_PAUSED=true; the gates job prints the warning.
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && vars.LANE_B_PAUSED != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10   # normally ~1 min
     defaults: { run: { working-directory: react } }
@@ -200,9 +214,10 @@ jobs:
       # v10.147.1 — say WHY when the project is down. A paused vyact-test made every
       # spec fail with "could not create …: fetch failed" after a minute of npm ci.
       # Free-plan projects pause after ~7 days without traffic, and the org allows
-      # two active free projects. Still a failure (never a silent pass) — but a
-      # readable one, before the install.
+      # two active free projects. Dec 2026: a WARNING and a skip, not a failure — the
+      # owner keeps the project paused at times. Never a silent pass: it says so.
       - name: Is vyact-test reachable?
+        id: up
         if: steps.cfg.outputs.configured == 'true'
         env:
           KEY: ${{ secrets.SUPABASE_TEST_SERVICE_ROLE_KEY }}
@@ -211,21 +226,23 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
             -H "apikey: $KEY" "https://$REF.supabase.co/auth/v1/health") || true
           if [ "$code" != "200" ]; then
-            msg="vyact-test ($REF) answered HTTP ${code:-000}: it is paused or down. Restore it in the Supabase dashboard (free plan: 2 active projects per org, auto-pause after ~7 idle days), then re-run this job."
-            echo "::error title=Lane B did not run — vyact-test unreachable::$msg"
-            { echo "### Lane B did not run"; echo; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"
-            exit 1
+            msg="vyact-test ($REF) answered HTTP ${code:-000}: it is paused or down, so Lane B was skipped. To run it: restore it in the Supabase dashboard (free plan: 2 active projects per org, auto-pause after ~7 idle days) and re-run this job. To stop this job starting at all, set the repository variable LANE_B_PAUSED=true."
+            echo "::warning title=Lane B skipped — vyact-test unreachable::$msg"
+            { echo "### Lane B skipped"; echo; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
           echo "vyact-test is up (HTTP 200)."
       - run: npm ci
-        if: steps.cfg.outputs.configured == 'true'
+        if: steps.cfg.outputs.configured == 'true' && steps.up.outputs.ok == 'true'
       - name: Run Lane B against vyact-test
-        if: steps.cfg.outputs.configured == 'true'
+        if: steps.cfg.outputs.configured == 'true' && steps.up.outputs.ok == 'true'
         env:
           SUPABASE_TEST_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_TEST_SERVICE_ROLE_KEY }}
         run: npm run e2e:lane-b
       - name: Upload Lane B report
-        if: ${{ steps.cfg.outputs.configured == 'true' && !cancelled() }}
+        if: ${{ steps.cfg.outputs.configured == 'true' && steps.up.outputs.ok == 'true' && !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         continue-on-error: true
         with:
