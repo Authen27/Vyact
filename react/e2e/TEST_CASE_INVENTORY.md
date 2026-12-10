@@ -435,7 +435,8 @@ closes the modal at any stage.
 
 # §4 · NetWorth Module Impact (NWRT-FC)
 
-### 🟠 NWRT-FC-001 — Expense reduces asset balance (Phase A)
+### ✅ NWRT-FC-001 — An expense lowers its account and net worth equally (re-scoped from Phase A: entries move accounts since v10.121)
+- **Spec**: `e2e/tests/reports-networth.spec.ts` (v10.148.1)
 - **Scenario**: $500 expense on $10k Checking → NetWorth $9,500.
 - **Blocked**: Auto-Linking Phase A — `upsertTransaction` does not mutate
   `Asset.value` today. Same dependency as NWRT-FC-002.
@@ -453,13 +454,15 @@ closes the modal at any stage.
 ### ✅ NWRT-FC-004 — Adding a debt increases total liabilities
 - **Scenario**: Mortgage $300k → Liabilities +$300k; Net Worth = A − L.
 
-### 🟠 NWRT-FC-005 — Multi-currency assets convert to base currency (Phase A)
+### ✅ NWRT-FC-005 — A row labelled in another currency counts at face value (re-scoped: one currency per household, D14)
+- **Spec**: `e2e/tests/reports-networth.spec.ts` (v10.148.1)
 - **Scenario**: $10k USD + €100k EUR at 1.1 → $120k USD total. The
   conversion math is testable now; the **transaction→asset reflection**
   half of the assertion ("after a multi-currency expense the converted
   total drops") needs Phase A.
 
-### 🟠 NWRT-FC-006 — Financial ratios update when inputs change (Phase A)
+### ✅ NWRT-FC-006 — Cash available and net worth move when an account balance changes
+- **Spec**: `e2e/tests/reports-networth.spec.ts` (v10.148.1)
 - **Scenario**: After a $1k expense, expect Emergency-Coverage months and
   Liquidity Ratio both to recompute from the updated balances. Blocked on
   Phase A for the same reason as NWRT-FC-001/002.
