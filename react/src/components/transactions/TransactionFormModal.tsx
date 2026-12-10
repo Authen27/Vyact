@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { haptic } from '../../lib/haptics';
 import { ChevronDown } from 'lucide-react';
 import FormPage from '../ui/FormPage';
 import FormFooter from '../ui/FormFooter';
@@ -393,6 +394,7 @@ export default function TransactionFormModal(props: Props) {
     // Save card refuses and builds exactly what this form does.
     const missing = txnFieldErrors(form);
     if (Object.keys(missing).length) {
+      haptic('warning');   // v10.149.0 (interaction audit #2)
       setFieldErr(missing);
       setCatMissing(!!missing.category);
       const first = (['amount', 'category', 'account', 'destination'] as const).find(k => missing[k]);
@@ -446,6 +448,7 @@ export default function TransactionFormModal(props: Props) {
       // create linked legs, so we never one-tap-undo them.
       const undoable = undoableNewTxn(initial, form.type, form.category);
       const createdId = txn.id;
+      haptic('success');   // v10.149.0 (interaction audit #2)
       toast(
         initial ? 'Transaction updated' : 'Transaction added',
         'success',

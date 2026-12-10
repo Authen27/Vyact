@@ -1,6 +1,7 @@
 import { useState, useEffect, type ReactNode } from 'react';
+import { haptic, hapticsOn, setHapticsOn } from '../lib/haptics';
 import { Link, useNavigate } from 'react-router-dom';
-import { Download, FileText, Clipboard, ShieldAlert, Cloud, Trash2, PauseCircle, XOctagon, User, Mail, CalendarDays, Compass, Contrast, Bell, Globe, MessageCircle, KeyRound, BarChart3, Activity } from 'lucide-react';
+import { Download, FileText, Clipboard, ShieldAlert, Cloud, Trash2, PauseCircle, XOctagon, User, Mail, CalendarDays, Compass, Contrast, Bell, Globe, MessageCircle, KeyRound, BarChart3, Activity, Vibrate } from 'lucide-react';
 import { useStore } from '../store';
 import { useTranslation, useFollowedField } from '../hooks';
 import { fmt, today } from '../lib/format';
@@ -470,6 +471,21 @@ export default function Settings() {
               })}
             </div>
           </SettingRow>
+
+          {/* v10.149.0 (interaction audit #2) — the one switch for the phone's light vibrations (lib/haptics). */}
+          <label className="flex items-center gap-3 px-3.5 py-3 cursor-pointer">
+            <span className="w-7 h-7 rounded-full flex items-center justify-center text-small flex-shrink-0 text-ink-mid"
+              style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
+              <Vibrate size={14} aria-hidden />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-body text-ink font-medium">Vibration</span>
+              <span className="block text-meta text-ink-dim mt-0.5">A light buzz when you add, save or miss something, on phones that can.</span>
+            </span>
+            <input type="checkbox" defaultChecked={hapticsOn()} aria-label="Vibration"
+              onChange={e => { setHapticsOn(e.target.checked); if (e.target.checked) haptic('tap'); }}
+              className="accent-coral w-[18px] h-[18px] flex-shrink-0" />
+          </label>
 
           <SettingRow icon={<Bell size={14} aria-hidden />} label="Notifications" id="notifications"
             open={openRow === 'notifications'} onToggle={() => toggleRow('notifications')}>

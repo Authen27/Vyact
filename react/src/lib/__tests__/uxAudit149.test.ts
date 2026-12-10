@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UNDO_MS, deferCommit, deferredCount, flushDeferred } from '../undoable';
 
-const src = (p: string) => readFileSync(resolve(__dirname, '..', '..', p), 'utf8');
+const src = (p: string) => readFileSync(resolve(__dirname, '..', '..', p), 'utf8').replace(/\r\n/g, '\n');
 
 describe('Finding 1 · Undo instead of asking, for list deletes', () => {
   afterEach(() => { vi.useRealTimers(); });
@@ -51,5 +51,52 @@ describe('Finding 1 · Undo instead of asking, for list deletes', () => {
     expect(src('components/budgets/BudgetFormModal.tsx')).toMatch(/confirmSheet\(deleteBudgetRequest\(/);
     expect(src('pages/Households.tsx')).toMatch(/confirmSheet\(deleteHouseholdRequest\(/);
     expect(src('pages/NetWorth.tsx')).toMatch(/confirmSheet\(deleteAssetRequest\(/);
+  });
+});
+
+describe('Finding 2 · touch feedback that matches importance', () => {
+  // Node has no browser: stand in for the three globals the helper reads.
+  function device(withPlugin: boolean) {
+    const store = new Map<string, string>();
+    const vibrate = vi.fn(() => true);
+    const impact = vi.fn(() => Promise.resolve());
+    const notification = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } });
+    vi.stubGlobal('navigator', { vibrate });
+    vi.stubGlobal('window', withPlugin ? { Capacitor: { Plugins: { Haptics: { impact, notification } } } } : {});
+    return { vibrate, impact, notification };
+  }
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('UXA149-HAP-001 · the Vibration API gets one pattern per kind; the Android plugin takes over when present', async () => {
+    const { haptic } = await import('../haptics');
+    const web = device(false);
+    haptic('tap'); haptic('success'); haptic('warning');
+    expect(web.vibrate.mock.calls).toEqual([[10], [14], [[18, 50, 18]]]);
+
+    const app = device(true);
+    haptic('tap'); haptic('success'); haptic('warning');
+    expect(app.impact).toHaveBeenCalledWith({ style: 'LIGHT' });
+    expect(app.notification.mock.calls).toEqual([[{ type: 'SUCCESS' }], [{ type: 'WARNING' }]]);
+    expect(app.vibrate).not.toHaveBeenCalled();
+  });
+
+  it('UXA149-HAP-002 · Settings turns it off on this device', async () => {
+    const { haptic, hapticsOn, setHapticsOn } = await import('../haptics');
+    const web = device(false);
+    expect(hapticsOn()).toBe(true);
+    setHapticsOn(false);
+    expect(hapticsOn()).toBe(false);
+    haptic('success');
+    expect(web.vibrate).not.toHaveBeenCalled();
+    setHapticsOn(true);
+    expect(hapticsOn()).toBe(true);
+    expect(src('pages/Settings.tsx')).toMatch(/aria-label="Vibration"/);
+  });
+
+  it('UXA149-HAP-003 · saving buzzes "success", a refused save buzzes "warning"', () => {
+    const form = src('components/transactions/TransactionFormModal.tsx');
+    expect(form).toMatch(/haptic\('warning'\);[^\n]*\n\s*setFieldErr\(missing\);/);
+    expect(form).toMatch(/haptic\('success'\);[^\n]*\n\s*toast\(\n\s*initial \? 'Transaction updated' : 'Transaction added'/);
   });
 });
