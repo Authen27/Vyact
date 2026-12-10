@@ -544,10 +544,12 @@ exact selectors per the Page-Object guide at the end.)*
 the Transactions list and preserves `linkedDebtId` / shared `linkedTxnId`
 metadata for the generated pair.
 
-### 🟡 DEBT-FC-004 — Avalanche extra-payment cascade
+### ✅ DEBT-FC-004 — Avalanche extra-payment cascade
+- **Spec**: `e2e/tests/debts-payoff.spec.ts` (v10.148.1)
 - **Scenario**: 18.5 % debt vs 8 % debt; extra $500 → all extra hits 18.5 % first.
 
-### 🟡 DEBT-FC-005 — Snowball extra-payment cascade
+### ✅ DEBT-FC-005 — Snowball extra-payment cascade
+- **Spec**: `e2e/tests/debts-payoff.spec.ts` (v10.148.1)
 - **Scenario**: Same two debts; extra $500 → all extra hits the smaller balance.
 
 ### ✅ DEBT-FC-006 — Part-payment with `partChoice='reduce_tenure'`
@@ -562,7 +564,8 @@ ticks down by the current payment month.
 `remainingMonths` by more than the current month while leaving the EMI
 amount unchanged.
 
-### 🟡 DEBT-FC-008 — Paying a debt to zero marks it inactive
+### ✅ DEBT-FC-008 — Paying a debt to zero marks it inactive
+- **Spec**: `e2e/tests/debts-payoff.spec.ts` (v10.148.1)
 - **Expected**: Debt no longer appears on Liabilities side of NetWorth; final
   payment row preserved in `paymentLog`; Pulse "Debt Health" component improves.
 

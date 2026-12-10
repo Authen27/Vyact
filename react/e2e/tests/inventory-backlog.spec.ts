@@ -62,12 +62,6 @@ registerBacklogSuite('§5 BDGT-FC · Budgets backlog', [], [
 ]);
 
 
-registerBacklogSuite('§7 DEBT-FC · Debt backlog', [
-  'DEBT-FC-004 · avalanche extra-payment cascade prioritizes highest APR',
-  'DEBT-FC-005 · snowball extra-payment cascade prioritizes smallest balance',
-  'DEBT-FC-008 · paying a debt to zero marks it inactive',
-]);
-
 registerBacklogSuite('§8 ASSET-FC · Assets backlog', [
   'ASSET-FC-003 · deleting an asset removes it from Net Worth and relinks transactions',
   'ASSET-FC-005 · manual value edits create an audit trail entry',
