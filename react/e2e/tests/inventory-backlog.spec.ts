@@ -74,11 +74,6 @@ registerBacklogSuite('§8 ASSET-FC · Assets backlog', [
 ]);
 
 registerBacklogSuite('§11 NOTIF-FC · Notifications backlog', [
-  'NOTIF-FC-001 · master toggle suppresses all notifications',
-  'NOTIF-FC-002 · per-type toggle is honored',
-  'NOTIF-FC-003 · quiet hours suppress web-push delivery while retaining the in-app notification',
-  'NOTIF-FC-004 · marking a notification read updates the badge count',
-  'NOTIF-FC-005 · dismissed notifications persist across reload',
   'NOTIF-FC-006 · web-push opt-in flow works when supported @cloud',
 ]);
 

@@ -625,17 +625,22 @@ amount unchanged.
 
 # §11 · Notifications System (NOTIF-FC)
 
-### 🟡 NOTIF-FC-001 — Master toggle off suppresses all notifications
-### 🟡 NOTIF-FC-002 — Per-type toggle (e.g. `budget_threshold=false`) is honoured
-### 🟡 NOTIF-FC-003 — Quiet hours suppress web-push notifications
+### ✅ NOTIF-FC-001 — Master toggle off suppresses all notifications
+- **Spec**: `e2e/tests/notifications.spec.ts` (v10.148.1)
+### ✅ NOTIF-FC-002 — Per-type toggle (e.g. `budget_threshold=false`) is honoured
+- **Spec**: `e2e/tests/notifications.spec.ts` (v10.148.1)
+### ✅ NOTIF-FC-003 — Quiet hours keep the in-app notification (push half pinned in webPush.test.ts inQuietHours)
+- **Spec**: `e2e/tests/notifications.spec.ts` (v10.148.1)
 - **Scenario**: Set quiet 22:00–07:00; trigger a `missed_payment` or
   `goal_milestone` at 23:00 → no `showWebPush` invocation; the
   in-app NotificationCenter entry is still created so nothing is lost.
 - **Note**: Only `missed_payment` and `goal_milestone` route through
   `showWebPush` (`react/src/store.ts`); other types are in-app only and
   unaffected by quiet hours.
-### 🟡 NOTIF-FC-004 — Marking notification read updates badge count
-### 🟡 NOTIF-FC-005 — Dismissed notification persists across reload
+### ✅ NOTIF-FC-004 — Marking notification read updates badge count
+- **Spec**: `e2e/tests/notifications.spec.ts` (v10.148.1)
+### ✅ NOTIF-FC-005 — Dismissed notification persists across reload
+- **Spec**: `e2e/tests/notifications.spec.ts` (v10.148.1)
 ### 🟡 NOTIF-FC-006 — Web-push opt-in flow (when supported) `@cloud`
 
 ---
