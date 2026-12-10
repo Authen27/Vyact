@@ -111,7 +111,7 @@ export default function Budgets() {
       <ListDetail asideLabel="This month’s budget" aside={<>
       {/* §4.2 — create nudge for the current month (owner/admin only) */}
       {!hasCurrentMonth && canManage && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-coral/30 bg-coral/[0.06] px-4 py-3">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-r3 border border-coral/30 bg-coral/[0.06] px-4 py-3">
           <span className="text-body text-ink">
             <Sparkles size={14} className="inline mr-1.5 -mt-0.5 text-coral" />
             No budget for {MONTHS[now.getMonth()]} {now.getFullYear()} yet.
@@ -154,7 +154,7 @@ export default function Budgets() {
                 <div className="num font-bold text-display leading-tight tracking-tight text-ink">{fmt(Math.max(remaining, 0), cur)}</div>
               </div>
               <div className="text-right flex-shrink-0">
-                <span className={`inline-flex items-center px-2.5 py-1 rounded-pill text-meta font-display font-semibold text-${status.tone}`}
+                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-meta font-display font-semibold text-${status.tone}`}
                   style={{ background: `color-mix(in srgb, hsl(var(--${status.tone})) 16%, transparent)` }}>
                   {status.label}
                 </span>
@@ -208,7 +208,7 @@ export default function Budgets() {
                     <div className="flex gap-1 flex-shrink-0 items-center">
                       <button onClick={() => openEditBudget(b)} className="row-action" aria-label="Edit budget" title="Edit"><Pencil size={14} /></button>
                       {/* v10.148.0 (Android UX audit #12) — the destructive action behind ⋯ ("hide the ejector seat"). */}
-                      <OverflowMenu ariaLabel={`More actions for the ${budgetTitle(b)} budget`} label="⋯"
+                      <OverflowMenu ariaLabel={`More actions for the ${budgetTitle(b)} budget`} label=""
                         items={[{ label: 'Delete budget', onSelect: () => { void del(b.id); } }]} />
                     </div>
                   )}

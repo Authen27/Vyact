@@ -401,8 +401,8 @@ export default function Settings() {
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <span className="text-meta font-medium px-2 py-0.5 rounded-full"
                       style={emailVerified
-                        ? { background: 'color-mix(in srgb, hsl(var(--sage)) 14%, transparent)', color: 'var(--good-text)' }
-                        : { background: 'color-mix(in srgb, hsl(var(--honey)) 14%, transparent)', color: 'var(--warn-text)' }}>
+                        ? { background: 'color-mix(in srgb, hsl(var(--sage)) 10%, transparent)', color: 'var(--good-text)' }
+                        : { background: 'color-mix(in srgb, hsl(var(--honey)) 10%, transparent)', color: 'var(--warn-text)' }}>
                       {emailVerified ? 'Email verified' : 'Verification pending'}
                     </span>
                     <span className="text-small text-ink-mid">
@@ -665,17 +665,17 @@ export default function Settings() {
             open={openRow === 'sync'} onToggle={() => toggleRow('sync')}>
             <div className="px-3.5 pb-3 space-y-4">
               {!cloudEnabled && (
-                <div className="rounded-md border border-line px-4 py-3 text-body text-ink">
+                <div className="rounded-r2 border border-line px-4 py-3 text-body text-ink">
                   Cloud not configured. Running locally only. Your data lives in this browser — download a backup to keep a copy.
                 </div>
               )}
               {cloudEnabled && (
-                <div className="flex items-center gap-2.5 bg-sage/10 border border-sage/30 rounded-md px-4 py-3">
+                <div className="flex items-center gap-2.5 bg-sage/10 border border-sage/30 rounded-r2 px-4 py-3">
                   <Cloud size={16} className="text-sage flex-shrink-0" />
                   <span className="text-body text-ink">Cloud sync is active — data syncs automatically with Supabase.</span>
                 </div>
               )}
-              <div className="flex items-start gap-2.5 rounded-md border border-honey/40 bg-honey/10 px-4 py-3 text-small leading-relaxed text-ink">
+              <div className="flex items-start gap-2.5 rounded-r2 border border-honey/40 bg-honey/10 px-4 py-3 text-small leading-relaxed text-ink">
                 <ShieldAlert size={16} className="text-honey flex-shrink-0 mt-0.5" />
                 <span>Exported files can leave the app and any destructive data-reset workflow should be triggered only from Settings after an explicit review. Treat these actions as sensitive and verify the destination before continuing.</span>
               </div>
@@ -800,7 +800,7 @@ export default function Settings() {
                       if (allow && session?.user) void setAnalyticsUser(session.user.id);
                       toast(allow ? 'Usage analytics on' : 'Usage analytics off', 'info');
                     }}
-                    className="ml-auto relative w-[44px] h-[26px] rounded-pill border-none cursor-pointer flex-shrink-0"
+                    className="ml-auto relative w-[44px] h-[26px] rounded-full border-none cursor-pointer flex-shrink-0"
                     style={{ background: analytics === 'on' ? 'color-mix(in srgb, hsl(var(--sage)) 40%, var(--sunken))' : 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}>
                     <i aria-hidden className="absolute top-[3px] w-5 h-5 rounded-full transition-[left] duration-150"
                       style={{ left: analytics === 'on' ? 21 : 3, background: analytics === 'on' ? 'hsl(var(--sage))' : 'var(--ff-ink-3)', boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
@@ -848,7 +848,7 @@ export default function Settings() {
                     Every action below requires a verification code sent to your account email before it takes effect.
                   </p>
 
-                  <div className="border border-line rounded-md p-4">
+                  <div className="border border-line rounded-r2 p-4">
                     <div className="flex items-start gap-3">
                       <Trash2 size={20} className="text-honey flex-shrink-0 mt-0.5" />
                       <div className="flex-1">
@@ -861,7 +861,7 @@ export default function Settings() {
                     </div>
                   </div>
 
-                  <div className="border border-line rounded-md p-4">
+                  <div className="border border-line rounded-r2 p-4">
                     <div className="flex items-start gap-3">
                       <PauseCircle size={20} className="text-ink-dim flex-shrink-0 mt-0.5" />
                       <div className="flex-1">
@@ -874,7 +874,7 @@ export default function Settings() {
                     </div>
                   </div>
 
-                  <div className="border border-terra/40 rounded-md p-4 bg-terra/5">
+                  <div className="border border-terra/40 rounded-r2 p-4 bg-terra/10">
                     <div className="flex items-start gap-3">
                       <XOctagon size={20} className="text-terra flex-shrink-0 mt-0.5" />
                       <div className="flex-1">

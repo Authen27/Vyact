@@ -66,7 +66,7 @@ describe('A5 · Plan and Track pages', () => {
   it('A5-R1-R2-FIT2-001 · Recurring: shared category tile, Edit before Delete, phones open the editor with Delete', () => {
     const tile = renderToStaticMarkup(<CategoryTile icon="🏠" color="#c08040" />);
     expect(tile).toMatch(/width:34px;height:34px/);
-    expect(tile).toMatch(/color-mix\(in srgb, #c08040 15%, transparent\)/);
+    expect(tile).toMatch(/color-mix\(in srgb, #c08040 16%, transparent\)/);
     expect(tile).toMatch(/box-shadow:var\(--neu-sm\)/);
     const s = read('pages/Recurring.tsx');
     expect(s).toMatch(/<CategoryTile icon=\{cat\.icon\} color=\{cat\.color\} \/>/);

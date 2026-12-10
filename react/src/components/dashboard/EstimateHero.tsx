@@ -58,7 +58,7 @@ export default function EstimateHero({ baseline, onDismiss }: { baseline: Onboar
 
   return (
     <div data-testid="estimate-hero" className="card-raised relative px-5 py-[18px] overflow-hidden h-full">
-      <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded" style={{ background: 'hsl(var(--sage))' }} />
+      <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded-sm" style={{ background: 'hsl(var(--sage))' }} />
       <div className="flex items-center gap-2 mb-1.5">
         <span className="ui-label">{baseline.billsLater ? 'Monthly pay' : 'Room left this month'}</span>
         <EstimatedTag confidence="estimated" />

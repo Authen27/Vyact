@@ -172,7 +172,7 @@ export default function CommandPalette({ open, onClose }: Props) {
             className="flex-1 bg-transparent border-none outline-none text-ink text-lead"
           />
           {/* No keyboard hints on touch screens (H5). */}
-          <span className="kbd-hint text-meta text-ink-dim px-2 py-1 rounded-md" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>Esc</span>
+          <span className="kbd-hint text-meta text-ink-dim px-2 py-1 rounded-r2" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>Esc</span>
           {/* v10.149.0 (owner critique #1) — a phone has no Esc key: the sheet needs a visible way out. */}
           <button type="button" onClick={onClose} className="sm:hidden flex-shrink-0 min-h-[40px] px-1 text-body font-medium"
             style={{ color: 'var(--accent-text)' }}>
@@ -197,7 +197,7 @@ export default function CommandPalette({ open, onClose }: Props) {
                   style={active ? { background: 'var(--hoverbg)', boxShadow: 'var(--neu-inset)' } : undefined}
                 >
                   <span
-                    className="w-[30px] h-[30px] rounded-lg flex items-center justify-center flex-shrink-0"
+                    className="w-[30px] h-[30px] rounded-r3 flex items-center justify-center flex-shrink-0"
                     style={active
                       ? { background: 'var(--accent)', color: 'var(--accent-ink)' }
                       : { background: 'var(--canvas)', boxShadow: 'var(--neu-sm)', color: 'var(--ff-ink-2)' }}

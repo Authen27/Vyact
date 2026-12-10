@@ -49,7 +49,7 @@ export function AccountDrawer({
   };
 
   return (
-    <div className="border border-line rounded-md bg-bg2">
+    <div className="border border-line rounded-r2 bg-bg2">
       <button
         type="button"
         onClick={() => onToggleEnabled(!enabled)}
@@ -99,7 +99,7 @@ export function AccountDrawer({
                 type="button"
                 onClick={() => removeRow(i)}
                 aria-label={`Remove split ${i + 1}`}
-                className="p-1.5 rounded text-ink-dim hover:text-terra hover:bg-bg3"
+                className="p-1.5 rounded-sm text-ink-dim hover:text-terra hover:bg-bg3"
               >
                 <Trash2 size={14} />
               </button>

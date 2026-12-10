@@ -236,7 +236,7 @@ export default function StaffPipEval() {
 
 function CheckButton({ title, note, disabled, onRun, onQuick, onDry }: { title: string; note: string; disabled: boolean; onRun: () => void; onQuick?: () => void; onDry?: () => void }) {
   return (
-    <div className="rounded-xl p-3" style={{ background: 'var(--well-bg)' }}>
+    <div className="rounded-r2 p-3" style={{ background: 'var(--well-bg)' }}>
       <div className="text-body font-semibold text-ink">{title}</div>
       <p className="text-meta text-ink-mid mt-0.5 min-h-[32px]">{note}</p>
       <div className="flex gap-2 mt-2">

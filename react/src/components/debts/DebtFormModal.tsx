@@ -310,7 +310,7 @@ export default function DebtFormModal(props: Props) {
             <span className="text-meta text-ink-dim">{form.autoRecord ? 'on its date' : 'you pay it here'}</span>
             <button type="button" role="switch" aria-checked={form.autoRecord} aria-label={`Record each ${payWordLower} automatically`}
               onClick={() => patch({ autoRecord: !form.autoRecord })}
-              className="ml-auto relative w-[44px] h-[26px] rounded-pill border-none cursor-pointer flex-shrink-0"
+              className="ml-auto relative w-[44px] h-[26px] rounded-full border-none cursor-pointer flex-shrink-0"
               style={{ background: form.autoRecord ? 'color-mix(in srgb, hsl(var(--sage)) 40%, var(--sunken))' : 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}>
               <i aria-hidden className="absolute top-[3px] w-5 h-5 rounded-full transition-[left] duration-150"
                 style={{ left: form.autoRecord ? 21 : 3, background: form.autoRecord ? 'hsl(var(--sage))' : 'var(--ff-ink-3)', boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />

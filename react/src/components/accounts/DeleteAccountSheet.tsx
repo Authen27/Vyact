@@ -163,10 +163,10 @@ export default function DeleteAccountSheet({ account, open, onClose, onDone }: P
         <>
           <div className="rounded-r3 px-[17px] py-4 mb-4" style={{
             background: 'var(--canvas)',
-            boxShadow: 'var(--neu), 0 0 0 1.5px color-mix(in srgb, hsl(var(--sage)) 40%, transparent)',
+            boxShadow: 'var(--neu), 0 0 0 1.5px color-mix(in srgb, hsl(var(--sage)) 30%, transparent)',
           }}>
-            <span className="inline-block font-mono text-caption tracking-[0.11em] uppercase px-2 py-[3px] rounded-md mb-2.5" style={{
-              background: 'color-mix(in srgb, hsl(var(--sage)) 18%, transparent)', color: 'var(--good-text)',
+            <span className="inline-block font-mono text-caption tracking-[0.11em] uppercase px-2 py-[3px] rounded-r2 mb-2.5" style={{
+              background: 'color-mix(in srgb, hsl(var(--sage)) 16%, transparent)', color: 'var(--good-text)',
             }}>Nothing attached</span>
             <p className="text-body text-ink-mid leading-snug">
               No transactions, no recurring rules, no open splits. Nothing else in Vyact refers to this
@@ -181,10 +181,10 @@ export default function DeleteAccountSheet({ account, open, onClose, onDone }: P
         <div className="grid gap-5 sm:grid-cols-2 sm:gap-[26px]">
           <div className="sm:col-span-2 rounded-r3 px-[17px] py-4" style={{
             background: 'color-mix(in srgb, hsl(var(--terra)) 9%, var(--canvas))',
-            boxShadow: 'inset 0 0 0 1.5px color-mix(in srgb, hsl(var(--terra)) 40%, transparent)',
+            boxShadow: 'inset 0 0 0 1.5px color-mix(in srgb, hsl(var(--terra)) 30%, transparent)',
           }}>
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-5 h-5 rounded-md flex items-center justify-center text-white text-meta font-bold flex-shrink-0"
+              <span className="w-5 h-5 rounded-r2 flex items-center justify-center text-white text-meta font-bold flex-shrink-0"
                 style={{ background: 'hsl(var(--terra))' }} aria-hidden>!</span>
               <span className="font-bold text-body text-ink">This account has history</span>
             </div>
@@ -271,7 +271,7 @@ function Row({ label, value, warn }: { label: string; value: string; warn?: bool
 function Advice({ children }: { children: React.ReactNode }) {
   return (
     <p className="rounded-r2 px-[13px] py-[11px] text-meta leading-relaxed text-ink-mid"
-      style={{ background: 'color-mix(in srgb, hsl(var(--denim)) 14%, transparent)' }}>
+      style={{ background: 'color-mix(in srgb, hsl(var(--denim)) 10%, transparent)' }}>
       {children}
     </p>
   );

@@ -326,7 +326,7 @@ function LoanCard({ view: v, priority, strategy, money, currency, expanded, show
   const rows = showAllRows ? v.schedule : v.schedule.slice(0, 12);
   return (
     <div className={`rounded-r3 overflow-hidden ${sticky ? 'lg:sticky lg:top-[124px]' : ''}`}
-      style={{ background: 'var(--canvas)', boxShadow: priority ? 'var(--neu), 0 0 0 1.5px color-mix(in srgb, var(--accent) 40%, transparent)' : 'var(--neu-sm)' }}>
+      style={{ background: 'var(--canvas)', boxShadow: priority ? 'var(--neu), 0 0 0 1.5px color-mix(in srgb, var(--accent) 30%, transparent)' : 'var(--neu-sm)' }}>
       {priority && (
         <div className="px-4 py-1.5" style={{ background: 'var(--accent)' }}>
           <span className="text-small font-medium inline-flex items-center gap-1.5" style={{ color: 'var(--accent-ink)' }}>

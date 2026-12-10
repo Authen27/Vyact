@@ -324,7 +324,7 @@ export default function Splits() {
             {split.participants.map((p: SplitParticipant) => {
               const shareBase = convert(p.share, txn.currency, c, rates);
               return (
-                <div key={p.name} className={`flex items-center justify-between gap-3 px-3 py-2.5 ${p.paid ? 'rounded-r2 border bg-sage/5 border-sage/20' : 'well'}`}>
+                <div key={p.name} className={`flex items-center justify-between gap-3 px-3 py-2.5 ${p.paid ? 'rounded-r2 border bg-sage/10 border-sage/15' : 'well'}`}>
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-lead flex-shrink-0">{p.isYou ? '👤' : '👥'}</span>
                     <div className="min-w-0">
@@ -388,7 +388,7 @@ export default function Splits() {
           (email-keyed) breakdown. The breakdown sums reconcile with the tile. */}
       {(owedToYou > 0 || youOwe > 0) && (
         <div className="card-raised p-5 mb-5 overflow-hidden" data-testid="splits-hero">
-          <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded" style={{ background: 'hsl(var(--sage))' }} />
+          <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded-sm" style={{ background: 'hsl(var(--sage))' }} />
           <div className="mono-label mb-1.5">Your net position</div>
           <Money amount={owedToYou - youOwe} currency={c} maxChars={12}
             className={`num text-display font-semibold ${owedToYou - youOwe >= 0 ? 'text-sage' : 'text-terra'}`} />

@@ -196,8 +196,8 @@ export default function Dashboard() {
         <div
           className="sm:hidden flex items-center gap-2.5 rounded-r2 px-3.5 py-2.5 mb-3.5"
           style={{
-            background: `color-mix(in srgb, hsl(var(${banner.good ? '--sage' : '--honey'})) 12%, transparent)`,
-            boxShadow: `inset 0 0 0 1px color-mix(in srgb, hsl(var(${banner.good ? '--sage' : '--honey'})) 24%, transparent)`,
+            background: `color-mix(in srgb, hsl(var(${banner.good ? '--sage' : '--honey'})) 10%, transparent)`,
+            boxShadow: `inset 0 0 0 1px color-mix(in srgb, hsl(var(${banner.good ? '--sage' : '--honey'})) 30%, transparent)`,
           }}
         >
           <span className="text-lead" style={{ color: `hsl(var(${banner.good ? '--sage' : '--honey'}))` }}>✦</span>
@@ -245,7 +245,7 @@ export default function Dashboard() {
                          :                          'hsl(var(--denim))';
               const body = (
                 <div className={`relative py-3 pr-4 pl-[18px] ${i ? 'border-t border-line' : ''}`}>
-                  <span aria-hidden className="absolute left-0 top-[12px] bottom-[12px] w-[3px] rounded-r" style={{ background: tone }} />
+                  <span aria-hidden className="absolute left-0 top-[12px] bottom-[12px] w-[3px] rounded-r-sm" style={{ background: tone }} />
                   <div className="text-body font-medium text-ink leading-snug">{c.icon} {c.text}<InsightInfo info={c.info} /></div>
                   {c.detail && <div className="text-small text-ink-mid mt-1 leading-relaxed">{c.detail}</div>}
                 </div>
@@ -287,7 +287,7 @@ export default function Dashboard() {
                            :                          'hsl(var(--denim))';
                 const body = (
                   <div className="relative py-2 pr-4 pl-[18px] h-full">
-                    <span aria-hidden className="absolute left-0 top-[10px] bottom-[10px] w-[3px] rounded-r" style={{ background: tone }} />
+                    <span aria-hidden className="absolute left-0 top-[10px] bottom-[10px] w-[3px] rounded-r-sm" style={{ background: tone }} />
                     <div className="text-small font-medium text-ink leading-snug">{c.icon} {c.text}<InsightInfo info={c.info} /></div>
                     {c.detail && <div className="text-small text-ink-mid mt-2 leading-relaxed">{c.detail}</div>}
                   </div>
@@ -464,7 +464,7 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
 
   return (
     <div className="relative rounded-r3 px-5 py-[18px] overflow-hidden h-full" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
-      <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded" style={{ background: tone }} />
+      <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded-sm" style={{ background: tone }} />
       <div className="flex justify-between items-start">
         <Link to={`/transactions?month=${mk}`} className="block min-w-0">
           <div className="mono-label mb-1.5">Cash flow · this month so far</div>
@@ -535,7 +535,7 @@ function NetWorthHero({ ta, tl, baseCur }: { ta: number; tl: number; baseCur: st
     <Link to="/networth" aria-label="View net worth"
       className="relative block rounded-r3 px-5 py-[18px] overflow-hidden h-full"
       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
-      <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded" style={{ background: 'hsl(var(--denim))' }} />
+      <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded-sm" style={{ background: 'hsl(var(--denim))' }} />
       <div className="mono-label mb-1.5">Net worth · today</div>
       <div className={`num font-bold text-display leading-tight ${ta - tl >= 0 ? 'text-ink' : 'text-terra'}`}>
         <AnimatedMoney hero viewKey="dash-networth" amount={ta - tl} currency={baseCur} maxChars={11} />
@@ -586,7 +586,7 @@ function RecentRow({ txn, onEdit }: { txn: Transaction; onEdit: (t: Transaction)
     <button type="button" onClick={() => onEdit(txn)}
       className="w-full flex items-center gap-[11px] px-4 py-[11px] border-b border-line last:border-b-0 text-left hover:bg-bg3 transition-colors cursor-pointer">
       <div className="w-[34px] h-[34px] rounded-r2 flex items-center justify-center text-lead flex-shrink-0"
-        style={{ background: `color-mix(in srgb, ${cat.color || 'hsl(var(--denim))'} 15%, transparent)`, boxShadow: 'var(--neu-sm)' }} aria-hidden>
+        style={{ background: `color-mix(in srgb, ${cat.color || 'hsl(var(--denim))'} 16%, transparent)`, boxShadow: 'var(--neu-sm)' }} aria-hidden>
         {emoji}
       </div>
       <div className="flex-1 min-w-0">

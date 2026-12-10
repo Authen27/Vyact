@@ -80,7 +80,7 @@ export function CategoryDonut({ data, currency, monthKey, animate = true }: Donu
             <motion.div key={entry.catId} variants={staggerItem}>
               {monthKey ? (
                 <Link to={`/transactions?type=expense&cat=${entry.catId}&month=${monthKey}`}
-                  className="block rounded-md hover:bg-bg3 transition-colors -mx-1 px-1">
+                  className="block rounded-r2 hover:bg-bg3 transition-colors -mx-1 px-1">
                   {row}
                 </Link>
               ) : row}

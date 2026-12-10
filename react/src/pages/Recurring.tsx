@@ -434,7 +434,7 @@ export default function Recurring() {
             return (
               <div key={row.debt.id} data-testid="loan-emi-row"
                 className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 border-b border-line last:border-b-0">
-                <div className="w-9 h-9 rounded-md flex items-center justify-center text-lead flex-shrink-0" style={{ background: cat.color + '22' }}>
+                <div className="w-9 h-9 rounded-r2 flex items-center justify-center text-lead flex-shrink-0" style={{ background: cat.color + '22' }}>
                   {cat.icon}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -460,7 +460,7 @@ export default function Recurring() {
                     aria-label={`Record each ${row.debt.name} EMI automatically`}
                     title={row.needs.length && !row.autoRecord ? 'Needs the paying account and the next EMI date — opens the loan' : 'Record each EMI automatically'}
                     onClick={() => toggleAutoRecord(row)}
-                    className="relative w-[44px] h-[26px] rounded-pill border-none cursor-pointer flex-shrink-0"
+                    className="relative w-[44px] h-[26px] rounded-full border-none cursor-pointer flex-shrink-0"
                     style={{ background: row.autoRecord ? 'color-mix(in srgb, hsl(var(--sage)) 40%, var(--sunken))' : 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}>
                     <i aria-hidden className="absolute top-[3px] w-5 h-5 rounded-full transition-[left] duration-150"
                       style={{ left: row.autoRecord ? 21 : 3, background: row.autoRecord ? 'hsl(var(--sage))' : 'var(--ff-ink-3)', boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
@@ -504,7 +504,7 @@ export default function Recurring() {
                         try { return describeRRule(ruleOf(s)); }
                         catch { return s.frequency; }
                       })()}</span>
-                      {!s.autoConfirm && <span className="flex-shrink-0 text-caption px-1.5 rounded-full" style={{ color: 'var(--info-text)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, hsl(var(--denim)) 40%, transparent)' }}>asks first</span>}
+                      {!s.autoConfirm && <span className="flex-shrink-0 text-caption px-1.5 rounded-full" style={{ color: 'var(--info-text)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, hsl(var(--denim)) 30%, transparent)' }}>asks first</span>}
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">

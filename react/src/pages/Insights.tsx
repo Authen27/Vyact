@@ -144,7 +144,7 @@ export default function Insights() {
           <div data-testid="insights-toolbar" className="flex items-center justify-between gap-3 flex-wrap min-h-[44px]">
             {review.highlights.length > 0 && !loading ? (
               <button ref={highlightsButton} type="button" onClick={() => setReelStart(0)} aria-label="Play highlights"
-                className="inline-flex items-center gap-2.5 min-h-[44px] pl-1.5 pr-4 rounded-pill border border-line text-body font-medium text-ink hover:border-coral">
+                className="inline-flex items-center gap-2.5 min-h-[44px] pl-1.5 pr-4 rounded-full border border-line text-body font-medium text-ink hover:border-coral">
                 <span className="inline-flex items-center justify-center w-8 h-8 rounded-full" style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}>
                   <Play size={14} aria-hidden className="ml-0.5" fill="currentColor" />
                 </span>

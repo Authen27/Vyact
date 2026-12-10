@@ -462,7 +462,7 @@ export default function Transactions() {
         {/* Phones: search and the calendar fold into this row as icons (H5, header stack). */}
         {!(phoneSearch || search) && (
           <button type="button" onClick={() => { setPhoneSearch(true); requestAnimationFrame(() => searchRef.current?.focus()); }}
-            aria-label="Search transactions" data-testid="phone-search-open" className="sm:hidden flex-shrink-0 h-[30px] w-[30px] rounded-pill flex items-center justify-center text-ink-mid"
+            aria-label="Search transactions" data-testid="phone-search-open" className="sm:hidden flex-shrink-0 h-[30px] w-[30px] rounded-full flex items-center justify-center text-ink-mid"
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
             <Search size={14} aria-hidden />
           </button>
@@ -485,7 +485,7 @@ export default function Transactions() {
           type="button"
           onClick={() => setShowFilters(true)}
           aria-haspopup="dialog"
-          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
+          className="h-[30px] px-3.5 rounded-full border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
           style={activeFilters.length > 0
             ? { color: 'var(--accent-text)', boxShadow: 'var(--neu-inset)', background: 'color-mix(in srgb, var(--accent) 10%, var(--canvas))' }
             : { color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
@@ -498,7 +498,7 @@ export default function Transactions() {
           type="button"
           onClick={() => (selecting ? stopSelecting() : startSelecting())}
           aria-pressed={selecting}
-          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
+          className="h-[30px] px-3.5 rounded-full border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
           style={selecting ? { background: 'var(--accent)', color: 'var(--accent-ink)' } : { color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         >
           <CheckSquare size={14} aria-hidden /> {selecting ? 'Done' : 'Select'}
@@ -510,7 +510,7 @@ export default function Transactions() {
           aria-label="Export these transactions as CSV"
           title="Export these transactions as CSV"
           // v10.148.0 (H5) — a rare desktop task: not in the phone's filter row (Settings › Export CSV remains).
-          className="max-sm:hidden h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="max-sm:hidden h-[30px] px-3.5 rounded-full border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         >
           <Download size={14} /> Export
@@ -689,7 +689,7 @@ export default function Transactions() {
               <div className="py-2.5 flex flex-col items-center gap-1.5">
                 <button
                   onClick={() => setVisibleMonths(c => c + MONTHS_PER_PAGE)}
-                  className="min-h-[44px] px-4 rounded-pill border-none cursor-pointer font-display font-semibold text-small"
+                  className="min-h-[44px] px-4 rounded-full border-none cursor-pointer font-display font-semibold text-small"
                   style={{ color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
                 >
                   Load previous {MONTHS_PER_PAGE} months

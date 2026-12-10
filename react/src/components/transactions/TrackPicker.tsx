@@ -59,7 +59,7 @@ export default function TrackPicker({ onPick, onCancel }: Props) {
             type="button"
             onClick={() => onPick(t.type)}
             data-testid={`track-pick-${t.type}`}
-            className={`group relative text-left p-4 rounded-lg border border-line bg-bg2 hover:bg-bg3 ${cls.hoverBorder} transition-colors`}
+            className={`group relative text-left p-4 rounded-r3 border border-line bg-bg2 hover:bg-bg3 ${cls.hoverBorder} transition-colors`}
           >
             <div className="flex items-start gap-3">
               <Icon className={`w-6 h-6 ${cls.icon} flex-shrink-0`} />

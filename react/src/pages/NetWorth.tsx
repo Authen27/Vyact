@@ -192,7 +192,7 @@ export default function NetWorth() {
       {ta > 0 && (
         <div className="tile !rounded-r3 p-4 mb-4">
           <div className="mono-label mb-2">Liquidity mix</div>
-          <div className="flex h-3.5 rounded-lg overflow-hidden" style={{ background: 'var(--sunken)', boxShadow: 'var(--neu-inset)' }} aria-hidden>
+          <div className="flex h-3.5 rounded-r3 overflow-hidden" style={{ background: 'var(--sunken)', boxShadow: 'var(--neu-inset)' }} aria-hidden>
             <div className="chart-grow" style={{ width: pct(liqMix.liquid), background: 'hsl(var(--sage))' }} />
             <div className="chart-grow" style={{ width: pct(liqMix.short), background: 'hsl(var(--denim))', animationDelay: '60ms' }} />
             <div className="chart-grow" style={{ width: pct(liqMix.long), background: 'var(--fore)', animationDelay: '120ms' }} />
@@ -374,7 +374,7 @@ export default function NetWorth() {
                   </div>
                 );
               })}
-              <div className="bg-sage/8 border border-sage/20 rounded-lg px-4 py-3 flex justify-between items-center min-w-0 gap-2">
+              <div className="bg-sage/10 border border-sage/15 rounded-r3 px-4 py-3 flex justify-between items-center min-w-0 gap-2">
                 <span className="font-semibold text-sage">Total Assets</span>
                 <Money amount={ta} currency={c} maxChars={12} className="font-semibold text-sage text-title" />
               </div>
@@ -414,7 +414,7 @@ export default function NetWorth() {
                   </div>
                 );
               })}
-              <div className="bg-terra/8 border border-terra/20 rounded-lg px-4 py-3 flex justify-between items-center min-w-0 gap-2">
+              <div className="bg-terra/10 border border-terra/15 rounded-r3 px-4 py-3 flex justify-between items-center min-w-0 gap-2">
                 <span className="font-semibold text-terra">Total Liabilities</span>
                 <Money amount={tl} currency={c} maxChars={12} className="font-semibold text-terra text-title" />
               </div>

@@ -74,9 +74,9 @@ export default function InstallBanner() {
       role="region"
       aria-label="Install Vyact"
       data-install-banner
-      className="fixed bottom-above-tabbar left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-[60] bg-bg2 border border-line rounded-xl shadow-2 p-3.5 flex items-start gap-3 animate-[modalIn_180ms_ease-out]"
+      className="fixed bottom-above-tabbar left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-[60] bg-bg2 border border-line rounded-r2 shadow-2 p-3.5 flex items-start gap-3 animate-[modalIn_180ms_ease-out]"
     >
-      <div className="flex-shrink-0 w-9 h-9 rounded-md bg-coral/15 text-coral flex items-center justify-center">
+      <div className="flex-shrink-0 w-9 h-9 rounded-r2 bg-coral/15 text-coral flex items-center justify-center">
         <Download size={20} />
       </div>
       <div className="flex-1 min-w-0">

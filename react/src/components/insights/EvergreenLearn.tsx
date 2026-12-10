@@ -159,7 +159,7 @@ export default function EvergreenLearn({ openId, onConsumedOpen, suggested = [],
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active}
-      className="flex-shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-pill text-small font-medium whitespace-nowrap transition-[box-shadow,color]"
+      className="flex-shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full text-small font-medium whitespace-nowrap transition-[box-shadow,color]"
       style={active
         ? { background: 'var(--accent)', color: 'var(--accent-ink)', boxShadow: 'var(--neu-sm)' }
         : { background: 'var(--canvas)', color: 'hsl(var(--ink-mid))', boxShadow: 'var(--neu-sm)' }}>

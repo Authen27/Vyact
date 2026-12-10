@@ -96,7 +96,7 @@ function SavedViewsBarInner({ page, filters, onApply }: SavedViewsBarProps) {
       <div className="relative">
         <button
           type="button"
-          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
+          className="h-[30px] px-3.5 rounded-full border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
           style={picker || views.length
             ? { color: 'var(--accent-text)', boxShadow: 'var(--neu-inset)', background: 'color-mix(in srgb, var(--accent) 10%, var(--canvas))' }
             : { color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
@@ -142,7 +142,7 @@ function SavedViewsBarInner({ page, filters, onApply }: SavedViewsBarProps) {
 
       <button
         type="button"
-        className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
+        className="h-[30px] px-3.5 rounded-full border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
         style={{ color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         onClick={() => setSaving(true)}
       >

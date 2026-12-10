@@ -262,7 +262,7 @@ export default function AccountFormModal(props: Props) {
           const on = form.modes.includes(mode);
           return (
             <button key={mode} type="button" aria-pressed={on} onClick={() => toggleMode(mode)}
-              className="min-h-[44px] px-3 rounded-md text-body border border-line cursor-pointer transition-colors"
+              className="min-h-[44px] px-3 rounded-r2 text-body border border-line cursor-pointer transition-colors"
               style={on
                 ? { color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 10%, var(--canvas))', fontWeight: 500 }
                 : { color: 'var(--ff-ink-2, inherit)', background: 'var(--canvas)' }}>
@@ -495,7 +495,7 @@ function CycleTimeline({ cycle }: { cycle: CardCycle }) {
 function Advice({ children }: { children: React.ReactNode }) {
   return (
     <p className="rounded-r2 px-[13px] py-[11px] text-meta leading-relaxed text-ink-mid"
-      style={{ background: 'color-mix(in srgb, hsl(var(--denim)) 14%, transparent)' }}>
+      style={{ background: 'color-mix(in srgb, hsl(var(--denim)) 10%, transparent)' }}>
       {children}
     </p>
   );

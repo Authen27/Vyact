@@ -124,7 +124,7 @@ describe('A7 · Insights, Households, Settings', () => {
     const learn = read('components/insights/EvergreenLearn.tsx');
     expect(learn).toMatch(/data-testid="learn-suggested"/);
     expect(learn).toMatch(/flex-nowrap overflow-x-auto[^"]*sm:flex-wrap/);
-    expect(learn).toMatch(/h-10 px-3\.5 rounded-pill/);
+    expect(learn).toMatch(/h-10 px-3\.5 rounded-full/);
   });
   it('A7-HH1-HH2-001 · activity filters are chips; the name is a field in Household settings', () => {
     const hh = read('pages/Households.tsx');

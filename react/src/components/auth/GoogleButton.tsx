@@ -54,7 +54,7 @@ export default function GoogleButton({ requireAgreement = false, agreed = true, 
         type="button"
         onClick={go}
         disabled={busy}
-        className="w-full flex items-center justify-center gap-2 border border-line rounded-md py-2.5 text-body font-medium text-ink hover:bg-bg3 transition-colors disabled:opacity-60"
+        className="w-full flex items-center justify-center gap-2 border border-line rounded-r2 py-2.5 text-body font-medium text-ink hover:bg-bg3 transition-colors disabled:opacity-60"
       >
         <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
           <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8a12 12 0 1 1 0-24c3.1 0 5.9 1.2 8 3.1l5.7-5.7A20 20 0 1 0 24 44a20 20 0 0 0 19.6-23.5z"/>

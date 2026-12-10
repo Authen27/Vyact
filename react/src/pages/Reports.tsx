@@ -316,7 +316,7 @@ export default function Reports() {
 
       {/* v9.4.2 — Savings rate contextual banner (navigated from Dashboard savings card). */}
       {fromSavings && (
-        <div className="mb-4 bg-honey/8 border border-honey/30 rounded-xl px-5 py-4 flex items-start gap-3">
+        <div className="mb-4 bg-honey/10 border border-honey/30 rounded-r2 px-5 py-4 flex items-start gap-3">
           <span className="text-title flex-shrink-0">💡</span>
           <div className="flex-1 text-body text-ink-mid">
             <span className="font-semibold text-ink">Savings rate {savingsRate}%</span>
@@ -399,7 +399,7 @@ export default function Reports() {
               container's overflow-hidden to clip square corners into shape)
               and the wants segment fills via flex-1 instead of an explicit
               percent width, so independent per-child pixel rounding can never
-              leave a 1px gap/seam or bleed past the pill's rounded ends. */}
+              leave a 1px gap/seam or bleed past the pill's rounded-sm ends. */}
           {(needsWants.needs > 0 || needsWants.wants > 0 || needsWants.unclassified > 0) && (() => {
             const total = needsWants.needs + needsWants.wants || 1;
             const nPct = (needsWants.needs / total) * 100;

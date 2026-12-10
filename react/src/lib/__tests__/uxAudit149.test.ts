@@ -1,6 +1,6 @@
 // v10.149.0 — the 10 Dec 2026 interaction-design audit (vyact-plan-and-interaction-audit-2026-12-10.md, Part 2).
 // Each block names the finding it pins.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UNDO_MS, deferCommit, deferredCount, flushDeferred } from '../undoable';
@@ -238,5 +238,34 @@ describe('Plan Batch 2 #5 · lessons in the household\'s currency', () => {
     ev.setLessonCurrency('INR');
     expect(ev.allEvergreenCards().some(c => c.tags.includes('india'))).toBe(true);
     expect(ev.evergreenCategories()).toContain('India');
+  });
+});
+
+describe('Design system pair 2 · corners and tints (guards)', () => {
+  const tsx: string[] = [];
+  (function walk(d: string) {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = resolve(d, e.name);
+      if (e.isDirectory()) { if (e.name !== '__tests__') walk(p); } else if (e.name.endsWith('.tsx')) tsx.push(p);
+    }
+  })(resolve(__dirname, '..', '..'));
+  const code = (f: string) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n').split('\n')
+    .filter(l => !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l)).join('\n');
+  const own = tsx.filter(f => !/[\\/]pages[\\/](LandingView|Landing)\.tsx$/.test(f));
+
+  it('UXA149-DS-001 · corners come from the five steps (sm, r2, r3, r4, full)', () => {
+    const off = /(^|[\s"'`!])rounded(-2xl|-lg|-md|-xl|-pill|-r1|-t|-r|-l|-b)?(?=[\s"'`])/m;
+    for (const f of own) expect(code(f), f).not.toMatch(off);
+  });
+
+  it('UXA149-DS-002 · tints come from the three strengths (10, 16, 30%) and opacity tints from /10 and /15', () => {
+    for (const f of own) {
+      const c = code(f);
+      // Under 50% is a tint; 70–80% mixes are near-solid fills (bars), a different job.
+      for (const m of c.matchAll(/color-mix\(in srgb, [^%]*? (\d+)%, transparent\)/g)) {
+        if (Number(m[1]) < 50) expect([10, 16, 30], `${f}: ${m[0]}`).toContain(Number(m[1]));
+      }
+      expect(c, f).not.toMatch(/\b(?:bg|border|ring)-[a-z-]+\/(5|8|16|20)(?=[\s"'`])/);
+    }
   });
 });

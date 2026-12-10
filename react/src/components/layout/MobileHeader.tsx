@@ -52,6 +52,14 @@ export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => vo
             </div>
           </>
         ) : (
+          // v10.149.0 (critique sweep) — where the sub-tabs right below already name the page (Budgets · Recurring ·
+          // Debts · Accounts), the header names the section once, big, instead of a page title cut to "Bud…" by the
+          // header's add button. Elsewhere it stays section over page.
+          (section ? section.routes.length > 1 : !standalone) ? (
+            <div className="font-display font-bold text-[min(1.25rem,24px)] leading-tight tracking-tight text-ink truncate">
+              {section ? section.label : 'Account'}
+            </div>
+          ) : (
           <>
             <div className="text-meta leading-tight text-ink-dim">
               {section ? section.label : standalone ? 'Ask' : 'Account'}
@@ -60,6 +68,7 @@ export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => vo
               {route?.label ?? 'Vyact'}
             </div>
           </>
+          )
         )}
       </div>
 
@@ -73,7 +82,7 @@ export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => vo
           title={plus.label.replace(/^\+\s*/, '')}
           data-testid="header-plus"
           className="flex-shrink-0 h-[38px] px-3 rounded-full flex items-center justify-center gap-1 border cursor-pointer bg-transparent text-[min(0.8125rem,15px)] font-semibold whitespace-nowrap"
-          style={{ borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)', color: 'var(--accent-text)' }}
+          style={{ borderColor: 'color-mix(in srgb, var(--accent) 30%, transparent)', color: 'var(--accent-text)' }}
         >
           {/* v10.147.0 (UX audit G): a word beside the + ("+ Budget"), so it is not mistaken for the tab bar's
               + (which adds a transaction). */}

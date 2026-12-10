@@ -179,7 +179,7 @@ export default function WhatsAppLink({ embedded = false }: { embedded?: boolean 
         {phase === 'loading' && <p className="text-small text-ink-dim">Checking status…</p>}
 
         {phase === 'linked' && (
-          <div className="flex items-center justify-between gap-3 rounded-md border border-sage/30 bg-sage/[0.06] px-3 py-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-r2 border border-sage/30 bg-sage/[0.06] px-3 py-2.5">
             <span className="text-body text-ink inline-flex items-center gap-1.5 flex-wrap">
               <CheckCircle2 aria-hidden size={16} className="text-sage shrink-0" /> Linked <strong>+{linkedPhone}</strong> → {householdName(linkedHouseholdId)}
             </span>

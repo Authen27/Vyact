@@ -36,7 +36,7 @@ interface Props { card: EvergreenCard; className?: string }
  *  grid of mixed visual kinds stays tidy. */
 export default function CardVisual({ card, className = '' }: Props) {
   return (
-    <div className={`relative flex items-center justify-center overflow-hidden rounded-lg bg-bg3 ${className}`}>
+    <div className={`relative flex items-center justify-center overflow-hidden rounded-r3 bg-bg3 ${className}`}>
       {render(card)}
     </div>
   );
@@ -102,7 +102,7 @@ function Bar2({ ref_ }: { ref_: Bar2Ref }) {
   const max = Math.max(ref_.a[1], ref_.b[1]) || 100;
   const bar = ([label, v]: [string, number], i: number) => (
     <div className="flex flex-col items-center justify-end gap-1 h-full">
-      <div className="w-9 rounded-t" style={{ height: `${(v / max) * 64}px`, minHeight: 6, background: hsl(PALETTE[i % PALETTE.length]) }} />
+      <div className="w-9 rounded-t-sm" style={{ height: `${(v / max) * 64}px`, minHeight: 6, background: hsl(PALETTE[i % PALETTE.length]) }} />
       <span className="text-caption text-ink-mid text-center max-w-[64px] leading-tight">{label}</span>
     </div>
   );
@@ -140,7 +140,7 @@ function Arrow({ ref_ }: { ref_: ArrowRef }) {
 
 function Compare2({ ref_ }: { ref_: Compare2Ref }) {
   const box = (label: string, i: number) => (
-    <div className="flex-1 flex items-center justify-center rounded-md px-2 py-3 text-caption font-medium text-center min-w-0"
+    <div className="flex-1 flex items-center justify-center rounded-r2 px-2 py-3 text-caption font-medium text-center min-w-0"
       style={{ background: hsl(PALETTE[i % PALETTE.length], 0.12), color: hsl(PALETTE[i % PALETTE.length]) }}>
       {label}
     </div>

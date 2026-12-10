@@ -133,8 +133,8 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
         className="w-[34px] h-[34px] rounded-r2 flex items-center justify-center text-lead flex-shrink-0"
         style={{
           background: (isXfer || isInv)
-            ? 'color-mix(in srgb, hsl(var(--denim)) 15%, transparent)'
-            : `color-mix(in srgb, ${cat.color || 'hsl(var(--denim))'} 15%, transparent)`,
+            ? 'color-mix(in srgb, hsl(var(--denim)) 16%, transparent)'
+            : `color-mix(in srgb, ${cat.color || 'hsl(var(--denim))'} 16%, transparent)`,
           boxShadow: 'var(--neu-sm)',
         }}
       >

@@ -211,7 +211,7 @@ export default function NotificationSheet({ open, onClose }: { open: boolean; on
               <span className="absolute -left-3 top-6 w-[7px] h-[7px] rounded-full" style={{ background: 'var(--accent)' }} aria-label="unread" />
             )}
             {/* Board M2 — read rows drop the tint: sunken inset tile. */}
-            <span className="w-[38px] h-[38px] rounded-xl flex items-center justify-center flex-shrink-0 text-lead"
+            <span className="w-[38px] h-[38px] rounded-r2 flex items-center justify-center flex-shrink-0 text-lead"
               style={n.status === 'read'
                 ? { background: 'var(--sunken)', boxShadow: 'var(--neu-inset)', color: 'var(--ff-ink-3)' }
                 : { background: `color-mix(in srgb, ${n.tint || meta.tint} 16%, transparent)`, color: n.tint || meta.tint }}>

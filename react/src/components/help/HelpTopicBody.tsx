@@ -14,7 +14,7 @@ function GuideImage({ image }: { image: NonNullable<HelpTopic['image']> }) {
         <a href={image.src} target="_blank" rel="noreferrer" className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-coral"
           aria-label={`Open full-size screenshot: ${image.alt}`}>
           <img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy"
-            className="w-full h-auto rounded-lg border border-line" onError={() => setFailed(true)} />
+            className="w-full h-auto rounded-r3 border border-line" onError={() => setFailed(true)} />
         </a>
       )}
       <figcaption className="mt-2 text-meta text-ink-dim leading-relaxed">{image.alt} · Example household, not your data.</figcaption>
