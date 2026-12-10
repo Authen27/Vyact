@@ -227,8 +227,9 @@ export default function Debts() {
             })}
           </div>
 
-          {/* Desktop — payoff order + the selected loan. */}
-          <div className="hidden lg:grid lg:grid-cols-[minmax(0,440px)_1fr] lg:gap-6 lg:items-start">
+          {/* Desktop — payoff order + the selected loan. v10.149.0: side by side only from xl. Between lg and xl the
+              summary column already takes 340px, and a 440px list left the loan card ~130px wide, one word a line. */}
+          <div className="hidden lg:grid lg:gap-6 lg:items-start xl:grid-cols-[minmax(0,360px)_1fr]">
             <div className="space-y-2">
               <div className="mono-label mb-1">Payoff order</div>
               {sorted.map((d, i) => {
