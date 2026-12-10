@@ -162,3 +162,26 @@ describe('Finding 11 · a new entry starts from the household\'s habit', () => {
     expect(form).toMatch(/setAcctPicked\(Boolean\(initial \|\| seedProp\?\.accountId\)\);/);
   });
 });
+
+describe('Finding 8 · a shared household feels shared', () => {
+  it('UXA149-HH-001 · what others added this week, newest first, three at most; never my own; never posted bills', async () => {
+    const { othersActivity, myMemberId } = await import('../householdActivity');
+    const members = [
+      { id: 'm-alex', name: 'Alex', role: 'primary', userId: 'u-alex' },
+      { id: 'm-sam', name: 'Sam', role: 'partner', userId: 'u-sam' },
+    ] as never[];
+    const now = new Date('2026-12-11T12:00:00Z');
+    const t = (id: string, o: Record<string, unknown>) => ({ id, type: 'expense', amount: 10, currency: 'USD', category: 'food', date: '2026-12-10', ...o }) as never;
+    const txns = [
+      t('a', { initiatedBy: 'u-sam', created_at: '2026-12-10T09:00:00Z' }),
+      t('b', { initiatedBy: 'u-alex', created_at: '2026-12-11T09:00:00Z' }),                  // mine
+      t('c', { memberId: 'm-sam', date: '2026-12-09' }),                                         // no creator: the member it is for
+      t('d', { initiatedBy: 'u-sam', created_at: '2026-11-20T09:00:00Z' }),                   // over a week ago
+      t('e', { initiatedBy: 'u-sam', created_at: '2026-12-11T08:00:00Z', recurringScheduleId: 's1' }), // a bill posted itself
+    ];
+    const me = myMemberId(members, 'Alex', 'u-alex');
+    expect(me).toBe('m-alex');
+    expect(othersActivity(txns, members, me, now).map(i => i.txn.id)).toEqual(['a', 'c']);
+    expect(othersActivity(txns, [members[0]], me, now)).toEqual([]);     // one person: nothing to show
+  });
+});

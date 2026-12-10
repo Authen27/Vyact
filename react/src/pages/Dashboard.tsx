@@ -32,6 +32,7 @@ import { getCat } from '../constants';
 import { FEATURES } from '../config/features';
 import type { Transaction } from '../types';
 import PageHead from '../components/ui/PageHead';
+import HouseholdActivity from '../components/dashboard/HouseholdActivity';
 
 // The "Learn in a minute" shelf carries the lesson library (a large JSON): loaded after the Dashboard
 // renders, never in its first paint.
@@ -355,6 +356,9 @@ export default function Dashboard() {
             </div>
           )}
         </Panel>
+
+        {/* v10.149.0 (interaction audit #8) — a shared household feels shared: what the others added this week. */}
+        <HouseholdActivity />
 
         <Panel
           title={t('recent-transactions')}
