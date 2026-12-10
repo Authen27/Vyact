@@ -1,0 +1,62 @@
+import type { Page } from '@playwright/test';
+import { test, expect } from '../fixtures/app';
+import { defaultSeed, seedWith } from '../fixtures/seed';
+
+// v10.149.0 — the 10 Dec 2026 interaction-design audit, through the real UI.
+
+const FOOD_BUDGET = { id: '00000000-0000-4000-8000-0000000000b2', scope: 'month', periodYear: 2026, periodMonth: 5,
+  periodStart: '2026-05-01', periodEnd: '2026-05-31', limit: 300, currency: 'USD' };
+const FOOD_ALLOC = { id: '00000000-0000-4000-8000-0000000000c2', budgetId: FOOD_BUDGET.id, category: 'food_dining', amount: 300 };
+const MEMBER = { id: '00000000-0000-4000-8000-0000000000a1', name: 'E2E Member', role: 'primary' };
+
+type StoreWindow = Window & { __ff_store?: { getState(): { budgets: { id: string }[] } } };
+const budgetIds = (page: Page) => page.evaluate(() => (window as StoreWindow).__ff_store!.getState().budgets.map(b => b.id));
+
+test.describe('Finding 1 · a list delete offers Undo instead of asking', () => {
+  test.use({ seed: seedWith({ budgets: [FOOD_BUDGET], budgetAllocations: [FOOD_ALLOC], members: [MEMBER] }),
+    contextOptions: { reducedMotion: 'reduce' } });
+
+  test('UXA149-E2E-001 · deleting a budget asks nothing, Undo brings it back, and nothing was deleted', async ({ page }) => {
+    await page.goto('/budgets');
+    await page.getByRole('button', { name: /More actions|Budget actions|⋯/ }).first().click();
+    await page.getByRole('menuitem', { name: 'Delete budget' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);                       // no question
+    await expect(page.getByText(/budget deleted · its spending stays/)).toBeVisible();
+    await expect(page.getByText('Food & Dining').filter({ visible: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(page.getByText('Food & Dining').filter({ visible: true }).first()).toBeVisible();
+    expect(await budgetIds(page)).toContain(FOOD_BUDGET.id);
+  });
+});
+
+test.describe('Finding 4 · pull to refresh on a phone', () => {
+  test.use({ seed: defaultSeed, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  async function pull(page: Page, distance: number) {
+    await page.evaluate(async d => {
+      const at = (y: number) => [new Touch({ identifier: 1, target: document.body, clientX: 180, clientY: y })];
+      const fire = (type: string, y: number) => window.dispatchEvent(new TouchEvent(type, {
+        touches: type === 'touchend' ? [] : at(y), changedTouches: at(y), bubbles: true }));
+      fire('touchstart', 200);
+      for (let y = 200; y <= 200 + d; y += 20) { fire('touchmove', y); await new Promise(r => setTimeout(r, 16)); }
+      fire('touchend', 200 + d);
+    }, distance);
+  }
+
+  test('UXA149-E2E-002 · a long pull at the top refreshes; a short one springs back', async ({ page }) => {
+    await page.goto('/transactions');
+    const indicator = page.getByTestId('pull-to-refresh');
+    await expect(indicator).toHaveAttribute('data-phase', 'idle');
+    await pull(page, 60);                              // half speed: 30px, short of the 70px threshold
+    await expect(indicator).toHaveAttribute('data-phase', 'idle');
+    await pull(page, 220);                             // 96px (capped): past the threshold
+    await expect(indicator).toHaveAttribute('data-phase', /refreshing|done/);
+    await expect(indicator).toContainText(/Refreshing…|Up to date/);
+    await expect(indicator).toHaveAttribute('data-phase', 'idle', { timeout: 5000 });
+  });
+
+  test('UXA149-E2E-003 · pages that are not money lists have no pull', async ({ page }) => {
+    await page.goto('/settings');
+    await expect(page.getByTestId('pull-to-refresh')).toHaveCount(0);
+  });
+});
