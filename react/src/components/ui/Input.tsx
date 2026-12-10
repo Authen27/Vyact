@@ -5,7 +5,7 @@ import {
 
 const baseClass =
   'field-control w-full bg-bg3 border border-line text-ink rounded-md px-3 py-2.5 ' +
-  'font-ui text-[0.86rem] outline-none transition-all ' +
+  'font-ui text-body outline-none transition-all ' +
   // v10.148.0 (design audit L1) — the focus ring is teal (.field-control:focus in index.css), not the coral of
   // errors and the primary button, so a fresh form no longer looks like it already has a mistake.
   'placeholder:text-ink-dim';
@@ -70,7 +70,7 @@ export function Field({ label, hint, error, children }: FieldProps) {
       </label>
       {control}
       {(hint || error) && <p id={descriptionId} role={error ? 'alert' : undefined}
-        className={`text-[12px] mt-2 leading-relaxed ${error ? 'text-terra' : 'text-ink-mid'}`}>{error || hint}</p>}
+        className={`text-meta mt-2 leading-relaxed ${error ? 'text-terra' : 'text-ink-mid'}`}>{error || hint}</p>}
     </div>
   );
 }

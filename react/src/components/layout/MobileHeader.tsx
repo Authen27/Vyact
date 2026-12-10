@@ -46,17 +46,17 @@ export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => vo
       <div className="flex-1 min-w-0">
         {isHome ? (
           <>
-            <div className="text-[11.5px] leading-tight text-ink-dim">{greeting()}</div>
-            <div className="font-display font-bold text-[18px] leading-tight tracking-tight text-ink truncate">
+            <div className="text-meta leading-tight text-ink-dim">{greeting()}</div>
+            <div className="font-display font-bold text-title leading-tight tracking-tight text-ink truncate">
               {profile.name?.trim() || 'Welcome'}
             </div>
           </>
         ) : (
           <>
-            <div className="text-[11.5px] leading-tight text-ink-dim">
+            <div className="text-meta leading-tight text-ink-dim">
               {section ? section.label : standalone ? 'Ask' : 'Account'}
             </div>
-            <div className="font-display font-bold text-[18px] leading-tight tracking-tight text-ink truncate">
+            <div className="font-display font-bold text-title leading-tight tracking-tight text-ink truncate">
               {route?.label ?? 'Vyact'}
             </div>
           </>
@@ -72,7 +72,7 @@ export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => vo
           aria-label={plus.label}
           title={plus.label.replace(/^\+\s*/, '')}
           data-testid="header-plus"
-          className="flex-shrink-0 h-[38px] px-3 rounded-full flex items-center justify-center gap-1 border cursor-pointer bg-transparent text-[13px] font-semibold"
+          className="flex-shrink-0 h-[38px] px-3 rounded-full flex items-center justify-center gap-1 border cursor-pointer bg-transparent text-small font-semibold"
           style={{ borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)', color: 'var(--accent-text)' }}
         >
           {/* v10.147.0 (UX audit G): a word beside the + ("+ Budget"), so it is not mistaken for the tab bar's
@@ -86,7 +86,7 @@ export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => vo
       {onOpenSearch && (
         <button type="button" onClick={onOpenSearch} aria-label="Search pages, entries, or ask Pip" data-testid="mobile-search"
           className="flex-shrink-0 w-[38px] h-[38px] rounded-full flex items-center justify-center text-ink-mid bg-transparent border-none cursor-pointer">
-          <Search size={18} aria-hidden />
+          <Search size={20} aria-hidden />
         </button>
       )}
       <NotificationCenter />

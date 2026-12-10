@@ -258,7 +258,7 @@ describe('Icons (owner, 10 Dec) · emoji for your things, line icons for the app
       const code = src(f).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
       expect(code, f).not.toMatch(PICT);
     }
-    expect(src('pages/Debts.tsx')).toContain('<Zap aria-hidden size={14} strokeWidth={2.2} /> Highest interest rate: pay this first');
+    expect(src('pages/Debts.tsx')).toMatch(/<Zap [^>]*size=\{14\}[^>]*\/> Highest interest rate: pay this first/);
   });
   it('UXA148-IC-002 · empty screens use a line icon in the tile', () => {
     for (const f of ['pages/Budgets.tsx', 'pages/Debts.tsx', 'pages/NetWorth.tsx', 'pages/Reports.tsx', 'pages/Splits.tsx', 'pages/Transactions.tsx', 'components/insights/EvergreenLearn.tsx']) {
@@ -307,5 +307,53 @@ describe('Transactions list option B (owner, 10 Dec)', async () => {
     expect(row.indexOf('testId="txn-added-by"')).toBeLessThan(row.indexOf('<Money amount={amount}'));
     expect(src('components/ui/DayGroup.tsx')).not.toContain('fmtSigned');
     expect(src('pages/Transactions.tsx')).toContain('day.spent = count >= 2 ? spent : null;');
+  });
+});
+
+describe('Design system scales (owner-approved 10 Dec) — guard against drift', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const SRC = resolve(__dirname, '..', '..');
+  const EXEMPT = /(^|[\\/])(LandingView|Landing)\.tsx$|[\\/](prerender|__tests__)[\\/]/;
+  const all: string[] = [];
+  (function walk(d: string) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.tsx?$/.test(e.name) && !EXEMPT.test(p)) all.push(p); } })(SRC);
+  const rel = (p: string) => path.relative(SRC, p).replace(/\\/g, '/');
+  it('UXA148-DS-001 · every text size is one of the eight steps (no text-[13.5px] one-offs, no xs/sm/lg…)', () => {
+    const bad = all.flatMap(f => (fs.readFileSync(f, 'utf8').match(/(?<![\w-])text-(\[\d*\.?\d+(px|rem|em)\]|xs|sm|base|lg|xl|2xl|3xl)(?![\w-])/g) ?? []).map(m => `${rel(f)}: ${m}`));
+    expect(bad).toEqual([]);
+  });
+  it('UXA148-DS-002 · icons use 14 / 16 / 20 / 22 / 48 and take their stroke from CSS', () => {
+    const bad: string[] = [];
+    for (const f of all.filter(x => x.endsWith('.tsx'))) {
+      const s = fs.readFileSync(f, 'utf8');
+      const li = s.match(/import \{([^}]*)\} from 'lucide-react'/);
+      const names = new Set(li ? li[1].split(',').map(x => x.trim().split(/\s+as\s+/).pop()) : []);
+      for (const m of s.matchAll(/<([A-Z]\w*|[a-z]\w*\.icon)(\s[^<>]*?)?\/?>/g)) {
+        if (!(names.has(m[1]) || m[1] === 'Icon' || /\.icon$/.test(m[1]))) continue;
+        const size = m[2]?.match(/\bsize=\{(\d+)\}/)?.[1];
+        if (size && ![14, 16, 20, 22, 48].includes(+size)) bad.push(`${rel(f)}: ${m[1]} size ${size}`);
+        if (/\bstrokeWidth=/.test(m[2] ?? '')) bad.push(`${rel(f)}: ${m[1]} strokeWidth`);
+      }
+    }
+    expect(bad).toEqual([]);
+    expect(src('index.css')).toContain('svg.lucide { stroke-width: 1.8; }');
+  });
+});
+
+describe('Desktop page shapes (owner-approved 10 Dec)', () => {
+  it('UXA148-PS-001 · list pages put their summary in the panel (first in the DOM, so phones keep it above the list)', () => {
+    for (const p of ['Budgets', 'Debts', 'Recurring', 'Splits']) expect(src(`pages/${p}.tsx`), p).toMatch(/<ListDetail asideLabel="[^"]+" aside=\{<>/);
+    const shapes = src('components/layout/PageShapes.tsx');
+    expect(shapes).toContain('lg:grid-cols-[minmax(0,1fr)_340px]');
+    expect(shapes.indexOf('<aside')).toBeLessThan(shapes.indexOf('lg:order-1'));
+  });
+  it('UXA148-PS-002 · Settings and Help get a section menu beside one 720px column; Households is one column', () => {
+    expect(src('pages/Settings.tsx')).toContain('<SettingsShape navLabel="Settings sections" sections={SETTINGS_SECTIONS}>');
+    expect(src('pages/Help.tsx')).toContain('<SettingsShape navLabel="Help sections" sections={helpSections}>');
+    expect(src('pages/Households.tsx')).toContain('<Column>');
+  });
+  it('UXA148-PS-003 · Pip keeps the chat to 760px and shows the month beside it only from 1200px', () => {
+    expect(src('pages/Chat.tsx')).toContain('{!embedded && <ChatMonthPanel />}');
+    expect(src('components/chat/ChatMonthPanel.tsx')).toContain('hidden min-[1200px]:block');
   });
 });

@@ -235,14 +235,14 @@ export default function DebtFormModal(props: Props) {
       ) : (
         <>
           {initial?.termsConfirmed === false && (
-            <div className="well p-3 mb-3 text-[0.78rem] text-ink-mid flex items-start gap-2">
+            <div className="well p-3 mb-3 text-small text-ink-mid flex items-start gap-2">
               <EstimatedTag confidence="estimated" />
               <span>These terms were worked out from what this loan recorded. Check them against your loan letter and save to confirm.</span>
             </div>
           )}
           {/* v10.148.0 (design audit M3) — the order a loan letter reads in: name → amount → rate → tenure →
               the calculated monthly payment → dates; the lender and its number last, both optional. */}
-          {summary && <p className="text-[13.5px] text-ink mb-3 leading-snug" data-testid="loan-summary" aria-live="polite">{summary}</p>}
+          {summary && <p className="text-body text-ink mb-3 leading-snug" data-testid="loan-summary" aria-live="polite">{summary}</p>}
           <FormSection title="The loan">
           <FieldRow>
             <Field label="Name" error={errorFor('name')}><Input autoFocus value={form.name} onChange={e => patch({ name: e.target.value })} placeholder="e.g. Car loan" /></Field>
@@ -252,7 +252,7 @@ export default function DebtFormModal(props: Props) {
               </Select>
             </Field>
           </FieldRow>
-          <p className="text-[12px] text-ink-dim -mt-1 mb-3">A credit card is an account — add it in Accounts.</p>
+          <p className="text-meta text-ink-dim -mt-1 mb-3">A credit card is an account — add it in Accounts.</p>
 
           <FieldRow>
             <Field label={`Loan amount (${symbol})`} error={ledgerOwned ? undefined : errorFor('outstanding')}>
@@ -306,8 +306,8 @@ export default function DebtFormModal(props: Props) {
           <FormSection title="Paying it">
           {/* W4g (D19) — the server records the EMI on its date (interest + principal, split by it). */}
           <div className="flex items-center gap-2.5 py-2.5">
-            <span className="font-display font-semibold text-[13px] text-ink">Record each {payWordLower} automatically</span>
-            <span className="text-[12px] text-ink-dim">{form.autoRecord ? 'on its date' : 'you pay it here'}</span>
+            <span className="font-display font-semibold text-small text-ink">Record each {payWordLower} automatically</span>
+            <span className="text-meta text-ink-dim">{form.autoRecord ? 'on its date' : 'you pay it here'}</span>
             <button type="button" role="switch" aria-checked={form.autoRecord} aria-label={`Record each ${payWordLower} automatically`}
               onClick={() => patch({ autoRecord: !form.autoRecord })}
               className="ml-auto relative w-[44px] h-[26px] rounded-pill border-none cursor-pointer flex-shrink-0"

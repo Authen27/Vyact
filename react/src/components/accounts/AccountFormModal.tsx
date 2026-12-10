@@ -262,7 +262,7 @@ export default function AccountFormModal(props: Props) {
           const on = form.modes.includes(mode);
           return (
             <button key={mode} type="button" aria-pressed={on} onClick={() => toggleMode(mode)}
-              className="min-h-[44px] px-3 rounded-md text-[14px] border border-line cursor-pointer transition-colors"
+              className="min-h-[44px] px-3 rounded-md text-body border border-line cursor-pointer transition-colors"
               style={on
                 ? { color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 10%, var(--canvas))', fontWeight: 500 }
                 : { color: 'var(--ff-ink-2, inherit)', background: 'var(--canvas)' }}>
@@ -272,7 +272,7 @@ export default function AccountFormModal(props: Props) {
         })}
       </div>
       {!errors.modes && (
-        <p className="text-[11.5px] text-ink-dim mt-2 leading-snug">These are the choices you get when you log a spend from it.</p>
+        <p className="text-meta text-ink-dim mt-2 leading-snug">These are the choices you get when you log a spend from it.</p>
       )}
     </Labelled>
   );
@@ -281,24 +281,24 @@ export default function AccountFormModal(props: Props) {
     <Labelled label="Balance">
       <div className="flex items-center gap-3 min-h-[54px] px-4 rounded-r2"
         style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-        <span className="num font-bold text-[20px] text-ink flex-1">{fmtNet(liveBalance, baseCurrency)}</span>
+        <span className="num font-bold text-title text-ink flex-1">{fmtNet(liveBalance, baseCurrency)}</span>
         <Button variant="ghost" onClick={openReconcile}>Reconcile</Button>
       </div>
-      <p className="text-[11.5px] text-ink-dim mt-2 leading-snug">Worked out from your entries. If it doesn&apos;t match your statement, reconcile it.</p>
+      <p className="text-meta text-ink-dim mt-2 leading-snug">Worked out from your entries. If it doesn&apos;t match your statement, reconcile it.</p>
     </Labelled>
   ) : (
     <Labelled label="Balance today" htmlFor="acct-balance" error={errors.balance}>
       <div className="flex items-center gap-2 min-h-[54px] px-4 rounded-r2"
         style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: `1px solid ${errors.balance ? 'hsl(var(--terra))' : 'var(--well-border)'}` }}>
-        <span className="font-mono text-[16px] text-ink-dim" aria-hidden>{symbol}</span>
+        <span className="font-mono text-lead text-ink-dim" aria-hidden>{symbol}</span>
         <input id="acct-balance" inputMode="decimal" value={form.balance}
           aria-invalid={errors.balance ? true : undefined}
           onChange={e => setField('balance', e.target.value, 'balance')}
-          className="num font-bold text-[22px] bg-transparent border-none outline-none text-ink w-full min-w-0" />
+          className="num font-bold text-headline bg-transparent border-none outline-none text-ink w-full min-w-0" />
       </div>
       {/* v10.148.0 (design audit M7) — plain words for what the app does with it (was "the ledger keeps it
           current — you'll reconcile it, never type over it"). */}
-      {!errors.balance && <p className="text-[11.5px] text-ink-dim mt-2 leading-snug">We&apos;ll keep this balance up to date from your entries.</p>}
+      {!errors.balance && <p className="text-meta text-ink-dim mt-2 leading-snug">We&apos;ll keep this balance up to date from your entries.</p>}
     </Labelled>
   ));
 
@@ -339,12 +339,12 @@ export default function AccountFormModal(props: Props) {
         <Labelled label="Balance">
           <div className="flex items-center gap-3 min-h-[54px] px-4 rounded-r2"
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-            <span className="num font-bold text-[20px] flex-1" style={{ color: liveBalance < 0 ? 'var(--warn-text)' : undefined }}>
+            <span className="num font-bold text-title flex-1" style={{ color: liveBalance < 0 ? 'var(--warn-text)' : undefined }}>
               {liveBalance < 0 ? `−${fmt(-liveBalance, baseCurrency)}` : fmt(liveBalance, baseCurrency)}
             </span>
             <Button variant="ghost" onClick={openReconcile}>Reconcile</Button>
           </div>
-          <p className="text-[11.5px] text-ink-dim mt-2 leading-snug">Reconcile against your statement outstanding. A disagreement posts a marked adjustment — never a spend.</p>
+          <p className="text-meta text-ink-dim mt-2 leading-snug">Reconcile against your statement outstanding. A disagreement posts a marked adjustment — never a spend.</p>
         </Labelled>
       ) : (
         <Advice>
@@ -366,12 +366,12 @@ export default function AccountFormModal(props: Props) {
         )}
         {/* v10.148.0 (design audit M8) — cash is already set up; say where, rather than offer a second one. */}
         {!isEdit && (
-          <p className="text-[12px] text-ink-mid -mt-1 leading-snug">
+          <p className="text-meta text-ink-mid -mt-1 leading-snug">
             Cash in hand is already set up for your household — you&apos;ll find it on Accounts.
           </p>
         )}
         {(isCash || isSystem) && (
-          <p className="text-[0.8rem] text-ink-dim mb-4">
+          <p className="text-small text-ink-dim mb-4">
             {isCash
               ? 'Cash in Hand is your household’s one cash account. You can rename it; it can’t be archived or deleted.'
               : `This ${initial?.kind} account is managed from ${initial?.kind === 'loan' ? 'Debts' : 'Net Worth'} — only its name can be changed here.`}
@@ -410,7 +410,7 @@ const fmtDay = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 function FieldError({ error }: { error?: string }) {
-  return error ? <p role="alert" className="text-[12px] mt-2 leading-relaxed text-terra">{error}</p> : null;
+  return error ? <p role="alert" className="text-meta mt-2 leading-relaxed text-terra">{error}</p> : null;
 }
 
 function Labelled({ label, htmlFor, children, error }: { label: string; htmlFor?: string; children: React.ReactNode; error?: string }) {
@@ -458,8 +458,8 @@ function Calc({ label, value, valueColor, aside }: { label: string; value: strin
     <div className="py-3 border-b border-line" aria-live="polite">
       <div className="ui-label mb-related">{label}</div>
       <div className="flex items-baseline gap-3">
-        <span className="num font-semibold text-[15px] text-ink" style={valueColor ? { color: valueColor } : undefined}>{value}</span>
-        {aside && <span className="text-[12px] text-ink-dim">{aside}</span>}
+        <span className="num font-semibold text-lead text-ink" style={valueColor ? { color: valueColor } : undefined}>{value}</span>
+        {aside && <span className="text-meta text-ink-dim">{aside}</span>}
       </div>
     </div>
   );
@@ -479,12 +479,12 @@ function CycleTimeline({ cycle }: { cycle: CardCycle }) {
         {points.map(p => (
           <li key={p.label} className="relative min-w-0 last:text-right [&:nth-child(3)]:text-center">
             <span aria-hidden className="relative inline-block w-[11px] h-[11px] rounded-full" style={{ background: p.dot }} />
-            <span className="block text-[11.5px] text-ink-dim mt-1">{p.label}</span>
-            <span className="block num text-[12.5px] text-ink">{p.value}</span>
+            <span className="block text-meta text-ink-dim mt-1">{p.label}</span>
+            <span className="block num text-small text-ink">{p.value}</span>
           </li>
         ))}
       </ol>
-      <p className="text-[12px] text-ink-mid leading-snug mt-2.5">
+      <p className="text-meta text-ink-mid leading-snug mt-2.5">
         Spends from {fmtDay(cycle.spendFrom)} to {fmtDay(cycle.spendTo)} go on the statement dated {fmtDay(cycle.statement)};
         pay it by {fmtDay(cycle.due)}.
       </p>
@@ -494,7 +494,7 @@ function CycleTimeline({ cycle }: { cycle: CardCycle }) {
 
 function Advice({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-r2 px-[13px] py-[11px] text-[12px] leading-relaxed text-ink-mid"
+    <p className="rounded-r2 px-[13px] py-[11px] text-meta leading-relaxed text-ink-mid"
       style={{ background: 'color-mix(in srgb, hsl(var(--denim)) 14%, transparent)' }}>
       {children}
     </p>

@@ -28,10 +28,10 @@ export default function NotificationCenter() {
         aria-label={`Notifications${unread ? ` (${unread} unread)` : ''}`}
       >
         {/* v10.148.0 (Android UX audit #14) — full ink and a heavier stroke: at least 3:1 against its circle. */}
-        <Bell size={17} strokeWidth={2.2} />
+        <Bell className="icon-strong" size={16} />
         {unread > 0 && (
           <span
-            className="absolute top-1.5 right-1.5 bg-coral text-[color:var(--accent-ink)] text-[11px] leading-none font-ui font-bold rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center"
+            className="absolute top-1.5 right-1.5 bg-coral text-[color:var(--accent-ink)] text-caption leading-none font-ui font-bold rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center"
             style={{ boxShadow: '0 0 0 2px var(--canvas)' }}
           >
             {unread > 9 ? '9+' : unread}

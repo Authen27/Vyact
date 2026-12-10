@@ -24,6 +24,7 @@ import EmptyState from '../components/ui/EmptyState';
 import { confirmSheet } from '../lib/confirmSheet';
 import { deleteBudgetRequest } from '../lib/confirmCopy';
 import { budgetTitle } from '../lib/budgetForm';
+import { ListDetail } from '../components/layout/PageShapes';
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
@@ -111,14 +112,17 @@ export default function Budgets() {
         )}
       />
 
+      {/* v10.148.0 (desktop templates) — list and panel: the summary sits beside the list from 1024px up, and
+          above it on phones and tablets, exactly where it was. */}
+      <ListDetail asideLabel="This month’s budget" aside={<>
       {/* §4.2 — create nudge for the current month (owner/admin only) */}
       {!hasCurrentMonth && canManage && (
         <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-coral/30 bg-coral/[0.06] px-4 py-3">
-          <span className="text-[0.86rem] text-ink">
+          <span className="text-body text-ink">
             <Sparkles size={14} className="inline mr-1.5 -mt-0.5 text-coral" />
             No budget for {MONTHS[now.getMonth()]} {now.getFullYear()} yet.
           </span>
-          <button className="btn-secondary text-sm" onClick={openAddBudget}>Create {MONTHS[now.getMonth()]} {now.getFullYear()}</button>
+          <button className="btn-secondary text-body" onClick={openAddBudget}>Create {MONTHS[now.getMonth()]} {now.getFullYear()}</button>
         </div>
       )}
 
@@ -153,10 +157,10 @@ export default function Budgets() {
             <div className="flex justify-between items-start gap-3">
               <div className="min-w-0">
                 <div className="mono-label mb-1.5">{budgetTitle(b)} · month budget</div>
-                <div className="num font-bold text-[30px] leading-tight tracking-tight text-ink">{fmt(Math.max(remaining, 0), cur)}</div>
+                <div className="num font-bold text-display leading-tight tracking-tight text-ink">{fmt(Math.max(remaining, 0), cur)}</div>
               </div>
               <div className="text-right flex-shrink-0">
-                <span className={`inline-flex items-center px-2.5 py-1 rounded-pill text-[11.5px] font-display font-semibold text-${status.tone}`}
+                <span className={`inline-flex items-center px-2.5 py-1 rounded-pill text-meta font-display font-semibold text-${status.tone}`}
                   style={{ background: `color-mix(in srgb, hsl(var(--${status.tone})) 16%, transparent)` }}>
                   {status.label}
                 </span>
@@ -164,7 +168,7 @@ export default function Budgets() {
                     has its actions once, on its card below (Delete in its ⋯ menu). */}
               </div>
             </div>
-            <div className="text-[12.5px] text-ink-dim mt-1 mb-2">
+            <div className="text-small text-ink-dim mt-1 mb-2">
               left of <b className="num text-ink-mid">{fmt(totalBase, cur)}</b> ·{' '}
               {remaining <= 0
                 ? <b className="text-terra">{fmt(Math.abs(remaining), cur)} over</b>
@@ -172,7 +176,7 @@ export default function Budgets() {
               {' '}· {daysLeft} day{daysLeft === 1 ? '' : 's'} to go
             </div>
             <BudgetPaceChart series={series} limit={totalBase} daysInMonth={daysInMonth} currency={cur} projectedEnd={projectedEnd} />
-            <div className="flex justify-between gap-2 text-[11px] text-ink-dim mt-1 mb-2">
+            <div className="flex justify-between gap-2 text-caption text-ink-dim mt-1 mb-2">
               <span>{MONTHS[now.getMonth()]} 1</span>
               <span className={projUnder >= 0 ? 'text-sage' : 'text-terra'}>
                 projected · lands {fmtShort(Math.abs(projUnder), cur)} {projUnder >= 0 ? 'under' : 'over'}
@@ -185,10 +189,11 @@ export default function Budgets() {
           </div>
         );
       })()}
+      </>}>
 
       {rows.length === 0 ? (
         <Panel>
-          <EmptyState icon={<Target size={22} strokeWidth={1.8} />} title="No budgets yet"
+          <EmptyState icon={<Target size={22} />} title="No budgets yet"
             message={canManage ? 'Set one for this month and each category shows what is left as you spend.' : 'The household owner or an admin can set one; it shows here when they do.'}
             action={canManage ? { label: 'Set a budget', onClick: openAddBudget } : undefined}
             hint={canManage ? 'or ask Pip: "suggest a budget from last month"' : undefined} />
@@ -202,12 +207,12 @@ export default function Budgets() {
               <div key={b.id} data-testid="budget-card" className="tile !rounded-r3 p-4 min-w-0">
                 <div className="flex items-start justify-between mb-2 gap-2">
                   <button onClick={() => navigate(`/transactions?budgetId=${b.id}`)}
-                    className="font-semibold text-ink text-[0.95rem] truncate hover:text-coral text-left" title="View transactions">
+                    className="font-semibold text-ink text-lead truncate hover:text-coral text-left" title="View transactions">
                     {budgetTitle(b)}
                   </button>
                   {canManage && (
                     <div className="flex gap-1 flex-shrink-0 items-center">
-                      <button onClick={() => openEditBudget(b)} className="row-action" aria-label="Edit budget" title="Edit"><Pencil size={14} strokeWidth={1.6} /></button>
+                      <button onClick={() => openEditBudget(b)} className="row-action" aria-label="Edit budget" title="Edit"><Pencil size={14} /></button>
                       {/* v10.148.0 (Android UX audit #12) — the destructive action behind ⋯ ("hide the ejector seat"). */}
                       <OverflowMenu ariaLabel={`More actions for the ${budgetTitle(b)} budget`} label="⋯"
                         items={[{ label: 'Delete budget', onSelect: () => { void del(b.id); } }]} />
@@ -215,7 +220,7 @@ export default function Budgets() {
                   )}
                 </div>
                 {/* overall */}
-                <div className="flex justify-between items-center text-[0.8rem] mb-1">
+                <div className="flex justify-between items-center text-small mb-1">
                   <span className="text-ink-mid">
                     <Money amount={spent} currency={cur} className="font-semibold text-ink" maxChars={9} />
                     <span className="text-ink-dim"> / </span>
@@ -228,7 +233,7 @@ export default function Budgets() {
                 </div>
                 {/* allocations */}
                 {allocs.length === 0 && (
-                  <p className="text-[0.74rem] text-ink-dim mb-1.5">No category allocations — edit to add some.</p>
+                  <p className="text-meta text-ink-dim mb-1.5">No category allocations — edit to add some.</p>
                 )}
                 {(allocs.length > 0 || notPlanned.length > 0) && (
                   <div className="space-y-1.5">
@@ -238,7 +243,7 @@ export default function Budgets() {
                       return (
                         <button key={a.category} onClick={() => navigate(`/transactions?budgetId=${b.id}&cat=${a.category}`)}
                           className="w-full text-left group">
-                          <div className="flex justify-between items-center text-[0.74rem] mb-0.5">
+                          <div className="flex justify-between items-center text-meta mb-0.5">
                             <span className="text-ink-mid group-hover:text-coral truncate">{c.icon} {c.label}</span>
                             <span className="text-ink-dim flex-shrink-0">
                               <Money amount={a.spent} currency={cur} maxChars={7} /> / <Money amount={a.limit} currency={cur} maxChars={7} />
@@ -257,7 +262,7 @@ export default function Budgets() {
                         <button key={`np-${a.category}`} data-testid="budget-not-planned"
                           onClick={() => navigate(`/transactions?budgetId=${b.id}&cat=${a.category}`)}
                           className="w-full text-left group">
-                          <div className="flex justify-between items-center text-[0.74rem] mb-0.5 gap-2">
+                          <div className="flex justify-between items-center text-meta mb-0.5 gap-2">
                             <span className="text-ink-mid group-hover:text-coral truncate">{c.icon} {c.label}</span>
                             <span className="text-terra flex-shrink-0">
                               <Money amount={a.spent} currency={cur} maxChars={7} /> over · not planned
@@ -276,6 +281,7 @@ export default function Budgets() {
           })}
         </div>
       )}
+      </ListDetail>
     </div>
   );
 }

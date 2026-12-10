@@ -36,6 +36,7 @@ import SplitCaptureCard from '../components/chat/SplitCaptureCard';
 import ActionCard, { type ActionStatus } from '../components/chat/ActionCard';
 import type { ProposedAction } from '../lib/askVyactResponses';
 import type { Transaction } from '../types';
+import ChatMonthPanel from '../components/chat/ChatMonthPanel';
 
 /** A transcript row, plus what A7 keeps per turn on this device: the entry Pip understood (PIP2) and
  *  a failed turn's question (PIP1). Kept local so the shared ChatMessage type is untouched.
@@ -49,7 +50,7 @@ type ChatRow = ChatMessage & {
 };
 
 /** Aurora 4.0 P2 / PIP3 — the standard raised chip (the examples and the follow-ups look alike). */
-const CHIP_CLASS = 'inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-pill text-[13px] font-medium max-w-full transition-[box-shadow,color] disabled:opacity-50 disabled:cursor-not-allowed';
+const CHIP_CLASS = 'inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-pill text-small font-medium max-w-full transition-[box-shadow,color] disabled:opacity-50 disabled:cursor-not-allowed';
 const CHIP_STYLE = { background: 'var(--canvas)', color: 'hsl(var(--ink))', boxShadow: 'var(--neu-sm)' } as const;
 
 // Minimal Web Speech API shapes (lib.dom doesn't ship these in all TS configs).
@@ -623,14 +624,14 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     <div className="flex items-center gap-1.5">
       {isCloudEnabled() && (
         <button type="button" onClick={openWhatsApp} aria-label="Chat with Pip on WhatsApp" title="Chat with Pip on WhatsApp"
-          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 rounded-pill border border-line text-[12.5px] text-ink-mid hover:text-ink hover:border-line2">
+          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 rounded-pill border border-line text-small text-ink-mid hover:text-ink hover:border-line2">
           <WhatsAppIcon size={15} className="text-[#25D366]" /> WhatsApp
         </button>
       )}
       <button type="button" onClick={newChat} disabled={history.length === 0 && !thinking} aria-label="New chat" title="New chat"
-        className="btn-secondary inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 !rounded-pill text-[12.5px] disabled:opacity-40 disabled:cursor-not-allowed">
+        className="btn-secondary inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 !rounded-pill text-small disabled:opacity-40 disabled:cursor-not-allowed">
         {/* v10.148.0 (Android UX audit #10) — a real secondary button when it can be used (it read as disabled). */}
-        <Plus size={15} aria-hidden /> New chat
+        <Plus size={16} aria-hidden /> New chat
       </button>
     </div>
   );
@@ -652,7 +653,9 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
       {/* v10.52.0 (owner) — the green "Vyact does the maths…" banner above the
           chat was removed. The honest caveat now sits under the composer, where
           it's read at the moment of asking: Pip is AI-based and can be wrong. */}
-      <Panel className={embedded ? 'flex-1 min-h-0 flex flex-col' : 'lg:flex-1 lg:min-h-0 lg:flex lg:flex-col'}>
+      {/* v10.148.0 (desktop templates, 4A/4B) — the chat keeps up to 760px; from 1200px the month panel sits beside it. */}
+      <div className={embedded ? 'contents' : 'lg:flex-1 lg:min-h-0 lg:flex lg:gap-6'}>
+      <Panel className={embedded ? 'flex-1 min-h-0 flex flex-col' : 'lg:flex-1 lg:min-h-0 lg:flex lg:flex-col min-[1200px]:max-w-[760px]'}>
         <div ref={scrollRef} data-testid="ask-scroll" className={`px-4 py-4 space-y-3 overflow-y-auto overflow-x-hidden ${embedded ? 'flex-1 min-h-0' : 'h-[calc(100dvh-23rem)] sm:h-[calc(100dvh-21rem)] min-h-[16rem] lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1'}`}>
           {history.length === 0 && proactive && (
             // v10.147.0 (UX audit C): a concern (it offers "want to see why?") is amber; good news is green — the
@@ -662,17 +665,17 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                 background: `color-mix(in srgb, hsl(var(${proactive.chipPrompt ? '--honey' : '--sage'})) 12%, transparent)`,
                 borderColor: `color-mix(in srgb, hsl(var(${proactive.chipPrompt ? '--honey' : '--sage'})) 35%, transparent)`,
               }}>
-              <div className="flex-1 text-[0.84rem] text-ink leading-snug">{proactive.text}</div>
+              <div className="flex-1 text-body text-ink leading-snug">{proactive.text}</div>
               <div className="flex items-center gap-2 shrink-0">
                 {proactive.chipPrompt && (
                   <button
                     onClick={() => { const p = proactive.chipPrompt!; setProactive(null); prepareQuestion(p); }}
-                    className="text-[12px] font-semibold text-coral hover:underline min-h-[44px]"
+                    className="text-meta font-semibold text-coral hover:underline min-h-[44px]"
                   >
                     Use question
                   </button>
                 )}
-                <button onClick={() => setProactive(null)} className="text-ink-dim hover:text-ink text-[12px] min-h-[44px]">
+                <button onClick={() => setProactive(null)} className="text-ink-dim hover:text-ink text-meta min-h-[44px]">
                   Dismiss
                 </button>
               </div>
@@ -690,7 +693,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                   three that are not chat commands (budget, debt, asset) were
                   rows with no button at all; they're now real buttons that open
                   their form ('Set up with a form'). */}
-              <p className="text-[12px] text-ink-dim mb-3 leading-relaxed">
+              <p className="text-meta text-ink-dim mb-3 leading-relaxed">
                 Tap an example to put it in the box, change the details, then Send. Check any proposed entry before you save it.
               </p>
               {!showAllExamples ? (
@@ -710,7 +713,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                     })}
                   </div>
                   <button type="button" onClick={() => setShowAllExamples(true)} aria-expanded={false}
-                    data-testid="ask-more-examples" className="mt-2.5 min-h-[44px] text-[13px] font-medium" style={{ color: 'var(--accent-text)' }}>
+                    data-testid="ask-more-examples" className="mt-2.5 min-h-[44px] text-small font-medium" style={{ color: 'var(--accent-text)' }}>
                     More examples
                   </button>
                 </section>
@@ -749,7 +752,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                           className={CHIP_CLASS} style={CHIP_STYLE}>
                           <span aria-hidden>{intent.icon}</span>
                           <span className="truncate">{intent.label}</span>
-                          <ArrowUpRight size={13} aria-hidden className="text-ink-dim shrink-0" />
+                          <ArrowUpRight size={14} aria-hidden className="text-ink-dim shrink-0" />
                         </button>
                       ))}
                     </div>
@@ -781,7 +784,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                 <div className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                   {/* Board D — .bub: user coral + accent-ink, AI neu canvas. D1 — a new message rises 8 px and fades
                       in (180 ms). */}
-                  <motion.div className="max-w-[85%] px-4 py-2.5 text-[0.86rem] leading-relaxed"
+                  <motion.div className="max-w-[85%] px-4 py-2.5 text-body leading-relaxed"
                     initial={i >= (historyAtOpen.current ?? Infinity) ? { opacity: 0, y: 8 } : false}
                     animate={{ opacity: 1, y: 0 }} transition={houseEase}
                     style={m.role === 'user'
@@ -882,8 +885,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
           {listening && (
             <div className="flex items-center gap-2.5 mb-2 px-3 py-2 rounded-r2 well" data-testid="ask-listening" role="status" aria-live="polite">
               <span aria-hidden className="w-2.5 h-2.5 rounded-full flex-shrink-0 animate-pulse" style={{ background: 'hsl(var(--terra))' }} />
-              <span className="flex-1 min-w-0 text-[13px] text-ink truncate">{interimText || 'Listening… say what you spent or ask a question'}</span>
-              <button type="button" onClick={stopVoice} className="min-h-[44px] sm:min-h-[36px] px-3 rounded-pill text-[12.5px] font-medium"
+              <span className="flex-1 min-w-0 text-small text-ink truncate">{interimText || 'Listening… say what you spent or ask a question'}</span>
+              <button type="button" onClick={stopVoice} className="min-h-[44px] sm:min-h-[36px] px-3 rounded-pill text-small font-medium"
                 style={{ color: 'var(--crit-text)' }}>Stop</button>
             </div>
           )}
@@ -897,7 +900,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input); } }}
               placeholder="Ask about your money…"
-              className="block w-full min-h-[2rem] max-h-48 py-1 overflow-x-hidden text-[0.92rem] leading-snug text-ink placeholder:text-ink-dim"
+              className="block w-full min-h-[2rem] max-h-48 py-1 overflow-x-hidden text-body leading-snug text-ink placeholder:text-ink-dim"
             />
             <div className="flex items-center justify-end gap-1.5 mt-1">
               {Boolean(SpeechRec) && (
@@ -905,30 +908,32 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                   type="button" onClick={listening ? stopVoice : startVoice} aria-label={listening ? 'Stop listening' : 'Voice input'}
                   title={listening ? 'Stop' : 'Speak'} aria-pressed={listening}
                   className={`w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full transition-colors ${listening ? 'text-coral bg-coral/10 animate-pulse' : 'text-ink-mid hover:text-ink hover:bg-bg3'}`}>
-                  <Mic size={18} aria-hidden />
+                  <Mic size={20} aria-hidden />
                 </button>
               )}
               {thinking ? (
                 <button type="button" onClick={stopTurn} aria-label="Stop" title="Stop"
                   className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-ink text-bg transition-transform active:scale-95">
-                  <Square size={13} aria-hidden fill="currentColor" />
+                  <Square size={14} aria-hidden fill="currentColor" />
                 </button>
               ) : (
                 <button
                   type="button" onClick={() => send(input)} disabled={!input.trim()}
                   aria-label="Send" title="Send"
                   className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-coral text-[color:var(--accent-ink)] transition-all hover:scale-105 active:scale-95 disabled:opacity-35 disabled:pointer-events-none">
-                  <ArrowUp size={18} aria-hidden />
+                  <ArrowUp size={20} aria-hidden />
                 </button>
               )}
             </div>
           </div>
           {/* v10.52.0 (owner) — replaces the "Vyact does the maths" banner. */}
-          <p className="mt-2 px-1 text-[11.5px] leading-snug text-ink-dim" data-testid="ask-ai-disclaimer">
+          <p className="mt-2 px-1 text-meta leading-snug text-ink-dim" data-testid="ask-ai-disclaimer">
             Pip is AI-based and can make mistakes. Please double-check its responses.
           </p>
         </div>
       </Panel>
+      {!embedded && <ChatMonthPanel />}
+      </div>
     </div>
   );
 }

@@ -73,7 +73,7 @@ export default function MobileTabBar() {
             boxShadow: '0 8px 22px color-mix(in srgb, var(--accent) 45%, transparent), var(--neu-sm)',
           }}
         >
-          <Plus size={26} strokeWidth={2.6} />
+          <Plus className="icon-strong" size={22} />
         </button>
 
         {/* Analyze */}
@@ -85,8 +85,8 @@ export default function MobileTabBar() {
           style={askOn
             ? { color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)' }
             : { color: 'var(--ff-ink-3)' }}>
-          <Sparkles size={19} strokeWidth={askOn ? 2.2 : 1.9} style={{ color: 'var(--accent-text)' }} />
-          <span className="font-display text-[11px] font-semibold">Ask</span>
+          <Sparkles size={20} style={{ color: 'var(--accent-text)' }} />
+          <span className="font-display text-caption font-semibold">Ask</span>
         </button>
       </div>
     </nav>
@@ -111,8 +111,8 @@ function TabButton({ tab, on, onClick, className }: {
         ? { color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)' }
         : { color: 'var(--ff-ink-3)' }}
     >
-      <tab.icon size={19} strokeWidth={on ? 2.2 : 1.8} />
-      <span className="font-display text-[11px] font-semibold">{tab.label}</span>
+      <tab.icon size={20} />
+      <span className="font-display text-caption font-semibold">{tab.label}</span>
     </button>
   );
 }

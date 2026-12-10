@@ -91,6 +91,15 @@ The numbering history has some non-monotonic stretches that we keep documented h
   takes the selected look while Pip is open (phone tab bar and the desktop Ask button).
 - One icon style for the app itself: Settings rows, the date field, warnings, status marks and empty screens use line
   icons; emoji stay for your own things (categories, accounts, bills, household type).
+- One type scale and one icon scale: every text size is one of eight steps (11 to 32, in rem so it follows your
+  device's text size), and every icon is 14, 16, 20, 22 or 48 with one stroke (heavier only when selected).
+- On desktop each page uses its width for its job: list pages (Bills, Budgets, Debts, Splits) keep their summary in a
+  panel beside the list; Settings and Help get a section menu beside one readable column; Households is one column;
+  Pip shows this month's figures beside the chat on wide screens. Phones are unchanged.
+- **A new landing page**: "Run your home's money together." with the app's own month beside it, true facts only
+  (12 currencies, 100+ free lessons, never sold), "three apps, or one shared home", how setup works, Pip, who it's
+  for and how your data is kept; Start free, or try a sample household first. Same frame as the app, so nothing
+  jumps on the way in.
 
 **A setup that gives back first**
 - The welcome asks for nothing: one promise and one button. The currency is picked beside your pay amount instead.

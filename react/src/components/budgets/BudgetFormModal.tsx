@@ -350,7 +350,7 @@ export default function BudgetFormModal(props: Props) {
             );
           })}
         </div>
-        {errors.period && <p role="alert" className="text-[12px] mt-2 text-terra">{errors.period}</p>}
+        {errors.period && <p role="alert" className="text-meta mt-2 text-terra">{errors.period}</p>}
       </div>
 
       {/* Board M2 — one big total (amount hero). */}
@@ -367,7 +367,7 @@ export default function BudgetFormModal(props: Props) {
       <div className="mt-4">
         <div className="mono-label mb-1.5">By category</div>
         <button type="button" onClick={applySuggestions}
-          className="mb-2.5 inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full text-[13px] font-medium"
+          className="mb-2.5 inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full text-small font-medium"
           style={{ color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 10%, transparent)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent)' }}>
           <Sparkles size={14} aria-hidden /> Suggest amounts from your bills and spending
         </button>
@@ -382,23 +382,23 @@ export default function BudgetFormModal(props: Props) {
                   background: 'var(--canvas)',
                   boxShadow: filled ? 'var(--neu-inset)' : 'var(--neu-sm)',
                 }}>
-                <span className="text-base leading-none flex-shrink-0" aria-hidden>{cc.icon}</span>
-                <span className={`flex-1 min-w-0 text-[14px] leading-snug ${filled ? 'text-ink font-medium' : 'text-ink-mid'}`}>
+                <span className="text-lead leading-none flex-shrink-0" aria-hidden>{cc.icon}</span>
+                <span className={`flex-1 min-w-0 text-body leading-snug ${filled ? 'text-ink font-medium' : 'text-ink-mid'}`}>
                   {cc.label}
                 </span>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <span className="text-ink-dim text-[12.5px]">{currencySymbol}</span>
+                  <span className="text-ink-dim text-small">{currencySymbol}</span>
                   <Input type="number" min="0" step="0.01" value={value}
                     aria-label={`Budget for ${cc.label}`}
                     onChange={e => setAmountFor(cc.id, e.target.value)}
-                    className="!h-[32px] !py-0 !w-[92px] text-right num text-[12.5px]" />
+                    className="!h-[32px] !py-0 !w-[92px] text-right num text-small" />
                 </div>
               </div>
             );
           })}
         </div>
         {!showAll && visibleCategories.length < EXPENSE_CATEGORIES.length && (
-          <button type="button" onClick={() => setShowAll(true)} className="mt-2 min-h-[44px] text-[13px] font-medium"
+          <button type="button" onClick={() => setShowAll(true)} className="mt-2 min-h-[44px] text-small font-medium"
             style={{ color: 'var(--accent-text)' }}>
             Show all {EXPENSE_CATEGORIES.length} categories
           </button>
@@ -407,18 +407,18 @@ export default function BudgetFormModal(props: Props) {
         <div className="flex items-center gap-2.5 px-3 py-2 mt-1.5 rounded-r2" data-testid="budget-unallocated"
           style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>
           {remaining < -0.001
-            ? <AlertTriangle aria-hidden size={16} strokeWidth={2} className="flex-shrink-0 text-terra" />
-            : <CircleDashed aria-hidden size={16} strokeWidth={1.8} className="flex-shrink-0 text-ink-dim" />}
-          <span className={`flex-1 text-[14px] ${remaining < -0.001 ? 'text-terra font-medium' : 'text-ink-mid'}`}>
+            ? <AlertTriangle aria-hidden size={16} className="flex-shrink-0 text-terra" />
+            : <CircleDashed aria-hidden size={16} className="flex-shrink-0 text-ink-dim" />}
+          <span className={`flex-1 text-body ${remaining < -0.001 ? 'text-terra font-medium' : 'text-ink-mid'}`}>
             {remaining < -0.001 ? 'Over the total by' : 'Unallocated'}
           </span>
-          <span className={`num text-[13px] ${remaining < -0.001 ? 'text-terra' : 'text-ink'}`}>{fmt(Math.abs(remaining), form.currency)}</span>
+          <span className={`num text-small ${remaining < -0.001 ? 'text-terra' : 'text-ink'}`}>{fmt(Math.abs(remaining), form.currency)}</span>
         </div>
-        <div className="text-[0.72rem] mt-1.5 text-ink-dim">
+        <div className="text-meta mt-1.5 text-ink-dim">
           Allocated {fmt(allocSum, form.currency)} of {fmt(total, form.currency)}
         </div>
         {remaining < -0.001 && total > 0 && (
-          <div role="status" data-testid="budget-over-total" className="mt-2 rounded-r2 px-3 py-2.5 text-[13px]"
+          <div role="status" data-testid="budget-over-total" className="mt-2 rounded-r2 px-3 py-2.5 text-small"
             style={{ background: 'color-mix(in srgb, hsl(var(--honey)) 12%, transparent)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, hsl(var(--honey)) 28%, transparent)' }}>
             <p className="text-ink">Allocations are {fmt(-remaining, form.currency)} over the total.</p>
             <div className="flex flex-wrap gap-x-4 mt-1">
@@ -437,16 +437,16 @@ export default function BudgetFormModal(props: Props) {
       {forecastTotal > 0 && (
         <div className="mt-2 rounded-md border border-line bg-bg2 px-3 py-2">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] text-ink-mid">
+            <span className="text-small text-ink-mid">
               {fmt(Math.round(forecastTotal), form.currency)} already committed via recurring bills and loan EMIs this period
             </span>
-            <button type="button" onClick={prefillFromForecast} className="text-coral text-[0.7rem] hover:underline">Use as allocations</button>
+            <button type="button" onClick={prefillFromForecast} className="text-coral text-caption hover:underline">Use as allocations</button>
           </div>
           {/* Estimates — shown rounded to whole units; "Use as allocations" applies
               the same rounded figures. Paise here is noise, not signal. */}
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
             {Object.entries(forecast).map(([c, amt]) => (
-              <span key={c} className="text-[0.68rem] text-ink-dim">{getCat(c).icon} {fmt(Math.round(amt), form.currency)}</span>
+              <span key={c} className="text-caption text-ink-dim">{getCat(c).icon} {fmt(Math.round(amt), form.currency)}</span>
             ))}
           </div>
         </div>

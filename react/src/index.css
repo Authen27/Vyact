@@ -176,6 +176,15 @@
   --ff-denim: #2C93A8; --ff-denim-tint: rgba(44,147,168,.12); --ff-plum: #7C55C4; --ff-plum-tint: rgba(124,85,196,.12);
 }
 
+/* v10.148.0 (design-system audit, owner-approved 10 Dec) — one icon stroke. Icons carry no strokeWidth of their own:
+   1.8 everywhere, 2.2 for an icon that marks a selected or active control (a selected tab, a pressed chip, the + on
+   coral) or one marked .icon-strong. Sizes are 14 inline · 16 controls · 20 nav · 22 tiles · 48 empty screens. */
+svg.lucide { stroke-width: 1.8; }
+svg.lucide.icon-strong,
+[aria-current="page"] > svg.lucide,
+[aria-selected="true"] > svg.lucide,
+[aria-pressed="true"] > svg.lucide { stroke-width: 2.2; }
+
 /* v10.148.0 (Android UX audit #5) — JetBrains Mono gives every character a full digit cell, so "$6,961" read as
    "$6, 961" and "−$214" as "− $214". Only the marks inside a figure (+ , - . −) are drawn from Inter, which
    index.html already loads from this same file (the browser reuses it; nothing extra downloads). Digits stay mono and

@@ -64,13 +64,13 @@ export default function EstimateHero({ baseline, onDismiss }: { baseline: Onboar
         <EstimatedTag confidence="estimated" />
         <button type="button" onClick={onDismiss} aria-label="Hide the estimate from setup" title="Hide"
           className="ml-auto min-w-[44px] min-h-[44px] -my-3 -mr-3 flex items-center justify-center text-ink-dim hover:text-ink rounded-full">
-          <X size={15} aria-hidden />
+          <X size={16} aria-hidden />
         </button>
       </div>
-      <div className="num font-semibold text-[30px] leading-tight" style={{ color: room >= 0 ? 'var(--good-text)' : 'var(--crit-text)' }}>
+      <div className="num font-semibold text-display leading-tight" style={{ color: room >= 0 ? 'var(--good-text)' : 'var(--crit-text)' }}>
         {fmtNet(room, ccy)}
       </div>
-      <p className="text-[13px] text-ink-mid mt-1.5">{line}</p>
+      <p className="text-small text-ink-mid mt-1.5">{line}</p>
     </div>
   );
 }

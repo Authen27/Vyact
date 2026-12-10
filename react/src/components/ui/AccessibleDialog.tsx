@@ -106,7 +106,7 @@ export default function AccessibleDialog({
             <div onPointerDown={startDrag} style={isSheet ? { touchAction: 'none' } : undefined}
               className={`flex items-center ${title ? 'justify-between' : 'justify-end'} px-5 pt-2 sm:pt-4 pb-2 flex-shrink-0 ${title ? 'sm:border-b sm:border-line' : ''}`}>
               {title && (
-                <Dialog.Title className="display-italic text-[1.4rem] leading-none text-ink">
+                <Dialog.Title className="display-italic text-headline leading-none text-ink">
                   {title}
                 </Dialog.Title>
               )}
@@ -114,7 +114,7 @@ export default function AccessibleDialog({
                 aria-label="Close"
                 className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center text-ink-dim hover:text-ink transition-colors rounded-full"
               >
-                <X size={18} />
+                <X size={20} />
               </Dialog.Close>
             </div>
             {!title && ariaLabel && (

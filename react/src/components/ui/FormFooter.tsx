@@ -23,7 +23,7 @@ interface Props {
 export default function FormFooter({ onCancel, primary, secondary, destructive, note, saving = false }: Props) {
   return (
     <div data-testid="form-footer">
-      {note && <p className="text-[13px] text-ink-mid mb-2.5 leading-snug">{note}</p>}
+      {note && <p className="text-small text-ink-mid mb-2.5 leading-snug">{note}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={onCancel} className="btn-ghost min-h-[48px] px-4">Cancel</button>
         {secondary && (

@@ -34,6 +34,7 @@ import { writeSetupFlag } from '../lib/setupChecklist';
 import { confirmSheet } from '../lib/confirmSheet';
 import { deleteScheduleRequest } from '../lib/confirmCopy';
 import { METRIC } from '../lib/glossary';
+import { ListDetail } from '../components/layout/PageShapes';
 
 // v10.148.0 (design audit M4) — a transfer too: a savings sweep or a SIP paid from one account into another.
 type SchedType = 'expense' | 'income' | 'transfer' | 'investment';
@@ -416,8 +417,12 @@ export default function Recurring() {
         action={{ label: 'Add schedule', icon: true, entity: 'schedule', onClick: () => { resetForm(); setEditing(null); setOpen(true); } }}
       />
 
+      {/* v10.148.0 (desktop templates) — list and panel: the summary sits beside the list from 1024px up, and
+          above it on phones and tablets, exactly where it was. */}
+      <ListDetail asideLabel="Bill calendar" aside={<>
       {/* v10.32.0 — the approval-aware bill calendar replaces the 7-day strip. */}
       <BillCalendar />
+      </>}>
 
       {/* Track E, E6a (owner, 13 Oct 2026) — each live loan's EMI, mirrored from the loan: never a
           schedule, so it can never be scheduled twice. The switch is the loan's own autoRecord. */}
@@ -426,7 +431,7 @@ export default function Recurring() {
           (Lane A, recurring-lifecycle CON-E2E-038 at 1280×720). */}
       {loanRows.length > 0 && (
         <Panel title={METRIC.loanPayments.label} sub="Paid from each loan's page"
-          action={<button type="button" className="btn-secondary text-sm min-h-[36px] px-3" data-testid="add-loan-emi"
+          action={<button type="button" className="btn-secondary text-body min-h-[36px] px-3" data-testid="add-loan-emi"
             onClick={() => openAddDebt({ mode: 'new', name: 'Loan', autoRecord: true })}><Plus size={14} aria-hidden /> Add loan payment</button>}>
           {loanRows.map(row => {
             const cat = getCat('loan_emi');
@@ -434,14 +439,14 @@ export default function Recurring() {
             return (
               <div key={row.debt.id} data-testid="loan-emi-row"
                 className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 border-b border-line last:border-b-0">
-                <div className="w-9 h-9 rounded-md flex items-center justify-center text-base flex-shrink-0" style={{ background: cat.color + '22' }}>
+                <div className="w-9 h-9 rounded-md flex items-center justify-center text-lead flex-shrink-0" style={{ background: cat.color + '22' }}>
                   {cat.icon}
                 </div>
                 <div className="flex-1 min-w-0">
                   {/* v10.148.0 (Part B; audit 4) — "payment" outside INR; line 2 is which payment and where from; the
                       next date sits under the amount; when it clears is on the loan. */}
                   <div className="font-semibold text-ink truncate">{row.debt.name} {loanPaymentWord(baseCur) === 'EMI' ? 'EMI' : 'payment'}</div>
-                  <div className="text-[12px] text-ink-dim mt-px truncate" title={clears ? `Clears ${clears}` : undefined}>
+                  <div className="text-meta text-ink-dim mt-px truncate" title={clears ? `Clears ${clears}` : undefined}>
                     {row.date
                       ? `#${row.no}${row.debt.tenureMonths ? ` of ${row.debt.tenureMonths}` : ''}`
                       : `No next ${loanPaymentWord(baseCur) === 'EMI' ? 'EMI' : 'payment'} date yet`}
@@ -449,13 +454,13 @@ export default function Recurring() {
                   </div>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <div className="text-[0.86rem] font-medium text-terra">
+                  <div className="text-body font-medium text-terra">
                     <Money amount={row.amount} currency={baseCur} className="font-medium" />
                   </div>
-                  {row.date && <div className="text-[12px] text-ink-dim">{shortDate(row.date, dateFormat)}</div>}
+                  {row.date && <div className="text-meta text-ink-dim">{shortDate(row.date, dateFormat)}</div>}
                 </div>
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                  <span className="text-[11.5px] text-ink-dim">{row.autoRecord ? 'Records on its date' : 'You pay it'}</span>
+                  <span className="text-meta text-ink-dim">{row.autoRecord ? 'Records on its date' : 'You pay it'}</span>
                   <button type="button" role="switch" aria-checked={row.autoRecord}
                     aria-label={`Record each ${row.debt.name} EMI automatically`}
                     title={row.needs.length && !row.autoRecord ? 'Needs the paying account and the next EMI date — opens the loan' : 'Record each EMI automatically'}
@@ -465,9 +470,9 @@ export default function Recurring() {
                     <i aria-hidden className="absolute top-[3px] w-5 h-5 rounded-full transition-[left] duration-150"
                       style={{ left: row.autoRecord ? 21 : 3, background: row.autoRecord ? 'hsl(var(--sage))' : 'var(--ff-ink-3)', boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
                   </button>
-                  <button type="button" className="btn-secondary text-sm min-h-[36px] px-3" onClick={() => navigate(`/debts?pay=${row.debt.id}`)}>Pay</button>
+                  <button type="button" className="btn-secondary text-body min-h-[36px] px-3" onClick={() => navigate(`/debts?pay=${row.debt.id}`)}>Pay</button>
                   <button type="button" onClick={() => openEditDebt(row.debt)} className="row-action" aria-label={`Edit ${row.debt.name}`} title="Edit loan">
-                    <Pencil size={14} strokeWidth={1.6} />
+                    <Pencil size={14} />
                   </button>
                 </div>
               </div>
@@ -499,19 +504,19 @@ export default function Recurring() {
                         an rrule fall back to the frequency word. */}
                     {/* v10.148.0 (Part B) — line 2 is the rule; "asks first" is a small badge; the next date sits under
                         the amount (it truncated as the third and fourth facts of one line). */}
-                    <div className="text-[12px] text-ink-dim mt-px flex items-center gap-1.5 min-w-0">
+                    <div className="text-meta text-ink-dim mt-px flex items-center gap-1.5 min-w-0">
                       <span className="truncate">{(() => {
                         try { return describeRRule(ruleOf(s)); }
                         catch { return s.frequency; }
                       })()}</span>
-                      {!s.autoConfirm && <span className="flex-shrink-0 text-[11px] px-1.5 rounded-full" style={{ color: 'var(--info-text)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, hsl(var(--denim)) 40%, transparent)' }}>asks first</span>}
+                      {!s.autoConfirm && <span className="flex-shrink-0 text-caption px-1.5 rounded-full" style={{ color: 'var(--info-text)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, hsl(var(--denim)) 40%, transparent)' }}>asks first</span>}
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <div className={`text-[0.86rem] font-medium ${s.transactionTemplate.type === 'income' ? 'text-sage' : 'text-terra'}`}>
+                    <div className={`text-body font-medium ${s.transactionTemplate.type === 'income' ? 'text-sage' : 'text-terra'}`}>
                       <Money amount={s.transactionTemplate.amount} currency={baseCur} className="font-medium" signed={s.transactionTemplate.type === 'income'} />
                     </div>
-                    <div className="text-[12px] text-ink-dim" title={formatDate(s.nextDueDate, dateFormat)}>next {shortDate(s.nextDueDate, dateFormat)}</div>
+                    <div className="text-meta text-ink-dim" title={formatDate(s.nextDueDate, dateFormat)}>next {shortDate(s.nextDueDate, dateFormat)}</div>
                   </div>
                   {/* The delete used to be `remove(s.id); toast('Schedule
                       deleted')` — fire-and-forget, with the success toast on the
@@ -524,19 +529,20 @@ export default function Recurring() {
                       write actually succeeded. */}
                   <div className="hidden sm:flex gap-1 flex-shrink-0">
                     <button onClick={() => { populateFromSchedule(s); setOpen(true); }} className="row-action" aria-label="Edit schedule" title="Edit">
-                      <Pencil size={14} strokeWidth={1.6} />
+                      <Pencil size={14} />
                     </button>
                     <button onClick={() => { void deleteSchedule(s); }} className="row-action danger" aria-label="Delete schedule" title="Delete">
-                      <Trash2 size={14} strokeWidth={1.6} />
+                      <Trash2 size={14} />
                     </button>
                   </div>
-                  <ChevronRight size={15} aria-hidden className="sm:hidden text-ink-dim flex-shrink-0" />
+                  <ChevronRight size={16} aria-hidden className="sm:hidden text-ink-dim flex-shrink-0" />
                 </div>
               );
             })
         }
       </Panel>
 
+      </ListDetail>
       {/* v10.148.0 (design audit H2) — the shared form shell (was a centred sheet), drawn over the page. */}
       <FormPage overlay open={open} onClose={() => { setOpen(false); setEditing(null); }} title={editing ? 'Edit schedule' : 'Add schedule'}
         helpTopicId="recurring"
@@ -551,7 +557,7 @@ export default function Recurring() {
       >
         {/* Aurora 4.0 RE1 — one live line on what this schedule will do, above ten-plus controls. */}
         {open && (
-          <p className="well px-3.5 py-2.5 text-[13px] leading-snug text-ink mb-3" data-testid="schedule-summary" aria-live="polite">
+          <p className="well px-3.5 py-2.5 text-small leading-snug text-ink mb-3" data-testid="schedule-summary" aria-live="polite">
             {liveSummary() || 'Fill in the amount and when it repeats.'}
           </p>
         )}
@@ -577,7 +583,7 @@ export default function Recurring() {
           <div className="ui-label mb-1.5">Description</div>
           <input className="input w-full" value={name} onChange={e => { clearErr('name'); setName(e.target.value); }}
             placeholder="e.g. Rent · Salary · Savings" aria-label="Description" aria-invalid={errors.name ? true : undefined} />
-          {errors.name && <p role="alert" className="text-[12px] mt-2 text-terra">{errors.name}</p>}
+          {errors.name && <p role="alert" className="text-meta mt-2 text-terra">{errors.name}</p>}
         </div>
 
         {(type === 'expense' || type === 'income') && (
@@ -682,12 +688,12 @@ export default function Recurring() {
             </div>
             {monthlyMode === 'dom' ? (
               <div className="flex items-center gap-2">
-                <span className="text-[0.84rem] text-ink-mid">Day</span>
+                <span className="text-body text-ink-mid">Day</span>
                 <input type="number" min={1} max={31} value={domText}
                   onChange={e => setDomText(e.target.value)}
                   onBlur={() => setDomText(String(clampDom(parseInt(domText, 10))))}
                   className="input h-[44px] py-0 px-2.5 w-20" aria-label="Day of month" />
-                <span className="text-[0.84rem] text-ink-mid">of each month</span>
+                <span className="text-body text-ink-mid">of each month</span>
               </div>
             ) : (
               <div className="space-y-1.5">
@@ -717,7 +723,7 @@ export default function Recurring() {
               ))}
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[0.84rem] text-ink-mid">Day</span>
+              <span className="text-body text-ink-mid">Day</span>
               <input type="number" min={1} max={MONTH_MAX_DAY[annualMonth - 1]} value={annualDay}
                 onChange={e => setAnnualDay(annualDayFor(annualMonth, parseInt(e.target.value) || 1))}
                 className="input h-[44px] py-0 px-2.5 w-20" aria-label="Day of month" />
@@ -736,7 +742,7 @@ export default function Recurring() {
               </Select>
             </Field>
             {freq !== 'yearly' && shortMonthPolicy === 'next_month_first' && (
-              <div className="mt-1.5 text-[12px] text-terra">
+              <div className="mt-1.5 text-meta text-terra">
                 Some months will have two: the {dayOfMonth}th of a shorter month moves to the 1st of the next, which still has its own {dayOfMonth}th.
               </div>
             )}
@@ -761,7 +767,7 @@ export default function Recurring() {
             )}
           </div>
           {endsKind === 'count' && editing && (
-            <div className="mt-1.5 text-[12px] text-ink-dim">Counted from the next one.</div>
+            <div className="mt-1.5 text-meta text-ink-dim">Counted from the next one.</div>
           )}
         </div>
         </FormSection>
@@ -773,7 +779,7 @@ export default function Recurring() {
           onChange={v => setAutoConfirm(v === 'auto')}
           options={[{ value: 'auto', label: 'Post automatically', testId: 'schedule-post-auto' },
             { value: 'ask', label: 'Ask me first', testId: 'schedule-ask-first' }]} />
-        <p className="text-[12px] text-ink-dim leading-snug mt-1.5">
+        <p className="text-meta text-ink-dim leading-snug mt-1.5">
           {autoConfirm ? 'Vyact records it on its date.' : 'It waits in the bill calendar and the bell until you approve it.'}
         </p>
 

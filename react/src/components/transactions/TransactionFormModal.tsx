@@ -542,11 +542,11 @@ export default function TransactionFormModal(props: Props) {
               </Select>
             </Field>
           ) : (
-            <p className="text-[0.72rem] text-ink-dim">No loans yet — add one on the Debts page first.</p>
+            <p className="text-meta text-ink-dim">No loans yet — add one on the Debts page first.</p>
           )}
           {/* W4f (D19) — what is due, exactly as the server will accept it. */}
           {!initial && emiDue && !emiDue.paidOff && (
-            <div className="mt-2 text-[0.72rem] text-ink-mid flex items-center gap-2 flex-wrap">
+            <div className="mt-2 text-meta text-ink-mid flex items-center gap-2 flex-wrap">
               <span>EMI #{emiDue.instalmentNo}{emiDue.dueDate ? ` due ${emiDue.dueDate}` : ''}: {fmt(emiDue.remaining, form.currency)}{emiDue.started ? ' left' : ''}</span>
               {parseAmount(form.amount) !== emiDue.remaining && (
                 <button type="button" className="underline text-accent"
@@ -639,8 +639,8 @@ export default function TransactionFormModal(props: Props) {
           onClick={() => setShowDetails(v => !v)}
           className="well w-full min-h-[48px] px-3.5 py-2 flex items-center justify-between gap-3 text-left">
           <span className="min-w-0">
-            <span className="block text-[13.5px] font-medium text-ink">More details</span>
-            <span className="block text-[12px] text-ink-dim truncate">{detailsLine}</span>
+            <span className="block text-body font-medium text-ink">More details</span>
+            <span className="block text-meta text-ink-dim truncate">{detailsLine}</span>
           </span>
           <ChevronDown size={16} aria-hidden className={`text-ink-dim flex-shrink-0 transition-transform ${showDetails ? 'rotate-180' : ''}`} />
         </button>
@@ -656,14 +656,14 @@ export default function TransactionFormModal(props: Props) {
             {/* W3b (v10.66.0; owner decision D14) — every transaction is in the household's currency; an
                 edited legacy row is saved in it too (it already counted at face value). Nothing converts. */}
             <div className="mt-4">
-              <label className="flex items-center gap-2 text-[0.84rem] text-ink-mid cursor-pointer select-none min-h-[44px]">
+              <label className="flex items-center gap-2 text-body text-ink-mid cursor-pointer select-none min-h-[44px]">
                 <input type="checkbox" checked={form.excluded}
                   onChange={e => setForm(f => ({ ...f, excluded: e.target.checked }))} />
                 <span>Exclude from household totals and charts</span>
               </label>
               {/* W0 (FE-PUB-01) — this used to say "🔒 Private", but the entry stays visible to
                   every member; only the totals leave it out. Say exactly that. */}
-              <p className="ml-6 text-[12px] text-ink-dim leading-snug">
+              <p className="ml-6 text-meta text-ink-dim leading-snug">
                 Everyone in the household can still see this entry.
               </p>
             </div>

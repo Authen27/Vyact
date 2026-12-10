@@ -183,7 +183,7 @@ export default function Reports() {
         aside={(
         <div className="flex flex-col gap-2 w-full sm:w-auto sm:items-end min-w-0">
           <div className="flex flex-wrap items-end gap-2 min-w-0">
-            <label className="min-w-[10rem] text-xs text-ink-dim">
+            <label className="min-w-[10rem] text-meta text-ink-dim">
               <span className="block mb-1">Date range</span>
               <Select value={range.preset} className="min-h-[44px]"
                 onChange={event => applyRange(event.target.value as RangePreset, range.from, range.to)}>
@@ -192,12 +192,12 @@ export default function Reports() {
             </label>
             {range.preset === 'custom' && (
               <>
-                <label className="text-xs text-ink-dim">
+                <label className="text-meta text-ink-dim">
                   <span className="block mb-1">From</span>
                   <Input type="date" value={range.from} max={range.to} className="min-h-[44px]"
                     onChange={event => applyRange('custom', event.target.value, range.to)} />
                 </label>
-                <label className="text-xs text-ink-dim">
+                <label className="text-meta text-ink-dim">
                   <span className="block mb-1">To</span>
                   <Input type="date" value={range.to} min={range.from} max={today()} className="min-h-[44px]"
                     onChange={event => applyRange('custom', range.from, event.target.value)} />
@@ -225,26 +225,26 @@ export default function Reports() {
             {[
               { label: 'Net worth', value: position.netWorth },
               { label: METRIC.cashAvailable.label, value: position.liquidAssets },
-            ].map(item => <div key={item.label} className="min-w-0"><dt className="text-[12px] text-ink-dim">{item.label}</dt><dd className="num text-lg font-semibold text-ink mt-0.5 [overflow-wrap:anywhere]">{item.value < 0 ? fmtSigned(item.value, baseCur) : fmt(item.value, baseCur)}</dd></div>)}
+            ].map(item => <div key={item.label} className="min-w-0"><dt className="text-meta text-ink-dim">{item.label}</dt><dd className="num text-title font-semibold text-ink mt-0.5 [overflow-wrap:anywhere]">{item.value < 0 ? fmtSigned(item.value, baseCur) : fmt(item.value, baseCur)}</dd></div>)}
           </dl>
 
           {/* v10.31.0 — essential-spend runway with a STATED completed-month baseline (lib/essentialRunway.ts). */}
           <section aria-label="Essential-spend runway" className="col-span-2 sm:col-span-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h3 className="text-[12px] font-normal text-ink-dim">{METRIC.monthsCoveredEssentials.label}</h3>
+              <h3 className="text-meta font-normal text-ink-dim">{METRIC.monthsCoveredEssentials.label}</h3>
               <EstimatedTag confidence="estimated" title="An estimate from recorded spending. Review the calculation basis." />
             </div>
-            <div className="num text-lg font-semibold text-ink mt-0.5">
+            <div className="num text-title font-semibold text-ink mt-0.5">
               {runway.status === 'ready' ? `${(runway.months ?? 0).toFixed(1)} months` : 'Not available'}
             </div>
-            <p className="text-[12px] text-ink-dim leading-snug [overflow-wrap:anywhere]">
+            <p className="text-meta text-ink-dim leading-snug [overflow-wrap:anywhere]">
               {runway.status === 'ready'
                 ? <>liquid assets ({runway.liquidAssets < 0 ? fmtSigned(runway.liquidAssets, baseCur) : fmt(runway.liquidAssets, baseCur)}) against {fmt(runway.averageEssential ?? 0, baseCur)} a month of essential spending</>
                 : runway.status === 'no-baseline'
                   ? 'Needs at least one completed month of recorded spending.'
                   : `No essential spending was recorded in ${baselineLabel(runway.baselineMonths)}.`}
             </p>
-            <details className="mt-1 text-xs text-ink-dim">
+            <details className="mt-1 text-meta text-ink-dim">
               {/* v10.148.0 (Android UX audit #11) — the disclosure says it opens. */}
               <summary className="cursor-pointer min-h-[44px] flex items-center gap-1 marker:content-none [&::-webkit-details-marker]:hidden">
                 <span aria-hidden className="inline-block transition-transform [details[open]_&]:rotate-90">▸</span> How this is worked out
@@ -284,20 +284,20 @@ export default function Reports() {
       {/* v9.4.2 — Savings rate contextual banner (navigated from Dashboard savings card). */}
       {fromSavings && (
         <div className="mb-4 bg-honey/8 border border-honey/30 rounded-xl px-5 py-4 flex items-start gap-3">
-          <span className="text-lg flex-shrink-0">💡</span>
-          <div className="flex-1 text-[0.84rem] text-ink-mid">
+          <span className="text-title flex-shrink-0">💡</span>
+          <div className="flex-1 text-body text-ink-mid">
             <span className="font-semibold text-ink">Savings rate {savingsRate}%</span>
             {' — '}
             {savingsIncome > 0
               ? `Income minus spending: ${fmtSigned(savingsIncome - savingsExpense, baseCur)} from ${fmt(savingsIncome, baseCur)} income this month.`
               : 'No income recorded this month.'}
-            <div className="text-[12px] text-ink-dim mt-1">
+            <div className="text-meta text-ink-dim mt-1">
               Formula: (Income − Expenses) ÷ Income × 100
             </div>
           </div>
           <button
             onClick={() => writeParams(current => { const next = new URLSearchParams(current); next.delete('from'); return next; })}
-            className="text-ink-dim hover:text-ink text-[0.78rem] flex-shrink-0"
+            className="text-ink-dim hover:text-ink text-small flex-shrink-0"
             aria-label="Dismiss"
           >✕</button>
         </div>
@@ -306,7 +306,7 @@ export default function Reports() {
       {/* Chart window first: every panel below reads this one range. v10.148.0 (Android UX audit #4): one short line;
           the method sits behind the ⓘ. */}
       <div className="flex items-center gap-1.5 mb-3">
-        <p className="text-sm text-ink-dim" data-testid="chart-window">
+        <p className="text-body text-ink-dim" data-testid="chart-window">
           {rangeLabel(range)} · grouped by {PERIOD_LABELS[period].toLowerCase()}
         </p>
         <InfoNote line="" label="About the chart range">
@@ -325,10 +325,10 @@ export default function Reports() {
         const avgExpense = data.length ? data.reduce((s, d) => s + d.expense, 0) / data.length : 0;
         const per = PERIOD_LABELS[period].toLowerCase();
         const tiles: { lbl: string; value: React.ReactNode; delta: string }[] = [
-          { lbl: 'Income · in range',   value: <Money amount={allInc} currency={baseCur} className="num font-bold text-[21px] leading-none text-sage" maxChars={9} />, delta: `avg ${fmt(Math.round(avgIncome), baseCur)}/${per}` },
-          { lbl: 'Expenses · in range', value: <Money amount={allExp} currency={baseCur} className="num font-bold text-[21px] leading-none text-ink"  maxChars={9} />, delta: `avg ${fmt(Math.round(avgExpense), baseCur)}/${per}` },
-          { lbl: 'Net flow',            value: <Money amount={allInc - allExp} currency={baseCur} className={`num font-bold text-[21px] leading-none ${allInc - allExp >= 0 ? 'text-sage' : 'text-terra'}`} maxChars={9} />, delta: allInc > 0 ? `kept ${kept}%` : 'no income in range' },
-          { lbl: `Avg ${PERIOD_TITLE[period]} net`, value: <Money amount={avgNet} currency={baseCur} className={`num font-bold text-[21px] leading-none ${avgNet >= 0 ? 'text-sage' : 'text-terra'}`} maxChars={9} />, delta: `over ${data.length} ${per}${data.length === 1 ? '' : 's'}` },
+          { lbl: 'Income · in range',   value: <Money amount={allInc} currency={baseCur} className="num font-bold text-title leading-none text-sage" maxChars={9} />, delta: `avg ${fmt(Math.round(avgIncome), baseCur)}/${per}` },
+          { lbl: 'Expenses · in range', value: <Money amount={allExp} currency={baseCur} className="num font-bold text-title leading-none text-ink"  maxChars={9} />, delta: `avg ${fmt(Math.round(avgExpense), baseCur)}/${per}` },
+          { lbl: 'Net flow',            value: <Money amount={allInc - allExp} currency={baseCur} className={`num font-bold text-title leading-none ${allInc - allExp >= 0 ? 'text-sage' : 'text-terra'}`} maxChars={9} />, delta: allInc > 0 ? `kept ${kept}%` : 'no income in range' },
+          { lbl: `Avg ${PERIOD_TITLE[period]} net`, value: <Money amount={avgNet} currency={baseCur} className={`num font-bold text-title leading-none ${avgNet >= 0 ? 'text-sage' : 'text-terra'}`} maxChars={9} />, delta: `over ${data.length} ${per}${data.length === 1 ? '' : 's'}` },
         ];
         return (
           <div className="flex gap-2.5 overflow-x-auto pb-1 -mx-1 px-1 mb-3.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
@@ -338,7 +338,7 @@ export default function Reports() {
                 style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
                 <div className="mono-label mb-[7px]">{t.lbl}</div>
                 {t.value}
-                <div className="text-[11.5px] text-ink-dim mt-[5px]">{t.delta}</div>
+                <div className="text-meta text-ink-dim mt-[5px]">{t.delta}</div>
               </div>
             ))}
           </div>
@@ -347,7 +347,7 @@ export default function Reports() {
 
       <Panel title="Income vs Expenses Trend" sub={PERIOD_TITLE[period]} className="mb-3.5 min-w-0">
         {data.length === 0 || data.every(d => d.income === 0 && d.expense === 0)
-          ? <EmptyState icon={<BarChart3 size={22} strokeWidth={1.8} />} title="No data for this period" message="Pick a longer range, or add entries for these dates." />
+          ? <EmptyState icon={<BarChart3 size={22} />} title="No data for this period" message="Pick a longer range, or add entries for these dates." />
           : <IncomeExpenseArea data={data} currency={baseCur} />
         }
       </Panel>
@@ -355,7 +355,7 @@ export default function Reports() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 mb-3.5 min-w-0">
         <Panel title="Cash Flow Surplus / Shortfall" sub={`Income minus spending per ${period}; not a bank balance`} className="min-w-0">
           {data.length === 0
-            ? <EmptyState icon={<BarChart3 size={22} strokeWidth={1.8} />} message="No data" />
+            ? <EmptyState icon={<BarChart3 size={22} />} message="No data" />
             : <NetBarChart data={data} currency={baseCur} />
           }
         </Panel>
@@ -376,26 +376,26 @@ export default function Reports() {
               <section aria-label="Needs vs Wants" className="mt-4 px-4 pb-4 min-w-0 max-w-full">
                 <div className="flex items-center justify-between flex-wrap gap-2 mb-1.5">
                   <span className="mono-label">Needs vs Wants</span>
-                  <span className="text-sm text-ink-mid">
+                  <span className="text-body text-ink-mid">
                     {needsWants.needs + needsWants.wants > 0 ? `${Math.round(nPct)}% needs` : 'No classified spending'}
                   </span>
                 </div>
                 <div className="flex h-8 rounded-full overflow-hidden" style={{ boxShadow: 'var(--neu-inset)' }} aria-hidden>
                   {needsWants.needs > 0 && (
-                    <div className={`flex items-center justify-center text-[color:var(--accent-ink)] font-display font-bold text-[11px] whitespace-nowrap overflow-hidden ${bothVisible ? 'rounded-l-full' : 'rounded-full'}`}
+                    <div className={`flex items-center justify-center text-[color:var(--accent-ink)] font-display font-bold text-caption whitespace-nowrap overflow-hidden ${bothVisible ? 'rounded-l-full' : 'rounded-full'}`}
                       style={{ width: needsWants.wants > 0 ? `${nPct}%` : '100%', background: 'hsl(var(--sage))' }}>{nPct >= 16 ? `Needs ${Math.round(nPct)}%` : ''}</div>
                   )}
                   {needsWants.wants > 0 && (
-                    <div className={`flex items-center justify-center font-display font-bold text-[11px] whitespace-nowrap overflow-hidden flex-1 ${bothVisible ? 'rounded-r-full' : 'rounded-full'}`}
+                    <div className={`flex items-center justify-center font-display font-bold text-caption whitespace-nowrap overflow-hidden flex-1 ${bothVisible ? 'rounded-r-full' : 'rounded-full'}`}
                       style={{ background: 'hsl(var(--honey))', color: 'var(--accent-ink)' }}>{wPct >= 16 ? `Wants ${Math.round(wPct)}%` : ''}</div>
                   )}
                 </div>
-                <dl className="grid grid-cols-2 gap-3 mt-3 text-sm">
+                <dl className="grid grid-cols-2 gap-3 mt-3 text-body">
                   <div className="min-w-0"><dt className="text-ink-dim">Needs</dt><dd className="num text-sage whitespace-normal [overflow-wrap:anywhere]">{fmt(needsWants.needs, baseCur)}</dd></div>
                   <div className="min-w-0 text-right"><dt className="text-ink-dim">Wants</dt><dd className="num text-honey whitespace-normal [overflow-wrap:anywhere]">{fmt(needsWants.wants, baseCur)}</dd></div>
                 </dl>
-                {needsWants.unclassified > 0 && <p className="text-sm text-ink-mid mt-2 [overflow-wrap:anywhere]">Unclassified: {fmt(needsWants.unclassified, baseCur)}</p>}
-                <p className="text-xs text-ink-dim mt-2 leading-relaxed">Share of classified spending, not a financial-health score.</p>
+                {needsWants.unclassified > 0 && <p className="text-body text-ink-mid mt-2 [overflow-wrap:anywhere]">Unclassified: {fmt(needsWants.unclassified, baseCur)}</p>}
+                <p className="text-meta text-ink-dim mt-2 leading-relaxed">Share of classified spending, not a financial-health score.</p>
               </section>
             );
           })()}
@@ -405,14 +405,14 @@ export default function Reports() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 min-w-0">
         <Panel title="Period summary">
           {data.length === 0
-            ? <EmptyState icon={<BarChart3 size={22} strokeWidth={1.8} />} message="No data" />
+            ? <EmptyState icon={<BarChart3 size={22} />} message="No data" />
             : (
               <div>
-                <div className="grid grid-cols-4 gap-2 px-4 py-2.5 bg-bg3 border-b border-line2 text-[11.5px] font-medium text-ink-dim">
+                <div className="grid grid-cols-4 gap-2 px-4 py-2.5 bg-bg3 border-b border-line2 text-meta font-medium text-ink-dim">
                   <div>Period</div><div className="text-right">Income</div><div className="text-right">Expense</div><div className="text-right">Net</div>
                 </div>
                 {[...data].reverse().map((d, i) => (
-                  <div key={i} className="grid grid-cols-4 gap-2 px-4 py-2 border-b border-line last:border-b-0 text-[0.78rem]">
+                  <div key={i} className="grid grid-cols-4 gap-2 px-4 py-2 border-b border-line last:border-b-0 text-small">
                     <div className="truncate min-w-0" title={`${d.start} to ${d.end}`}>{d.label}{d.partial ? ' (partial)' : ''}</div>
                     <div className="text-right min-w-0"><Money amount={d.income} currency={baseCur} maxChars={8} className="text-sage" /></div>
                     <div className="text-right min-w-0"><Money amount={d.expense} currency={baseCur} maxChars={8} className="text-terra" /></div>
@@ -434,7 +434,7 @@ export default function Reports() {
       <Panel title="Budget vs actual" sub="Each budget over its own full period" className="mt-3.5 min-w-0">
         <section aria-label="Budget vs actual" className="min-w-0">
           {trendRows.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-ink-mid">
+            <p className="px-4 py-6 text-body text-ink-mid">
               No budgets with category allocations overlap this range. <Link to="/budgets" className="text-coral">Open Budgets</Link>
             </p>
           ) : (
@@ -442,9 +442,9 @@ export default function Reports() {
               {trends.monthly.length > 0 && <BudgetActualBars data={trends.monthly} currency={baseCur} />}
               <div className="overflow-x-auto">
                 {/* Phones: Status folds under Difference so all figures stay in view. */}
-                <table className="w-full text-[0.8rem]">
+                <table className="w-full text-small">
                   <thead>
-                    <tr className="bg-bg3 border-b border-line2 text-[11.5px] font-medium text-ink-dim">
+                    <tr className="bg-bg3 border-b border-line2 text-meta font-medium text-ink-dim">
                       <th scope="col" className="text-left font-normal px-3 sm:px-4 py-2.5">Period</th>
                       <th scope="col" className="text-right font-normal px-3 sm:px-4 py-2.5">Budgeted</th>
                       <th scope="col" className="text-right font-normal px-3 sm:px-4 py-2.5">Actual</th>
@@ -460,7 +460,7 @@ export default function Reports() {
                         <td className="num text-right px-3 sm:px-4 py-2">{fmt(row.actual, baseCur)}</td>
                         <td className={`num text-right px-3 sm:px-4 py-2 ${row.difference < 0 && row.status !== 'in-progress' ? 'text-terra' : ''}`}>
                           {row.difference < 0 ? `${fmt(-row.difference, baseCur)} over` : `${fmt(row.difference, baseCur)} left`}
-                          <span className="block sm:hidden font-ui text-[0.7rem] text-ink-dim">{TREND_STATUS[row.status]}</span>
+                          <span className="block sm:hidden font-ui text-caption text-ink-dim">{TREND_STATUS[row.status]}</span>
                         </td>
                         <td className="hidden sm:table-cell text-right px-4 py-2">{TREND_STATUS[row.status]}</td>
                       </tr>
@@ -468,7 +468,7 @@ export default function Reports() {
                   </tbody>
                 </table>
               </div>
-              <p className="px-4 py-3 text-xs text-ink-dim leading-relaxed">
+              <p className="px-4 py-3 text-meta text-ink-dim leading-relaxed">
                 Each budget&apos;s total is compared with all spending in its own period: a month for a monthly budget, the year for an annual one. These are the figures the Budgets page shows.
                 {` Completed: ${trends.completedOver} over, ${trends.completedUnder} under.`}
                 {' '}The current period is in progress, so it is not counted as over or under.
@@ -499,15 +499,15 @@ function BreakoutTable(props: {
 }) {
   const { rows, currency } = props;
   if (rows.length === 0) {
-    return <div className="px-4 py-6 text-center text-sm text-ink-dim">No data.</div>;
+    return <div className="px-4 py-6 text-center text-body text-ink-dim">No data.</div>;
   }
   return (
     <div>
-      <div className="grid grid-cols-4 gap-2 px-4 py-2.5 bg-bg3 border-b border-line2 text-[11.5px] font-medium text-ink-dim">
+      <div className="grid grid-cols-4 gap-2 px-4 py-2.5 bg-bg3 border-b border-line2 text-meta font-medium text-ink-dim">
         <div>Name</div><div className="text-right">Income</div><div className="text-right">Expense</div><div className="text-right">Net</div>
       </div>
       {rows.map(r => (
-        <div key={r.id || 'unassigned'} className="grid grid-cols-4 gap-2 px-4 py-2 border-b border-line last:border-b-0 text-[0.78rem]">
+        <div key={r.id || 'unassigned'} className="grid grid-cols-4 gap-2 px-4 py-2 border-b border-line last:border-b-0 text-small">
           <div className="truncate min-w-0">{r.name}</div>
           <div className="text-right min-w-0"><Money amount={r.income} currency={currency} maxChars={8} className="text-sage" /></div>
           <div className="text-right min-w-0"><Money amount={r.expense} currency={currency} maxChars={8} className="text-terra" /></div>

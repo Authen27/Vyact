@@ -384,7 +384,7 @@ export default function SplitFormModal(props: Props) {
   return (
     <FormPage open={open} onClose={onClose} title={editing ? 'Edit split' : 'Add split'} footer={footer} helpTopicId="split" className="ui-pilot">
       {splitLocked && (
-        <div className="well mb-3 px-3 py-2 text-[12px] leading-snug text-ink-mid">
+        <div className="well mb-3 px-3 py-2 text-meta leading-snug text-ink-mid">
           A member has already settled, so the total, type and settled rows are locked. You can still edit unpaid members.
         </div>
       )}
@@ -503,24 +503,24 @@ export default function SplitFormModal(props: Props) {
                 </div>
                 {/* M6 — in the cloud an email is optional: only needed to notify them. */}
                 {!p.isYou && cloudActive && (
-                  <input className="input w-full py-1.5 text-[13px]" type="email" value={p.email ?? ''}
+                  <input className="input w-full py-1.5 text-small" type="email" value={p.email ?? ''}
                     placeholder="Email, to notify them (optional)" aria-label={`Email for ${p.name || 'this person'} (optional)`}
                     list="split-email-suggestions" autoComplete="off" disabled={rowLocked}
                     onChange={e => updateEmail(i, e.target.value)}
                     onBlur={e => resolveEmail(e.target.value)} />
                 )}
                 {rowLocked && (
-                  <div className="text-[12px] text-sage pl-1">✓ Settled, so this row is locked</div>
+                  <div className="text-meta text-sage pl-1">✓ Settled, so this row is locked</div>
                 )}
                 {!p.isYou && !rowLocked && cloudActive && emailKey
                   && participantEmailProblem(emailKey, ownEmail) && (
-                  <div className="text-[12px] text-terra pl-1">{participantEmailProblem(emailKey, ownEmail)}</div>
+                  <div className="text-meta text-terra pl-1">{participantEmailProblem(emailKey, ownEmail)}</div>
                 )}
                 {!p.isYou && !rowLocked && cloudActive && emailKey && !participantEmailProblem(emailKey, ownEmail) && (
                   resolved
-                    ? <div className="text-[12px] text-sage pl-1">✓ {resolved}</div>
+                    ? <div className="text-meta text-sage pl-1">✓ {resolved}</div>
                     : resolved === ''
-                      ? <div className="text-[12px] text-ink-dim pl-1">Not on Vyact yet — they’ll get an invite email</div>
+                      ? <div className="text-meta text-ink-dim pl-1">Not on Vyact yet — they’ll get an invite email</div>
                       : null
                 )}
               </div>
@@ -528,10 +528,10 @@ export default function SplitFormModal(props: Props) {
           })}
         </div>
         {(formError?.field === 'people' || formError?.field === 'shares') && (
-          <p role="alert" tabIndex={-1} data-split-error={formError.field} className="text-[12px] mt-2 text-terra outline-none">{formError.message}</p>
+          <p role="alert" tabIndex={-1} data-split-error={formError.field} className="text-meta mt-2 text-terra outline-none">{formError.message}</p>
         )}
         {!form.auto && (
-          <div className="mt-2 text-[12px]" style={{ color: sharesOk ? 'var(--good-text)' : 'var(--warn-text)' }}>
+          <div className="mt-2 text-meta" style={{ color: sharesOk ? 'var(--good-text)' : 'var(--warn-text)' }}>
             Shares add up to {fmt(sharesSum, form.currency)} of {fmt(bill, form.currency)}{sharesOk ? ' ✓' : ' — they must match'}
           </div>
         )}
@@ -542,9 +542,9 @@ export default function SplitFormModal(props: Props) {
         <div className="space-y-3" data-testid="split-confirm">
           {confirmItems?.map(item => (
             <div key={item.email} className="rounded-md border border-line px-3 py-2.5" style={{ background: 'var(--sunken)' }}>
-              <p className="text-ink text-[0.88rem] leading-snug">{confirmQuestion(item)}</p>
+              <p className="text-ink text-body leading-snug">{confirmQuestion(item)}</p>
               {!item.name && (
-                <p className="text-[0.75rem] text-ink-dim mt-1">They&apos;ll get an email from Vyact with your name, the split and a link to join and settle it.</p>
+                <p className="text-meta text-ink-dim mt-1">They&apos;ll get an email from Vyact with your name, the split and a link to join and settle it.</p>
               )}
               <div className="flex gap-2 mt-2">
                 <Button variant={answers[item.email] === true ? 'primary' : 'ghost'}

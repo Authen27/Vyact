@@ -217,7 +217,7 @@ export default function AssetFormModal(props: Props) {
         </Select>
       </Field>
       {!initial && (
-        <p className="text-[0.78rem] text-ink-dim -mt-1 mb-3">
+        <p className="text-small text-ink-dim -mt-1 mb-3">
           Money in a bank account or in cash belongs in Accounts, where every entry moves it.{' '}
           <button type="button" className="font-medium underline underline-offset-2 min-h-[44px] align-middle"
             style={{ color: 'var(--accent-text)' }} onClick={() => openAddAccount()}>Add an account</button>
@@ -258,7 +258,7 @@ export default function AssetFormModal(props: Props) {
       </FieldRow>
 
       {(form.type === 'investment' || folds) && (
-        <p className="text-[12px] text-ink-dim leading-snug -mt-1 mb-3">
+        <p className="text-meta text-ink-dim leading-snug -mt-1 mb-3">
           {initial && folds
             ? 'Buys and withdrawals move this value on their own. Changing it records a dated value update — it never becomes a transaction and never touches your spending.'
             : 'Record buys and withdrawals as Investment transactions — each one moves this value and the account it came from by the same amount.'}

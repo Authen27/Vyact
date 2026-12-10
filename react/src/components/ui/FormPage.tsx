@@ -116,7 +116,7 @@ export default function FormPage({
             id={titleId}
             ref={headingRef}
             tabIndex={-1}
-            className={title ? 'display-italic text-[1.4rem] leading-none text-ink outline-none min-w-0 truncate' : 'sr-only'}
+            className={title ? 'display-italic text-headline leading-none text-ink outline-none min-w-0 truncate' : 'sr-only'}
           >
             {title ?? ariaLabel}
           </h1>

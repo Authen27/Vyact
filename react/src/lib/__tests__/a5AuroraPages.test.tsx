@@ -80,7 +80,7 @@ describe('A5 · Plan and Track pages', () => {
     const s = read('pages/Debts.tsx');
     expect(s).toMatch(/data-testid="debts-summary"/);
     expect(s).toMatch(/card-raised p-4 text-left min-w-0 \$\{s\.wide \? 'col-span-2 sm:col-span-1' : ''\}/);
-    expect(s).toMatch(/<div className="ui-label">\{s\.label\}<\/div>\s*<div className=\{`num text-xl/);
+    expect(s).toMatch(/<div className="ui-label">\{s\.label\}<\/div>\s*<div className=\{`num text-title/);
     expect(s).toMatch(/<button className="btn-primary" onClick=\{onPay\}>/);
     expect(s).toMatch(/<OverflowMenu ariaLabel=\{`More actions for \$\{d\.name\}`\}[^]*?'Payments'[^]*?'Undo last payment'[^]*?'Edit loan'[^]*?'Mark paid off'/);
     expect(s).not.toMatch(/by \{clears\}/);
@@ -116,7 +116,7 @@ describe('A5 · Plan and Track pages', () => {
     expect(s).not.toMatch(/bg-bg border border-line rounded-lg/);
     // v10.134.0 (Q6): the fourth is Owed to you.
     expect(s.match(/className="tile px-4 py-3/g)).toHaveLength(4);
-    expect(s).toMatch(/<div className="text-\[12px\] leading-snug text-ink-dim">\{r\.sub\}<\/div>/);
+    expect(s).toMatch(/<div className="text-meta leading-snug text-ink-dim">\{r\.sub\}<\/div>/);
     expect(s).toContain('sub: METRIC.debtToAssets.definition');   // v10.147.0: from lib/glossary
     for (const sub of ['Cash and savings you could use today', 'No income recorded this month']) {
       expect(s).toContain(`'${sub}'`);

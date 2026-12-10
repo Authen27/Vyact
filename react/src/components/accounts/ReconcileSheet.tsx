@@ -126,7 +126,7 @@ export default function ReconcileSheet({ account, open = true, onClose }: Props)
 
   return (
     <FormPage open={open} onClose={onClose} title={account.name} footer={footer} helpTopicId="cash-reconcile" className="ui-pilot">
-      <p className="text-[0.84rem] text-ink-dim -mt-1 mb-4">
+      <p className="text-body text-ink-dim -mt-1 mb-4">
         {isCash ? 'Reconcile cash on hand' : 'Reconcile against your statement'} ·{' '}
         {sinceDays === null ? 'never reconciled' : sinceDays === 0 ? 'last reconciled today' : `last reconciled ${sinceDays} day${sinceDays === 1 ? '' : 's'} ago`}
       </p>
@@ -146,24 +146,24 @@ export default function ReconcileSheet({ account, open = true, onClose }: Props)
         <div className="grid grid-cols-2 gap-3 items-start">
           <div className="min-w-0">
             <div className="ui-label mb-1.5">In Vyact</div>
-            <div className="num font-semibold text-[20px] text-ink min-h-[44px] flex items-center">{signed(vyactSays)}</div>
+            <div className="num font-semibold text-title text-ink min-h-[44px] flex items-center">{signed(vyactSays)}</div>
           </div>
           <div className="min-w-0">
             <label className="block ui-label mb-1.5" htmlFor="recon-stated">
               {isCash ? 'Cash counted' : isCard && inCredit ? 'Credit on your statement' : 'On your statement'}
             </label>
             <div className="well flex items-center gap-1.5 min-h-[44px] px-3">
-              <span className="text-[15px] text-ink-dim" aria-hidden>{symbol}</span>
+              <span className="text-lead text-ink-dim" aria-hidden>{symbol}</span>
               <input id="recon-stated" autoFocus inputMode="decimal" value={stated}
                 aria-describedby="recon-gap"
                 onChange={e => setStated(e.target.value)}
-                className="num font-bold text-[20px] bg-transparent border-none outline-none text-ink w-full min-w-0" />
+                className="num font-bold text-title bg-transparent border-none outline-none text-ink w-full min-w-0" />
             </div>
-            {!isCash && <div className="text-[11.5px] text-ink-dim mt-1">the {statementNoun}</div>}
+            {!isCash && <div className="text-meta text-ink-dim mt-1">the {statementNoun}</div>}
           </div>
         </div>
         {/* RC2 — a state for when they match: say so, and what confirming does. */}
-        <div id="recon-gap" className="mt-3 pt-3 border-t border-line text-[13px] leading-snug" aria-live="polite">
+        <div id="recon-gap" className="mt-3 pt-3 border-t border-line text-small leading-snug" aria-live="polite">
           {!hasDrift ? (
             <>
               <div className="font-semibold" style={{ color: 'var(--good-text)' }}>✓ Balances match</div>
@@ -193,7 +193,7 @@ export default function ReconcileSheet({ account, open = true, onClose }: Props)
         </>
       )}
 
-      <p className="rounded-r2 px-[13px] py-[11px] text-[12px] leading-relaxed text-ink-mid"
+      <p className="rounded-r2 px-[13px] py-[11px] text-meta leading-relaxed text-ink-mid"
         style={{ background: 'color-mix(in srgb, hsl(var(--denim)) 14%, transparent)' }}>
         {isCash
           ? 'Confirm the cash you counted. Any adjustment is recorded in the cash ledger, not as spending or income.'
@@ -220,13 +220,13 @@ export function Pick({ on, onSelect, title, badge, disabled, children }: {
       </span>
       <span className="min-w-0">
         <span className="flex items-center gap-2 flex-wrap">
-          <span className="font-semibold text-[0.88rem] text-ink">{title}</span>
+          <span className="font-semibold text-body text-ink">{title}</span>
           {badge && (
-            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-md"
+            <span className="text-caption font-medium px-1.5 py-0.5 rounded-md"
               style={{ background: 'color-mix(in srgb, hsl(var(--sage)) 18%, transparent)', color: 'var(--good-text)' }}>{badge}</span>
           )}
         </span>
-        <span className="block text-[0.78rem] text-ink-dim leading-snug mt-0.5">{children}</span>
+        <span className="block text-small text-ink-dim leading-snug mt-0.5">{children}</span>
       </span>
     </button>
   );

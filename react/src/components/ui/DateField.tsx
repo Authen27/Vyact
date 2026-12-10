@@ -39,7 +39,7 @@ export default function DateField({
         <div aria-hidden
           className={`input h-[44px] py-0 px-3 w-full min-w-0 flex items-center gap-2 num ${value ? 'text-ink' : 'text-ink-dim'}`}
           style={error ? { borderColor: 'hsl(var(--terra))' } : undefined}>
-          <CalendarDays aria-hidden size={15} strokeWidth={1.9} className="text-ink-dim shrink-0" />
+          <CalendarDays aria-hidden size={16} className="text-ink-dim shrink-0" />
           <span className="truncate">{value ? formatDate(value, dateFormat) : placeholder}</span>
         </div>
         <input
@@ -58,7 +58,7 @@ export default function DateField({
         />
       </div>
       {(error || hint) && (
-        <p role={error ? 'alert' : undefined} className={`text-[12px] mt-2 leading-relaxed ${error ? 'text-terra' : 'text-ink-mid'}`}>{error || hint}</p>
+        <p role={error ? 'alert' : undefined} className={`text-meta mt-2 leading-relaxed ${error ? 'text-terra' : 'text-ink-mid'}`}>{error || hint}</p>
       )}
     </div>
   );

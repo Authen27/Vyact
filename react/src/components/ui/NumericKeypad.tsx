@@ -37,19 +37,19 @@ export function AmountField({ value, currencySymbol = '$', onChange, error }: {
   return (
     <div className="py-1">
       <div className="flex items-baseline justify-center gap-1">
-        <span className="text-[24px] font-medium text-ink-dim">{currencySymbol}</span>
+        <span className="text-headline font-medium text-ink-dim">{currencySymbol}</span>
         <input
           type="text" inputMode="decimal" autoComplete="off" placeholder="0"
           aria-label="Amount"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="num font-bold text-[38px] sm:text-[40px] leading-none tracking-tight text-ink bg-transparent border-none outline-none text-left"
+          className="num font-bold text-display sm:text-display leading-none tracking-tight text-ink bg-transparent border-none outline-none text-left"
           style={{ width: `${chars + 0.6}ch` }}
           value={value}
           onChange={e => onChange(sanitizeAmount(e.target.value))}
         />
       </div>
-      {error && <p id={errorId} className="text-center text-[12px] mt-1" style={{ color: 'var(--crit-text)' }}>{error}</p>}
+      {error && <p id={errorId} className="text-center text-meta mt-1" style={{ color: 'var(--crit-text)' }}>{error}</p>}
     </div>
   );
 }

@@ -130,8 +130,8 @@ export default function PushNotifications() {
     <div className="space-y-2">
       <label className="flex items-center justify-between gap-3 cursor-pointer">
         <div>
-          <div className="text-sm font-semibold text-ink">Push notifications on this device</div>
-          <div className="text-[0.76rem] text-ink-dim mt-0.5">
+          <div className="text-body font-semibold text-ink">Push notifications on this device</div>
+          <div className="text-meta text-ink-dim mt-0.5">
             {cloud
               ? "Bills due, budgets at 80% and balances to check, in your phone's notifications even when Vyact is closed. Action-required alerts only, never in quiet hours."
               : 'Show a system notification for action-required alerts while Vyact is open.'}
@@ -149,7 +149,7 @@ export default function PushNotifications() {
 
       {notSetUpHere && !problem && (
         <div className="rounded-lg border border-coral/30 bg-coral/[0.06] px-3 py-2.5 space-y-2" data-testid="push-not-set-up">
-          <p className="text-[0.8rem] text-ink">
+          <p className="text-small text-ink">
             Notifications are on in Vyact, but this phone isn't set up to receive them yet, so they only appear inside the app.
           </p>
           <button type="button" className="btn-primary btn-sm" disabled={busy} onClick={() => void turnOn()}>
@@ -159,18 +159,18 @@ export default function PushNotifications() {
       )}
 
       {cloud && blocker === 'ios_not_installed' && !on && (
-        <p className="text-[0.76rem] text-ink-dim">{pushRefusalMessage('ios_not_installed')}</p>
+        <p className="text-meta text-ink-dim">{pushRefusalMessage('ios_not_installed')}</p>
       )}
 
       {blocker === 'native_app' && (
-        <p className="text-[0.76rem] text-ink-dim" data-testid="push-native-app">{pushRefusalMessage('native_app')}</p>
+        <p className="text-meta text-ink-dim" data-testid="push-native-app">{pushRefusalMessage('native_app')}</p>
       )}
 
       {on && (
         <label className="flex items-center justify-between gap-3 cursor-pointer pt-1">
           <div>
-            <div className="text-sm font-semibold text-ink">Show details on the lock screen</div>
-            <div className="text-[0.76rem] text-ink-dim mt-0.5">
+            <div className="text-body font-semibold text-ink">Show details on the lock screen</div>
+            <div className="text-meta text-ink-dim mt-0.5">
               {details
                 ? 'Notifications show amounts and names. Turn this off to see only what needs a look, such as "A bill is due".'
                 : 'Notifications say only what needs a look, such as "A bill is due". Open Vyact to see the amounts and names.'}
@@ -191,8 +191,8 @@ export default function PushNotifications() {
       {on && (
         <label className="flex items-center justify-between gap-3 cursor-pointer pt-1">
           <div>
-            <div className="text-sm font-semibold text-ink">Pip&apos;s nudges</div>
-            <div className="text-[0.76rem] text-ink-dim mt-0.5">
+            <div className="text-body font-semibold text-ink">Pip&apos;s nudges</div>
+            <div className="text-meta text-ink-dim mt-0.5">
               {prefs.pipNudges === true
                 ? 'Pip can tell this device when a category passes a usual month or your monthly review is ready: at most one a day and three a week.'
                 : 'They wait in the bell. Turn this on to get them on this device too: at most one a day and three a week.'}
@@ -211,7 +211,7 @@ export default function PushNotifications() {
 
       {problem && (
         <div className="rounded-lg border border-line px-3 py-2.5 space-y-2" role="alert" data-testid="push-problem">
-          <p className="text-[0.8rem] text-ink">{problem}</p>
+          <p className="text-small text-ink">{problem}</p>
           {needsUpdate
             ? <button type="button" className="btn-ghost btn-sm" onClick={() => void forceReloadForUpdate()}>Reload to update</button>
             : <button type="button" className="btn-ghost btn-sm" disabled={busy} onClick={() => void turnOn()}>Try again</button>}
@@ -220,13 +220,13 @@ export default function PushNotifications() {
 
       {cloud && registered && (
         <div className="rounded-lg border border-line px-3 py-2.5 space-y-2">
-          <div className="text-[0.76rem] text-ink-dim" data-testid="push-status">
+          <div className="text-meta text-ink-dim" data-testid="push-status">
             {`Registered on this device${status?.last_success_at ? ` · last delivered ${when(status.last_success_at)}` : ''}`}
           </div>
-          <button type="button" className="btn-ghost text-sm" disabled={busy} onClick={() => void runTest()}>
+          <button type="button" className="btn-ghost text-body" disabled={busy} onClick={() => void runTest()}>
             Send a test notification
           </button>
-          {testNote && <p className="text-[0.76rem] text-ink" role="status">{testNote}</p>}
+          {testNote && <p className="text-meta text-ink" role="status">{testNote}</p>}
         </div>
       )}
     </div>

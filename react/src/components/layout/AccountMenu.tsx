@@ -82,7 +82,7 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
   // HDR1/HDR2 — the household badge on the avatar: the active household's type icon.
   const badge = (
     // v10.148.0 (Android UX audit #19) — smaller and further out, so it no longer covers the second initial.
-    <span aria-hidden className="absolute -right-[6px] -bottom-[5px] w-[15px] h-[15px] rounded-full flex items-center justify-center text-[9px] leading-none"
+    <span aria-hidden className="absolute -right-[6px] -bottom-[5px] w-[15px] h-[15px] rounded-full flex items-center justify-center text-caption leading-none"
       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
       {hhType.icon}
     </span>
@@ -102,12 +102,12 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
             key={m.key}
             onClick={() => setTheme(m.key)}
             role="radio" aria-checked={on}
-            className="flex-1 h-8 rounded-pill border-none flex items-center justify-center gap-1.5 font-display text-[11px] font-semibold cursor-pointer"
+            className="flex-1 h-8 rounded-pill border-none flex items-center justify-center gap-1.5 font-display text-caption font-semibold cursor-pointer"
             style={on
               ? { background: 'var(--canvas)', boxShadow: 'var(--neu-sm)', color: 'var(--accent-text)' }
               : { background: 'transparent', color: 'var(--ff-ink-3)' }}
           >
-            <m.icon size={12} /> {m.label}
+            <m.icon size={14} /> {m.label}
           </button>
         );
       })}
@@ -121,8 +121,8 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
       <div className="flex items-center gap-3 px-0.5 pt-0.5 pb-1">
         {avatar(46, 16)}
         <div className="flex-1 min-w-0">
-          <div className="font-display font-bold text-[16px] text-ink truncate">{displayName}</div>
-          <div className="text-[12px] text-ink-dim truncate">{subline}</div>
+          <div className="font-display font-bold text-lead text-ink truncate">{displayName}</div>
+          <div className="text-meta text-ink-dim truncate">{subline}</div>
         </div>
       </div>
 
@@ -135,15 +135,15 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
           className="flex items-center gap-3 px-3.5 py-3 rounded-r2 border-none cursor-pointer text-left"
           style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         >
-          <span className="w-[34px] h-[34px] rounded-r2 flex items-center justify-center flex-shrink-0 text-[16px]"
+          <span className="w-[34px] h-[34px] rounded-r2 flex items-center justify-center flex-shrink-0 text-lead"
             style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }} aria-hidden>
             {hhType.icon}
           </span>
           <span className="flex-1 min-w-0">
-            <span className="block font-semibold text-[14px] text-ink truncate">{active.name}</span>
-            <span className="block text-[12px] text-ink-dim">{hhType.label} household</span>
+            <span className="block font-semibold text-body text-ink truncate">{active.name}</span>
+            <span className="block text-meta text-ink-dim">{hhType.label} household</span>
           </span>
-          <span className="text-[13px] font-medium flex-shrink-0" style={{ color: 'var(--accent-text)' }}>Switch</span>
+          <span className="text-small font-medium flex-shrink-0" style={{ color: 'var(--accent-text)' }}>Switch</span>
         </button>
       )}
 
@@ -159,8 +159,8 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
             style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>
             <r.icon size={16} className="text-ink-mid" />
           </span>
-          <span className="flex-1 font-semibold text-[14px] text-ink">{r.label}</span>
-          <ChevronRight size={15} className="text-ink-dim flex-shrink-0" />
+          <span className="flex-1 font-semibold text-body text-ink">{r.label}</span>
+          <ChevronRight size={16} className="text-ink-dim flex-shrink-0" />
         </button>
       ))}
 
@@ -174,13 +174,13 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
             style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>
             <Moon size={16} className="text-ink-mid" />
           </span>
-          <span className="flex-1 font-semibold text-[14px] text-ink">Theme</span>
+          <span className="flex-1 font-semibold text-body text-ink">Theme</span>
         </div>
         {themeControl}
       </div>
 
       {/* Sync status. */}
-      <div className="flex items-center justify-between gap-2 px-1 pt-0.5 font-mono text-[0.6875rem] tracking-wider uppercase text-ink-dim">
+      <div className="flex items-center justify-between gap-2 px-1 pt-0.5 font-mono text-caption tracking-wider uppercase text-ink-dim">
         <span className="truncate min-w-0">{cloudEnabled ? 'Cloud sync' : 'Local-only mode'}</span>
         <span className="flex-shrink-0"><SyncStatusBadge /></span>
       </div>
@@ -193,10 +193,10 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
             try { await authSignOut(); } catch { /* fault-ok: the auth listener clears the session either way */ }
           }}
           title={session.user?.email || ''}
-          className="w-full flex items-center justify-center gap-1.5 mt-0.5 py-2.5 font-mono text-[11px] tracking-[0.15em] uppercase cursor-pointer border-none bg-transparent"
+          className="w-full flex items-center justify-center gap-1.5 mt-0.5 py-2.5 font-mono text-caption tracking-[0.15em] uppercase cursor-pointer border-none bg-transparent"
           style={{ color: 'var(--crit-text)' }}
         >
-          <LogOut size={12} /> Sign out
+          <LogOut size={14} /> Sign out
         </button>
       )}
     </div>
@@ -206,7 +206,7 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
     <button
       onClick={() => setOpen(o => !o)}
       aria-label="Account menu" aria-expanded={open}
-      className="relative w-[34px] h-[34px] rounded-full border-none cursor-pointer flex items-center justify-center font-display font-bold text-[12px] flex-shrink-0"
+      className="relative w-[34px] h-[34px] rounded-full border-none cursor-pointer flex items-center justify-center font-display font-bold text-meta flex-shrink-0"
       style={{ background: 'var(--coral-grad)', color: 'var(--accent-ink)' }}
     >
       {initials}
@@ -219,7 +219,7 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
       className="flex items-center h-10 px-1.5 rounded-pill border-none cursor-pointer"
       style={{ background: 'var(--canvas)', boxShadow: open ? 'var(--neu-inset)' : 'var(--neu-sm)' }}
     >
-      <span className="relative w-[30px] h-[30px] rounded-full flex items-center justify-center font-display font-bold text-[11px]"
+      <span className="relative w-[30px] h-[30px] rounded-full flex items-center justify-center font-display font-bold text-caption"
         style={{ background: 'var(--coral-grad)', color: 'var(--accent-ink)' }}>
         {initials}
         {active && badge}

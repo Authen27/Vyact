@@ -24,11 +24,11 @@ export default function DayGroup({ date, spent, currency, dateFormat = 'us', pla
     <section data-testid="day-group" data-date={date}>
       <div className="day-header flex items-center gap-2 px-4 py-1.5 border-b border-line"
         style={{ background: 'color-mix(in srgb, var(--sunken) 60%, var(--canvas))' }}>
-        <h3 className="text-[12px] font-semibold text-ink-mid" aria-label={dayFullLabel(date)} data-testid="day-header">
+        <h3 className="text-meta font-semibold text-ink-mid" aria-label={dayFullLabel(date)} data-testid="day-header">
           {dayHeaderLabel(date, dateFormat)}{planned ? <span className="font-normal text-ink-dim"> · planned</span> : null}
         </h3>
         {spent != null && spent > 0 && (
-          <span className="ml-auto text-[12px] text-ink-dim" data-testid="day-spent">
+          <span className="ml-auto text-meta text-ink-dim" data-testid="day-spent">
             spent <span className="num">{fmt(spent, currency)}</span>
           </span>
         )}

@@ -43,7 +43,7 @@ export function SectionTabs() {
             key={s.id}
             role="tab" aria-selected={on}
             onClick={() => navigate(s.routes[0].to)}
-            className="relative z-[1] border-none bg-transparent px-4 sm:px-5 py-2 font-display font-semibold text-[13.5px] whitespace-nowrap cursor-pointer transition-colors"
+            className="relative z-[1] border-none bg-transparent px-4 sm:px-5 py-2 font-display font-semibold text-body whitespace-nowrap cursor-pointer transition-colors"
             style={{ color: on ? 'var(--accent-text)' : 'var(--ff-ink-3)' }}
           >
             {s.label}
@@ -82,8 +82,8 @@ export default function TopBar({ onOpenPalette }: { onOpenPalette: () => void })
             className="flex items-center gap-2 h-10 px-3.5 rounded-pill border-none cursor-pointer text-ink-dim"
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-inset)' }}
           >
-            <Search size={15} />
-            <span className="hidden md:inline text-[13px]">Search…</span>
+            <Search size={16} />
+            <span className="hidden md:inline text-small">Search…</span>
             <span className="kbd-hint hidden md:inline mono-label px-1.5 py-0.5 rounded-md" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
               {IS_MAC ? '⌘K' : 'Ctrl K'}
             </span>
@@ -102,8 +102,8 @@ export default function TopBar({ onOpenPalette }: { onOpenPalette: () => void })
               ? { background: 'color-mix(in srgb, var(--accent) 14%, var(--canvas))', boxShadow: 'var(--neu-sm)', color: 'var(--accent-text)' }
               : { background: 'var(--canvas)', boxShadow: 'var(--neu-sm)', color: 'var(--ff-ink-2)' }}
           >
-            <Sparkles size={15} style={{ color: 'var(--accent-text)' }} />
-            <span className="font-display font-semibold text-[13px]">Ask</span>
+            <Sparkles size={16} style={{ color: 'var(--accent-text)' }} />
+            <span className="font-display font-semibold text-small">Ask</span>
           </button>
           <NotificationCenter />
           {/* Aurora 4.0 HDR2 — no household chip: the avatar carries a household badge and its

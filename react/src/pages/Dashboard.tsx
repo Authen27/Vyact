@@ -198,8 +198,8 @@ export default function Dashboard() {
             boxShadow: `inset 0 0 0 1px color-mix(in srgb, hsl(var(${banner.good ? '--sage' : '--honey'})) 24%, transparent)`,
           }}
         >
-          <span className="text-[15px]" style={{ color: `hsl(var(${banner.good ? '--sage' : '--honey'}))` }}>✦</span>
-          <span className="text-[13px] font-medium text-ink">{banner.text}</span>
+          <span className="text-lead" style={{ color: `hsl(var(${banner.good ? '--sage' : '--honey'}))` }}>✦</span>
+          <span className="text-small font-medium text-ink">{banner.text}</span>
         </div>
       )}
 
@@ -232,7 +232,7 @@ export default function Dashboard() {
           here as "What to look at", with See all. */}
       {insights.length > 0 && (
         <div className="sm:hidden" data-testid="dashboard-look-at">
-          <Panel title="What to look at" action={<Link to="/insights" className="text-[13px] font-medium text-coral hover:opacity-70">See all</Link>}>
+          <Panel title="What to look at" action={<Link to="/insights" className="text-small font-medium text-coral hover:opacity-70">See all</Link>}>
             {insights.slice(0, 2).map((c, i) => {
               const tone = c.cls === 'chip-good' ? 'hsl(var(--sage))'
                          : c.cls === 'chip-warn' ? 'hsl(var(--honey))'
@@ -241,8 +241,8 @@ export default function Dashboard() {
               const body = (
                 <div className={`relative py-3 pr-4 pl-[18px] ${i ? 'border-t border-line' : ''}`}>
                   <span aria-hidden className="absolute left-0 top-[12px] bottom-[12px] w-[3px] rounded-r" style={{ background: tone }} />
-                  <div className="text-[13.5px] font-medium text-ink leading-snug">{c.icon} {c.text}<InsightInfo info={c.info} /></div>
-                  {c.detail && <div className="text-[13px] text-ink-mid mt-1 leading-relaxed">{c.detail}</div>}
+                  <div className="text-body font-medium text-ink leading-snug">{c.icon} {c.text}<InsightInfo info={c.info} /></div>
+                  {c.detail && <div className="text-small text-ink-mid mt-1 leading-relaxed">{c.detail}</div>}
                 </div>
               );
               return c.to ? <Link key={i} to={c.to} className="block">{body}</Link> : <div key={i}>{body}</div>;
@@ -283,8 +283,8 @@ export default function Dashboard() {
                 const body = (
                   <div className="relative py-2 pr-4 pl-[18px] h-full">
                     <span aria-hidden className="absolute left-0 top-[10px] bottom-[10px] w-[3px] rounded-r" style={{ background: tone }} />
-                    <div className="text-[13px] font-medium text-ink leading-snug">{c.icon} {c.text}<InsightInfo info={c.info} /></div>
-                    {c.detail && <div className="text-[13px] text-ink-mid mt-2 leading-relaxed">{c.detail}</div>}
+                    <div className="text-small font-medium text-ink leading-snug">{c.icon} {c.text}<InsightInfo info={c.info} /></div>
+                    {c.detail && <div className="text-small text-ink-mid mt-2 leading-relaxed">{c.detail}</div>}
                   </div>
                 );
                 return (
@@ -302,7 +302,7 @@ export default function Dashboard() {
       <div data-testid="dashboard-details" className="grid lg:grid-cols-3 gap-x-section-content gap-y-section">
         <Panel
           title={t('budget-progress')}
-          action={<Link to="/budgets" className="text-[13px] font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
+          action={<Link to="/budgets" className="text-small font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
         >
           {budgetNow.lines.length === 0 && budgetNow.notPlanned.length === 0 ? (
             // Aurora 4.0 FR3 — say what is missing and offer the one action.
@@ -323,7 +323,7 @@ export default function Dashboard() {
                 const color = pct > 100 ? 'hsl(var(--terra))' : pct >= 80 ? 'hsl(var(--honey))' : 'hsl(var(--sage))';
                 return (
                   <div key={`${line.budgetId}:${line.category}`} className="mb-3 last:mb-1.5">
-                    <div className="flex justify-between items-center mb-1.5 text-[12.5px] gap-2">
+                    <div className="flex justify-between items-center mb-1.5 text-small gap-2">
                       <span className="text-ink truncate">{cat.icon} {cat.label}{line.annual ? <span className="text-ink-dim"> · this year</span> : null}</span>
                       <span className="num text-ink-mid flex-shrink-0">{fmtShort(line.spent, baseCur)} / {fmtShort(line.limit, baseCur)}</span>
                     </div>
@@ -337,7 +337,7 @@ export default function Dashboard() {
                 const cat = getCat(line.category);
                 return (
                   <div key={`np:${line.category}`} data-testid="dashboard-not-planned" className="mb-3 last:mb-1.5">
-                    <div className="flex justify-between items-center mb-1.5 text-[12.5px] gap-2">
+                    <div className="flex justify-between items-center mb-1.5 text-small gap-2">
                       <span className="text-ink truncate">{cat.icon} {cat.label}</span>
                       <span className="num text-terra flex-shrink-0">{fmtShort(line.spent, baseCur)} over · not planned</span>
                     </div>
@@ -348,7 +348,7 @@ export default function Dashboard() {
                 );
               })}
               {budgetNow.notPlanned.length > 3 && (
-                <p className="text-[11.5px] text-ink-dim mb-1.5">
+                <p className="text-meta text-ink-dim mb-1.5">
                   +{budgetNow.notPlanned.length - 3} more not planned · <Link to="/budgets" className="text-coral">see Budgets</Link>
                 </p>
               )}
@@ -358,7 +358,7 @@ export default function Dashboard() {
 
         <Panel
           title={t('recent-transactions')}
-          action={<Link to="/transactions" className="text-[13px] font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
+          action={<Link to="/transactions" className="text-small font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
         >
           {recent.length === 0 ? (
             <EmptyState compact message="Nothing logged yet." action={{ label: 'Add your first expense', onClick: () => openAddTxn({ type: 'expense' }) }} />
@@ -368,7 +368,7 @@ export default function Dashboard() {
         </Panel>
 
         <Panel title={t('spending-by-category')} sub={t('this-month')}
-          action={<Link to="/reports" className="text-[13px] font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}>
+          action={<Link to="/reports" className="text-small font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}>
           {donutData.length === 0
             ? <EmptyState compact message="No spending recorded this month." />
             : <CategoryDonut data={donutData} currency={baseCur} monthKey={mk} />
@@ -380,7 +380,7 @@ export default function Dashboard() {
       {FEATURES.dashboard.showDebtSummary && <div data-testid="dashboard-debt-summary">
         <Panel
           title={t('debt-overview')}
-          action={<Link to="/debts" className="text-[13px] font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
+          action={<Link to="/debts" className="text-small font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
         >
           {debts.length === 0 ? (
             <EmptyState compact message="Debt-free — nothing owed." />
@@ -409,7 +409,7 @@ export default function Dashboard() {
 
 function Row({ label, value, valueClass = '' }: { label: string; value: ReactNode; valueClass?: string }) {
   return (
-    <div className="flex justify-between items-center text-[0.84rem] gap-2 min-w-0">
+    <div className="flex justify-between items-center text-body gap-2 min-w-0">
       <span className="text-ink-mid flex-shrink-0">{label}</span>
       <span className={`num ${valueClass}`}>{value}</span>
     </div>
@@ -460,7 +460,7 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
       <div className="flex justify-between items-start">
         <Link to={`/transactions?month=${mk}`} className="block min-w-0">
           <div className="mono-label mb-1.5">Cash flow · this month so far</div>
-          <div className="num font-bold text-[30px] leading-tight" style={{ color: good ? 'var(--good-text)' : 'var(--crit-text)' }}>
+          <div className="num font-bold text-display leading-tight" style={{ color: good ? 'var(--good-text)' : 'var(--crit-text)' }}>
             {good ? '+' : ''}<AnimatedMoney hero viewKey="dash-cashflow" amount={net} currency={baseCur} maxChars={10} />
           </div>
         </Link>
@@ -479,13 +479,13 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
           className="glass-panel absolute top-0 z-[2] px-2.5 py-1.5 rounded-r2 text-center whitespace-nowrap pointer-events-none"
           style={{ left: `${(X(sel) / 320) * 100}%`, transform: `translateX(${sel === 0 ? '-8%' : sel === series.length - 1 ? '-92%' : '-50%'})` }}
         >
-          <div className="num text-[12px] font-bold leading-tight" style={{ color: selPt.net >= 0 ? 'var(--good-text)' : 'var(--crit-text)' }}>
+          <div className="num text-meta font-bold leading-tight" style={{ color: selPt.net >= 0 ? 'var(--good-text)' : 'var(--crit-text)' }}>
             {monLabel(selPt.mk)} · {selPt.net >= 0 ? '+' : '−'}{fmtShort(Math.abs(selPt.net), baseCur)}
           </div>
           {selInProgress ? (
-            <div className="text-[11px] text-ink-mid leading-tight">Month in progress</div>
+            <div className="text-caption text-ink-mid leading-tight">Month in progress</div>
           ) : vsAvg !== null && (
-            <div className="text-[11px] text-ink-mid leading-tight">✦ {Math.abs(vsAvg)}% {vsAvg >= 0 ? 'above' : 'below'} your 5-month average</div>
+            <div className="text-caption text-ink-mid leading-tight">✦ {Math.abs(vsAvg)}% {vsAvg >= 0 ? 'above' : 'below'} your 5-month average</div>
           )}
         </div>
         <svg viewBox="0 0 320 96" className="block w-full h-[72px] sm:h-[58px]" preserveAspectRatio="none">
@@ -500,14 +500,14 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
           <path className="chart-line" d={line} fill="none" stroke={tone} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           <circle cx={X(sel)} cy={Y(selPt.net)} r="4.5" fill={tone} stroke="var(--canvas)" strokeWidth="2" />
         </svg>
-        <div className="flex justify-between px-0.5 font-mono text-[11px] tracking-[0.08em] uppercase text-ink-dim">
+        <div className="flex justify-between px-0.5 font-mono text-caption tracking-[0.08em] uppercase text-ink-dim">
           {series.map((s, i) => (
             <span key={s.mk} style={i === sel ? { color: 'var(--ff-ink-2)' } : undefined}>{monLabel(s.mk)}</span>
           ))}
         </div>
       </div>
 
-      <div className="flex gap-[18px] mt-2.5 text-[12.5px] text-ink-mid flex-wrap">
+      <div className="flex gap-[18px] mt-2.5 text-small text-ink-mid flex-wrap">
         <span>In <b className="num text-sage">{fmtShort(month.income, baseCur)}</b></span>
         <span>Out <b className="num text-ink">{fmtShort(month.expense, baseCur)}</b></span>
         {/* Net worth is now its own swipeable card beside this one on mobile
@@ -529,10 +529,10 @@ function NetWorthHero({ ta, tl, baseCur }: { ta: number; tl: number; baseCur: st
       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
       <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded" style={{ background: 'hsl(var(--denim))' }} />
       <div className="mono-label mb-1.5">Net worth · today</div>
-      <div className={`num font-bold text-[30px] leading-tight ${ta - tl >= 0 ? 'text-ink' : 'text-terra'}`}>
+      <div className={`num font-bold text-display leading-tight ${ta - tl >= 0 ? 'text-ink' : 'text-terra'}`}>
         <AnimatedMoney hero viewKey="dash-networth" amount={ta - tl} currency={baseCur} maxChars={11} />
       </div>
-      <div className="flex gap-[18px] mt-2.5 text-[12.5px] text-ink-mid">
+      <div className="flex gap-[18px] mt-2.5 text-small text-ink-mid">
         <span>Assets <b className="num text-sage">{fmtShort(ta, baseCur)}</b></span>
         <span>Liabilities <b className="num text-ink">{fmtShort(tl, baseCur)}</b></span>
       </div>
@@ -547,8 +547,8 @@ function MetricTile({ label, value, spine, to, sub }: { label: string; value: Re
       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
       <span aria-hidden className="absolute left-0 right-0 bottom-0 h-[3px]" style={{ background: spine }} />
       <div className="ui-label mb-related">{label}</div>
-      <div className="num font-bold text-[22px] leading-tight text-ink">{value}</div>
-      {sub && <div className="text-[12px] text-ink-mid mt-1">{sub}</div>}
+      <div className="num font-bold text-headline leading-tight text-ink">{value}</div>
+      {sub && <div className="text-meta text-ink-mid mt-1">{sub}</div>}
     </Link>
   );
 }
@@ -558,7 +558,7 @@ function InsightInfo({ info }: { info?: string }) {
   if (!info) return null;
   return (
     <span role="img" aria-label={info} title={info}
-      className="inline-flex items-center justify-center ml-1.5 w-4 h-4 rounded-full text-[10px] text-ink-dim align-[1px]"
+      className="inline-flex items-center justify-center ml-1.5 w-4 h-4 rounded-full text-caption text-ink-dim align-[1px]"
       style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>i</span>
   );
 }
@@ -577,15 +577,15 @@ function RecentRow({ txn, onEdit }: { txn: Transaction; onEdit: (t: Transaction)
   return (
     <button type="button" onClick={() => onEdit(txn)}
       className="w-full flex items-center gap-[11px] px-4 py-[11px] border-b border-line last:border-b-0 text-left hover:bg-bg3 transition-colors cursor-pointer">
-      <div className="w-[34px] h-[34px] rounded-r2 flex items-center justify-center text-[16px] flex-shrink-0"
+      <div className="w-[34px] h-[34px] rounded-r2 flex items-center justify-center text-lead flex-shrink-0"
         style={{ background: `color-mix(in srgb, ${cat.color || 'hsl(var(--denim))'} 15%, transparent)`, boxShadow: 'var(--neu-sm)' }} aria-hidden>
         {emoji}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="font-medium text-[13.5px] text-ink truncate">{txn.description || catLabel}</div>
-        <div className="text-[12px] text-ink-mid">{catLabel} · {when}</div>
+        <div className="font-medium text-body text-ink truncate">{txn.description || catLabel}</div>
+        <div className="text-meta text-ink-mid">{catLabel} · {when}</div>
       </div>
-      <span className={`num font-semibold text-[13.5px] flex-shrink-0 ${isIncome ? 'text-sage' : 'text-ink'}`}>
+      <span className={`num font-semibold text-body flex-shrink-0 ${isIncome ? 'text-sage' : 'text-ink'}`}>
         {isExpense ? '−' : isIncome ? '+' : ''}<Money amount={txn.split?.isSplit ? txn.split.yourShare : txn.amount} currency={baseCur} maxChars={9} />
       </span>
     </button>

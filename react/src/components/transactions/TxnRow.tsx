@@ -90,7 +90,7 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
           account remains visible in the edit sheet and via filters. Transfer/
           investment rows get their type glyph on a denim tint. */}
       <div
-        className="w-[34px] h-[34px] rounded-r2 flex items-center justify-center text-base flex-shrink-0"
+        className="w-[34px] h-[34px] rounded-r2 flex items-center justify-center text-lead flex-shrink-0"
         style={{
           background: (isXfer || isInv)
             ? 'color-mix(in srgb, hsl(var(--denim)) 15%, transparent)'
@@ -101,16 +101,16 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
         {isXfer ? '🔄' : isInv ? '📈' : cat.icon}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-[0.84rem] font-semibold text-ink truncate">
+        <div className="text-body font-semibold text-ink truncate">
           {t.description || (isXfer ? 'Transfer' : isInv ? 'Investment' : cat.label)}
           {/* Board B — transactions born from a recurring schedule carry a
               compact ↻ glyph instead of a text badge. */}
-          {t.recurring && <span aria-label={`Recurring ${t.recurring}`} title={`Recurring · ${t.recurring}`} className="ml-1.5 text-ink-dim text-[0.72rem]">↻</span>}
+          {t.recurring && <span aria-label={`Recurring ${t.recurring}`} title={`Recurring · ${t.recurring}`} className="ml-1.5 text-ink-dim text-meta">↻</span>}
         </div>
         {/* v10.148.0 (design audit L5; Part B) — the body face, and only this row's own facts: the category and the
             time. The date is said once by the day header (dateShown=false); the account, mode and note show on wider
             screens and in the entry itself, and who added it is an initial that never truncates. */}
-        <div className="text-[12px] text-ink-dim mt-px flex items-center gap-1.5 min-w-0">
+        <div className="text-meta text-ink-dim mt-px flex items-center gap-1.5 min-w-0">
           <span className="truncate min-w-0">
             {loanSpend ? <span title="Counted in Loan / EMI spending">Loan principal</span> : (isXfer || isInv) ? (isXfer ? 'Transfer' : 'Investment') : cat.label}
             {dateShown ? ` · ${formatDate(t.date, dateFormat)}` : ''}
@@ -130,20 +130,20 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
         {/* W0 (FE-PUB-01) — "excluded" leaves totals; it never hides the row from the
             household, so it must not wear a lock or say "Private". */}
         {t.excluded && <Badge tone="neutral">Not in totals</Badge>}
-        {isInv      && <Badge tone="warn"><TrendingUp size={10}/> Invest</Badge>}
-        {isXfer     && <Badge tone="denim"><ArrowRightLeft size={10}/> Transfer</Badge>}
-        {isSplit    && <Badge tone="plum"><Users size={10}/> Split {t.split!.participants.length}</Badge>}
+        {isInv      && <Badge tone="warn"><TrendingUp size={14}/> Invest</Badge>}
+        {isXfer     && <Badge tone="denim"><ArrowRightLeft size={14}/> Transfer</Badge>}
+        {isSplit    && <Badge tone="plum"><Users size={14}/> Split {t.split!.participants.length}</Badge>}
       </div>
       {/* Who added it: the same initial on every screen size (it carries "Added by …" for screen readers). */}
       {member && members.length > 1 && <span className="flex-shrink-0"><InitialAvatar name={member.name} testId="txn-added-by" /></span>}
-      <div className={`num text-[0.86rem] font-medium whitespace-nowrap flex items-center justify-end ${amtCls}`}>
+      <div className={`num text-body font-medium whitespace-nowrap flex items-center justify-end ${amtCls}`}>
         <span aria-hidden>{sign}</span>
         <Money amount={amount} currency={cur} maxChars={14} />
       </div>
 
       {/* List option B — the row itself opens the entry (click, Enter or Space), so it needs no pencil: a quiet ›
           shows on hover and keyboard focus in a slot of its own, and covers nothing. Phones swipe instead. */}
-      <ChevronRight aria-hidden size={16} strokeWidth={1.8}
+      <ChevronRight aria-hidden size={16}
         className={`hidden sm:block flex-shrink-0 text-ink-dim transition-opacity ${clickable ? 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : 'opacity-0'}`} />
     </div>
   );
@@ -152,7 +152,7 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
   // Phones: the row rides on a horizontal drag; the colour behind says what letting go will do.
   return (
     <div className="relative overflow-hidden" data-testid="txn-swipe">
-      <div aria-hidden className="absolute inset-0 flex items-center justify-between px-5 text-[12px] font-semibold">
+      <div aria-hidden className="absolute inset-0 flex items-center justify-between px-5 text-meta font-semibold">
         <span style={{ color: 'var(--info-text)' }}>Edit</span>
         <span style={{ color: 'var(--crit-text)' }}>{swipeDeletable(t) ? 'Delete' : 'Edit'}</span>
       </div>

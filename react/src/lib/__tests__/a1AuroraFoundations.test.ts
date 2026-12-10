@@ -68,10 +68,11 @@ describe('A1 · Aurora 4.0 foundations', { timeout: 20_000 }, () => {
     }
   });
 
-  it('A1-NAV-001 · sub-nav is an underline tab row: 13.5px phones, 14px desktop, no mono cap', () => {
+  it('A1-NAV-001 · sub-nav is an underline tab row on the body step (14), no mono cap', () => {
     const s = read('components/layout/SubNav.tsx');
-    expect(s).toMatch(/text-\[13\.5px\]/);
-    expect(s).toMatch(/text-\[14px\]/);
+    // v10.148.0 (type scale) — 13.5px phones / 14px desktop became the one body step.
+    expect(s).not.toMatch(/text-\[/);
+    expect(s).toMatch(/text-body/);
     expect(s).toMatch(/boxShadow: 'inset 0 -2px 0 var\(--accent\)'/);
     expect(s).not.toMatch(/font-mono|{label} ▸/);
   });
@@ -126,7 +127,7 @@ describe('A1 · Aurora 4.0 foundations', { timeout: 20_000 }, () => {
     // On a form page (no tab bar, Save/Add in the bottom footer) the toast moves under the header.
     expect(s).toMatch(/\$\{onForm \? ' toast-on-form' : ''\}/);
     expect(read('index.css')).toMatch(/\.toast-on-form \{ bottom: auto; top: calc\(env\(safe-area-inset-top, 0px\) \+ 68px\); \}/);
-    expect(s).toMatch(/text-\[14px\]/);
+    expect(s).toMatch(/text-body/);
     expect(s).toMatch(/min-h-\[44px\] px-2\.5 font-bold/);
     expect(s).not.toMatch(/font-mono|uppercase|border-l-\[3px\]/);
   });

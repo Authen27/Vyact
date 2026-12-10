@@ -101,8 +101,8 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
   // animates the height change): "✓ Saved · Groceries ₹640".
   if (saved) {
     return (
-      <div className="card-raised px-3.5 py-2.5 mt-2 max-w-[85%] min-w-0 flex items-center gap-1.5 text-[13px]" data-testid="pip-capture" role="status">
-        <Check size={15} aria-hidden style={{ color: 'var(--good-text)' }} />
+      <div className="card-raised px-3.5 py-2.5 mt-2 max-w-[85%] min-w-0 flex items-center gap-1.5 text-small" data-testid="pip-capture" role="status">
+        <Check size={16} aria-hidden style={{ color: 'var(--good-text)' }} />
         <span className="font-medium" style={{ color: 'var(--good-text)' }}>Saved</span>
         <span className="text-ink-mid truncate">· {what}</span>
         <span className="num text-ink ml-auto flex-shrink-0">{seed.amount != null ? fmt(seed.amount, currency) : ''}</span>
@@ -114,18 +114,18 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
     <div className="card-raised p-3.5 mt-2 max-w-[85%] min-w-0" data-testid="pip-capture">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[13.5px] font-semibold text-ink truncate">{what}</div>
-          <div className="text-[12px] text-ink-dim">
+          <div className="text-body font-semibold text-ink truncate">{what}</div>
+          <div className="text-meta text-ink-dim">
             {type === 'income' ? 'Income' : type === 'expense' ? 'Expense' : type === 'transfer' ? 'Transfer' : 'Investment'}
             {category ? ` · ${getCat(category).label}` : ''} · {shortDate(date, profile.dateFormat)}
           </div>
         </div>
-        <div className="num font-semibold text-[16px] text-ink flex-shrink-0">{seed.amount != null ? fmt(seed.amount, currency) : '—'}</div>
+        <div className="num font-semibold text-lead text-ink flex-shrink-0">{seed.amount != null ? fmt(seed.amount, currency) : '—'}</div>
       </div>
 
       {saved ? (
-        <div className="mt-2.5 text-[13px] font-medium flex items-center gap-1.5" style={{ color: 'var(--good-text)' }}>
-          <Check size={15} aria-hidden /> Saved
+        <div className="mt-2.5 text-small font-medium flex items-center gap-1.5" style={{ color: 'var(--good-text)' }}>
+          <Check size={16} aria-hidden /> Saved
         </div>
       ) : (
         <>
@@ -147,8 +147,8 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
               </Select>
             </label>
           )}
-          {!inline && <p className="mt-2 text-[12px] text-ink-mid">Pick where it went in the form.</p>}
-          {error && <p role="alert" className="mt-2 text-[12px]" style={{ color: 'var(--crit-text)' }}>{error}</p>}
+          {!inline && <p className="mt-2 text-meta text-ink-mid">Pick where it went in the form.</p>}
+          {error && <p role="alert" className="mt-2 text-meta" style={{ color: 'var(--crit-text)' }}>{error}</p>}
           <div className="flex gap-2 mt-2.5">
             {inline && (
               <button type="button" className="btn-primary flex-1 disabled:opacity-60" onClick={() => void save()} disabled={saving}>

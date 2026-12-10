@@ -350,7 +350,7 @@ export default function Transactions() {
       <div className={`mb-3 flex items-center gap-2 ${phoneSearch || search ? '' : 'max-sm:hidden'}`}>
         <div className="relative flex-1 min-w-0">
           <Search
-            size={15}
+            size={16}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-dim pointer-events-none"
             aria-hidden
           />
@@ -371,7 +371,7 @@ export default function Transactions() {
               aria-label="Clear search"
               className="absolute right-2 top-1/2 -translate-y-1/2 row-action"
             >
-              <X size={13} strokeWidth={1.8} />
+              <X size={14} />
             </button>
           )}
         </div>
@@ -385,7 +385,7 @@ export default function Transactions() {
               : 'bg-bg border-line text-ink-mid hover:bg-bg3 hover:text-ink'
           }`}
         >
-          <CalendarDays size={15} />
+          <CalendarDays size={16} />
         </button>
       </div>
 
@@ -418,12 +418,12 @@ export default function Transactions() {
           type="button"
           onClick={() => setShowFilters(true)}
           aria-haspopup="dialog"
-          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-[11.5px] flex items-center gap-1.5 flex-shrink-0"
+          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
           style={activeFilters.length > 0
             ? { color: 'var(--accent-text)', boxShadow: 'var(--neu-inset)', background: 'color-mix(in srgb, var(--accent) 10%, var(--canvas))' }
             : { color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         >
-          <SlidersHorizontal size={13} /> Filters{activeFilters.length > 0 ? ` · ${activeFilters.length}` : ''}
+          <SlidersHorizontal size={14} /> Filters{activeFilters.length > 0 ? ` · ${activeFilters.length}` : ''}
         </button>
         {/* v10.55.0 (#69) — export exactly what the list shows (filters applied), never the
             projected future bills; Settings › Export CSV still exports everything. */}
@@ -434,10 +434,10 @@ export default function Transactions() {
           aria-label="Export these transactions as CSV"
           title="Export these transactions as CSV"
           // v10.148.0 (H5) — a rare desktop task: not in the phone's filter row (Settings › Export CSV remains).
-          className="max-sm:hidden h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-[11.5px] flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="max-sm:hidden h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         >
-          <Download size={13} /> Export
+          <Download size={14} /> Export
         </button>
         <SavedViewsBar
           page="transactions"
@@ -475,10 +475,10 @@ export default function Transactions() {
       {/* Active day filter chip */}
       {selectedDate && (
         <div className="mb-4 flex items-center gap-2">
-          <span className="inline-flex items-center gap-2 bg-coral-tint border border-coral/40 text-coral rounded-full px-3 py-1 text-[0.78rem]">
+          <span className="inline-flex items-center gap-2 bg-coral-tint border border-coral/40 text-coral rounded-full px-3 py-1 text-small">
             Showing {formatDate(selectedDate, profile.dateFormat)}
             <button onClick={() => setSelectedDate(null)} aria-label="Clear date filter" className="hover:opacity-70">
-              <X size={13} />
+              <X size={14} />
             </button>
           </span>
         </div>
@@ -486,7 +486,7 @@ export default function Transactions() {
 
       {/* v10.148.0 (H5) — results explain themselves: "5 entries for “groceries” · −₹X". */}
       {searchSummary && (
-        <p className="mb-2.5 text-[13px] text-ink-mid" role="status" data-testid="search-summary">
+        <p className="mb-2.5 text-small text-ink-mid" role="status" data-testid="search-summary">
           {searchSummary.count} {searchSummary.count === 1 ? 'entry' : 'entries'} for “{search.trim()}”
           {searchSummary.count > 0 && <> · <span className="num text-ink">{fmtSigned(searchSummary.net, profile.baseCurrency)}</span></>}
         </p>
@@ -506,17 +506,17 @@ export default function Transactions() {
               {activeFilters.map(f => (
                 <span
                   key={f.key}
-                  className="inline-flex items-center gap-1.5 bg-bg3 border border-line rounded-full pl-2.5 pr-1.5 py-0.5 text-[0.72rem] text-ink-mid"
+                  className="inline-flex items-center gap-1.5 bg-bg3 border border-line rounded-full pl-2.5 pr-1.5 py-0.5 text-meta text-ink-mid"
                 >
                   {f.label}
                   <button onClick={f.clear} aria-label={`Clear ${f.key} filter`} className="text-ink-dim hover:text-coral">
-                    <X size={11} strokeWidth={2} />
+                    <X size={14} />
                   </button>
                 </span>
               ))}
               <button
                 onClick={resetAllFilters}
-                className="text-[12px] min-h-[44px] text-ink-dim hover:text-coral underline-offset-2 hover:underline ml-1"
+                className="text-meta min-h-[44px] text-ink-dim hover:text-coral underline-offset-2 hover:underline ml-1"
               >
                 Clear all
               </button>
@@ -530,14 +530,14 @@ export default function Transactions() {
         {filtered.length === 0 ? (
           hasFilters ? (
             <div className="py-12 px-4 text-center">
-              <span aria-hidden className="well w-[52px] h-[52px] !rounded-r3 inline-flex items-center justify-center text-ink-mid mb-3"><SearchX size={22} strokeWidth={1.8} /></span>
+              <span aria-hidden className="well w-[52px] h-[52px] !rounded-r3 inline-flex items-center justify-center text-ink-mid mb-3"><SearchX size={22} /></span>
               <div className="text-ink-mid mb-3">No transactions match your filters.</div>
-              <button onClick={resetAllFilters} className="btn-secondary text-[0.74rem] py-1.5 px-3 inline-flex items-center gap-1.5">
-                <RotateCcw size={13} /> Clear filters
+              <button onClick={resetAllFilters} className="btn-secondary text-meta py-1.5 px-3 inline-flex items-center gap-1.5">
+                <RotateCcw size={14} /> Clear filters
               </button>
             </div>
           ) : (
-            <EmptyState icon={<ReceiptText size={22} strokeWidth={1.8} />} title="No entries yet"
+            <EmptyState icon={<ReceiptText size={22} />} title="No entries yet"
               message="Add what you spend and earn, and this becomes your household's history."
               action={{ label: '+ Add your first expense', onClick: () => openAddTxn({ type: 'expense' }) }}
               hint={<>or tell Pip: &ldquo;spent 450 on auto&rdquo;</>} />
@@ -557,12 +557,12 @@ export default function Transactions() {
                     className="sticky top-0 z-10 flex items-center gap-2.5 px-3.5 py-2.5 rounded-r2"
                     style={{ background: 'var(--glass)', backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', border: '1px solid var(--glass-line)' }}
                   >
-                    <span className="font-display font-medium text-ink text-[0.9rem]">{group.label}</span>
-                    <span className="text-[12px] text-ink-dim max-sm:hidden">
+                    <span className="font-display font-medium text-ink text-lead">{group.label}</span>
+                    <span className="text-meta text-ink-dim max-sm:hidden">
                       {group.items.length} {group.items.length === 1 ? 'entry' : 'entries'}
                     </span>
                     {/* List option B (owner, 10 Dec) — the month says what came in and what went out; a single net hid both. */}
-                    <span className="ml-auto text-[12px] text-ink-dim whitespace-nowrap" data-testid="month-in-out">
+                    <span className="ml-auto text-meta text-ink-dim whitespace-nowrap" data-testid="month-in-out">
                       In <span className="num font-semibold text-sage">{fmt(group.inflow, profile.baseCurrency)}</span>
                       <span aria-hidden> · </span>Out <span className="num font-semibold text-ink">{fmt(group.outflow, profile.baseCurrency)}</span>
                     </span>
@@ -576,9 +576,8 @@ export default function Transactions() {
                       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
                     >
                       <ChevronDown
-                        size={13}
-                        strokeWidth={2.2}
-                        className={`text-ink-mid transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
+                        size={14}
+                        className={`icon-strong text-ink-mid transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
                       />
                     </button>
                   </div>
@@ -609,12 +608,12 @@ export default function Transactions() {
               <div className="py-2.5 flex flex-col items-center gap-1.5">
                 <button
                   onClick={() => setVisibleMonths(c => c + MONTHS_PER_PAGE)}
-                  className="min-h-[44px] px-4 rounded-pill border-none cursor-pointer font-display font-semibold text-[12.5px]"
+                  className="min-h-[44px] px-4 rounded-pill border-none cursor-pointer font-display font-semibold text-small"
                   style={{ color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
                 >
                   Load previous {MONTHS_PER_PAGE} months
                 </button>
-                <span className="text-[12px] text-ink-dim">
+                <span className="text-meta text-ink-dim">
                   Showing {visibleGroups.length} of {monthGroups.length} months
                 </span>
               </div>
@@ -630,10 +629,10 @@ export default function Transactions() {
         {searchSummary ? (
           <div className="rounded-r3 p-4" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }} data-testid="search-summary-rail">
             <div className="mono-label mb-2">Search results</div>
-            <div className="flex justify-between items-center py-1 text-[13px]">
+            <div className="flex justify-between items-center py-1 text-small">
               <span className="text-ink-dim">Entries</span><b className="num text-ink">{searchSummary.count}</b>
             </div>
-            <div className="flex justify-between items-center py-1 text-[13px]">
+            <div className="flex justify-between items-center py-1 text-small">
               <span className="text-ink-dim">Total</span>
               <b className={`num ${searchSummary.net >= 0 ? 'text-sage' : 'text-ink'}`}>{fmtSigned(searchSummary.net, profile.baseCurrency)}</b>
             </div>
@@ -641,15 +640,15 @@ export default function Transactions() {
         ) : (
         <div className="rounded-r3 p-4" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
           <div className="mono-label mb-2">{monthName(nowMonthKey())} summary</div>
-          <div className="flex justify-between items-center py-1 text-[13px]">
+          <div className="flex justify-between items-center py-1 text-small">
             <span className="text-ink-dim">In</span>
             <b className="num text-sage">{fmt(railMonth.income, profile.baseCurrency)}</b>
           </div>
-          <div className="flex justify-between items-center py-1 text-[13px]">
+          <div className="flex justify-between items-center py-1 text-small">
             <span className="text-ink-dim">Out</span>
             <b className="num text-ink">{fmt(railMonth.expense, profile.baseCurrency)}</b>
           </div>
-          <div className="flex justify-between items-center py-1 text-[13px]">
+          <div className="flex justify-between items-center py-1 text-small">
             <span className="text-ink-dim">Net</span>
             <b className={`num ${railMonth.income - railMonth.expense >= 0 ? 'text-sage' : 'text-terra'}`}>
               {fmtSigned(railMonth.income - railMonth.expense, profile.baseCurrency)}

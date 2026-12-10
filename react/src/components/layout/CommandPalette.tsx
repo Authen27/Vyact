@@ -133,21 +133,21 @@ export default function CommandPalette({ open, onClose }: Props) {
         className="glass-panel w-full max-w-[600px] rounded-r3 overflow-hidden outline-none"
       >
         <div className="flex items-center gap-3 px-4 py-4 border-b border-line">
-          <Search size={17} className="text-ink-dim flex-shrink-0" />
+          <Search size={16} className="text-ink-dim flex-shrink-0" />
           <input
             ref={inputRef}
             value={q}
             onChange={e => { setQ(e.target.value); setSel(0); }}
             placeholder="Search pages, entries, or ask Pip…"
             aria-label="Search pages, entries, or ask Pip"
-            className="flex-1 bg-transparent border-none outline-none text-ink text-[16px]"
+            className="flex-1 bg-transparent border-none outline-none text-ink text-lead"
           />
           {/* No keyboard hints on touch screens (H5). */}
           <span className="kbd-hint mono-label px-2 py-1 rounded-md" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>Esc</span>
         </div>
         <div className="max-h-[380px] overflow-y-auto p-2">
           {items.length === 0 && (
-            <div className="py-7 text-center text-ink-dim text-sm">No matches for “{q}”.</div>
+            <div className="py-7 text-center text-ink-dim text-body">No matches for “{q}”.</div>
           )}
           {items.map((it, i) => {
             const showGroup = it.group !== lastGroup;
@@ -168,19 +168,19 @@ export default function CommandPalette({ open, onClose }: Props) {
                       ? { background: 'var(--accent)', color: 'var(--accent-ink)' }
                       : { background: 'var(--canvas)', boxShadow: 'var(--neu-sm)', color: 'var(--ff-ink-2)' }}
                   >
-                    <it.icon size={15} />
+                    <it.icon size={16} />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[0.9rem] font-medium text-ink truncate">{it.label}</span>
-                    {it.sub && <span className="block text-[12px] text-ink-dim truncate">{it.sub}</span>}
+                    <span className="block text-lead font-medium text-ink truncate">{it.label}</span>
+                    {it.sub && <span className="block text-meta text-ink-dim truncate">{it.sub}</span>}
                   </span>
-                  <span className={it.sub ? 'num text-[13px] text-ink-mid flex-shrink-0' : 'mono-label'}>{it.hint}</span>
+                  <span className={it.sub ? 'num text-small text-ink-mid flex-shrink-0' : 'mono-label'}>{it.hint}</span>
                 </button>
               </div>
             );
           })}
         </div>
-        <div className="flex gap-4 px-4 py-2.5 border-t border-line text-ink-dim text-[11px]">
+        <div className="flex gap-4 px-4 py-2.5 border-t border-line text-ink-dim text-caption">
           <span className="kbd-hint">↑↓ navigate</span><span className="kbd-hint">↵ open</span>
           {/* F — the count crossfades rather than the list animating per keystroke. */}
           <span key={items.length} className="ml-auto fade-in" aria-live="polite">{items.length} results</span>

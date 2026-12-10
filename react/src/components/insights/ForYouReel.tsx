@@ -103,11 +103,11 @@ export default function ForYouReel({ cards, startIndex = 0, onClose, onOpenLearn
         {cards.map((c, i) => (
           <section key={c.id} className={`h-full w-full snap-start flex flex-col items-center justify-center px-7 text-center bg-gradient-to-b ${toneBg[c.tone]}`}>
             <div className="text-5xl mb-5" aria-hidden>{c.emoji}</div>
-            {c.period && <p className="text-sm text-ink-dim mb-2">{periodLabel(c.period)}</p>}
+            {c.period && <p className="text-body text-ink-dim mb-2">{periodLabel(c.period)}</p>}
             {c.estimated && <EstimatedTag confidence="estimated" title="Projection or unconfirmed inputs. Review the calculation basis." className="mb-3" />}
-            <div className="text-2xl leading-tight font-medium text-ink max-w-md [overflow-wrap:anywhere]">{c.big}</div>
-            <p className="text-[1rem] text-ink-mid mt-4 max-w-sm leading-relaxed">{c.line}</p>
-            {c.basis && <p className="text-xs text-ink-dim mt-3 max-w-md leading-relaxed">{c.basis}</p>}
+            <div className="text-headline leading-tight font-medium text-ink max-w-md [overflow-wrap:anywhere]">{c.big}</div>
+            <p className="text-lead text-ink-mid mt-4 max-w-sm leading-relaxed">{c.line}</p>
+            {c.basis && <p className="text-meta text-ink-dim mt-3 max-w-md leading-relaxed">{c.basis}</p>}
 
             <div className="flex items-center gap-2.5 mt-7">
               {(c.to || c.learnId) && (
@@ -115,15 +115,15 @@ export default function ForYouReel({ cards, startIndex = 0, onClose, onOpenLearn
                   onClick={() => { if (c.learnId) onOpenLearn(c.learnId); else if (c.to) { onClose(); navigate(c.to); } }}
                   className="btn-primary inline-flex items-center gap-1.5"
                 >
-                  {c.learnId ? <><BookOpen size={15} /> Read the idea</> : <>See the detail <ArrowRight size={15} /></>}
+                  {c.learnId ? <><BookOpen size={16} /> Read the idea</> : <>See the detail <ArrowRight size={16} /></>}
                 </button>
               )}
             </div>
 
             {i === 0 && cards.length > 1 && (
               <div className="absolute bottom-7 flex flex-col items-center text-ink-dim animate-bounce">
-                <ChevronUp size={18} className="rotate-180" />
-                <span className="font-mono text-[0.6875rem] tracking-widest uppercase">Swipe up</span>
+                <ChevronUp size={20} className="rotate-180" />
+                <span className="font-mono text-caption tracking-widest uppercase">Swipe up</span>
               </div>
             )}
           </section>
@@ -131,9 +131,9 @@ export default function ForYouReel({ cards, startIndex = 0, onClose, onOpenLearn
 
         {/* End panel — finite, no infinite scroll */}
         <section className="h-full w-full snap-start flex flex-col items-center justify-center px-7 text-center">
-          <span aria-hidden className="well w-[52px] h-[52px] !rounded-r3 inline-flex items-center justify-center text-ink-mid mb-4"><Sparkles size={22} strokeWidth={1.8} /></span>
-          <div className="display-italic text-2xl text-ink mb-2">That's your read for now</div>
-          <p className="text-[0.9rem] text-ink-mid max-w-xs mb-6">A short, finite look — not an endless scroll. Come back tomorrow for fresh insights.</p>
+          <span aria-hidden className="well w-[52px] h-[52px] !rounded-r3 inline-flex items-center justify-center text-ink-mid mb-4"><Sparkles size={22} /></span>
+          <div className="display-italic text-headline text-ink mb-2">That's your read for now</div>
+          <p className="text-lead text-ink-mid max-w-xs mb-6">A short, finite look — not an endless scroll. Come back tomorrow for fresh insights.</p>
           <button onClick={onClose} className="btn-secondary">Done</button>
         </section>
       </div>

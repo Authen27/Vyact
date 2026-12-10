@@ -16,6 +16,7 @@ import { askSheet, confirmSheet } from '../lib/confirmSheet';
 import { closeSplitRequest, deleteSplitRequest } from '../lib/confirmCopy';
 import { isFullDebitSplit } from '../lib/splitMoney';
 import SettleShareSheet, { type SettleTarget } from '../components/splits/SettleShareSheet';
+import { ListDetail } from '../components/layout/PageShapes';
 
 // v10.17 (items 7/8/9) — roll the outstanding split details up per person,
 // keyed by email (fallback: display name for local/no-email participants), so
@@ -86,7 +87,7 @@ export default function Splits() {
   const counts = splitCounts(transactions);
   // v10.59.0 (owner, item 6) — created vs open vs settled, a quiet line under the two sides.
   const countsLine = counts.created > 0 && (
-    <div className="text-[12px] text-ink-dim mt-3" data-testid="split-counts">
+    <div className="text-meta text-ink-dim mt-3" data-testid="split-counts">
       {counts.created} split{counts.created === 1 ? '' : 's'} created · {counts.open} open · {counts.settled} settled
     </div>
   );
@@ -245,12 +246,12 @@ export default function Splits() {
     return (
       <div className="flex items-center justify-between gap-3 well px-3 py-2">
         <div className="min-w-0">
-          {showName && <div className="text-[0.82rem] font-semibold text-ink truncate">{p.name}</div>}
-          <div className={`text-[12px] truncate ${showName ? 'text-ink-dim' : 'text-ink font-semibold'}`}>
+          {showName && <div className="text-small font-semibold text-ink truncate">{p.name}</div>}
+          <div className={`text-meta truncate ${showName ? 'text-ink-dim' : 'text-ink font-semibold'}`}>
             {p.email || p.name}
           </div>
         </div>
-        <span className={`num font-semibold text-[0.9rem] flex-shrink-0 ${tone === 'sage' ? 'text-sage' : 'text-terra'}`}>
+        <span className={`num font-semibold text-lead flex-shrink-0 ${tone === 'sage' ? 'text-sage' : 'text-terra'}`}>
           {prefix}{fmt(Math.abs(amount), c)}
         </span>
       </div>
@@ -292,14 +293,14 @@ export default function Splits() {
           onClick={() => setExpanded(e => !e)} aria-expanded={expanded}>
           <div className="min-w-0">
             <div className="font-semibold text-ink truncate">{txn.description}</div>
-            <div className="text-[12px] text-ink-dim">{shortDate(txn.date, profile.dateFormat)} · {split.participants.length} {split.participants.length === 1 ? 'person' : 'people'}</div>
-            {owedHere > 0 && <div className="text-[12px] text-sage">+{fmt(owedHere, c)} owed to you</div>}
-            {youOweHere > 0 && <div className="text-[12px] text-terra">−{fmt(youOweHere, c)} you owe</div>}
-            {linkedDebtId && <div className="text-[12px] text-ink-dim">linked to a debt</div>}
+            <div className="text-meta text-ink-dim">{shortDate(txn.date, profile.dateFormat)} · {split.participants.length} {split.participants.length === 1 ? 'person' : 'people'}</div>
+            {owedHere > 0 && <div className="text-meta text-sage">+{fmt(owedHere, c)} owed to you</div>}
+            {youOweHere > 0 && <div className="text-meta text-terra">−{fmt(youOweHere, c)} you owe</div>}
+            {linkedDebtId && <div className="text-meta text-ink-dim">linked to a debt</div>}
           </div>
           <div className="flex items-center gap-3 flex-shrink-0">
             <Money amount={totalInBase} currency={c} maxChars={11} className="font-semibold text-ink" />
-            <ChevronDown size={15} aria-hidden className={`text-ink-dim transition-transform ${expanded ? 'rotate-180' : ''}`} />
+            <ChevronDown size={16} aria-hidden className={`text-ink-dim transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </div>
         </button>
 
@@ -325,19 +326,19 @@ export default function Splits() {
               return (
                 <div key={p.name} className={`flex items-center justify-between gap-3 px-3 py-2.5 ${p.paid ? 'rounded-r2 border bg-sage/5 border-sage/20' : 'well'}`}>
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-base flex-shrink-0">{p.isYou ? '👤' : '👥'}</span>
+                    <span className="text-lead flex-shrink-0">{p.isYou ? '👤' : '👥'}</span>
                     <div className="min-w-0">
-                      <div className="text-[0.84rem] font-semibold text-ink truncate">{p.isYou ? 'You' : p.name}</div>
+                      <div className="text-body font-semibold text-ink truncate">{p.isYou ? 'You' : p.name}</div>
                       {!p.isYou && p.email && (
-                        <div className="text-[12px] text-ink-dim truncate">{p.email}</div>
+                        <div className="text-meta text-ink-dim truncate">{p.email}</div>
                       )}
                     </div>
                   </div>
                   <div className="flex items-center gap-3 min-w-0 flex-shrink-0">
                     {p.paid && p.paidOn && (
-                      <span className="text-[12px] text-sage whitespace-nowrap">Settled {formatDate(p.paidOn, profile.dateFormat)}</span>
+                      <span className="text-meta text-sage whitespace-nowrap">Settled {formatDate(p.paidOn, profile.dateFormat)}</span>
                     )}
-                    <Money amount={shareBase} currency={c} maxChars={10} className={`font-semibold text-[0.9rem] ${p.paid ? 'text-sage' : 'text-ink'}`} />
+                    <Money amount={shareBase} currency={c} maxChars={10} className={`font-semibold text-lead ${p.paid ? 'text-sage' : 'text-ink'}`} />
                     {!p.paid && !p.isYou && ((!isIncome && split.paidBy === 'me') || (isIncome && split.paidBy === 'me')) && (
                       <button className="btn-ghost" onClick={() => markPaid(txn.id, p.name)}>
                         Mark paid
@@ -364,7 +365,7 @@ export default function Splits() {
                         Track as debt
                       </button>
                     )}
-                    {p.paid && <span className="text-sage text-base">✓</span>}
+                    {p.paid && <span className="text-sage text-lead">✓</span>}
                   </div>
                 </div>
               );
@@ -379,6 +380,9 @@ export default function Splits() {
     <div className="ui-pilot">
       <PageHead title={t('splits')} action={{ label: 'Add split', icon: true, entity: 'split', onClick: () => openAddSplit() }} />
 
+      {/* v10.148.0 (desktop templates) — list and panel: the summary sits beside the list from 1024px up, and
+          above it on phones and tablets, exactly where it was. */}
+      <ListDetail asideLabel="Who owes whom" aside={<>
       {/* Board M4 — who-owes-who hero: your net position + the two sides.
           v10.17 (items 7/8/9) — every tile is a toggle that expands a per-person
           (email-keyed) breakdown. The breakdown sums reconcile with the tile. */}
@@ -387,20 +391,20 @@ export default function Splits() {
           <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded" style={{ background: 'hsl(var(--sage))' }} />
           <div className="mono-label mb-1.5">Your net position</div>
           <Money amount={owedToYou - youOwe} currency={c} maxChars={12}
-            className={`num text-3xl font-semibold ${owedToYou - youOwe >= 0 ? 'text-sage' : 'text-terra'}`} />
+            className={`num text-display font-semibold ${owedToYou - youOwe >= 0 ? 'text-sage' : 'text-terra'}`} />
           <div className="grid grid-cols-2 gap-3 mt-4">
             <button type="button" onClick={() => setHeroView(v => v === 'owed' ? null : 'owed')}
               className="rounded-r3 px-4 py-3 min-w-0 text-left" aria-expanded={heroView === 'owed'}
               style={{ background: 'var(--sunken)', boxShadow: heroView === 'owed' ? 'var(--neu-inset), 0 0 0 1.5px hsl(var(--sage))' : 'var(--neu-inset)' }}>
               <div className="mono-label mb-1">Owed to you</div>
-              <Money amount={owedToYou} currency={c} maxChars={11} className="num text-xl font-semibold text-sage" />
+              <Money amount={owedToYou} currency={c} maxChars={11} className="num text-title font-semibold text-sage" />
               <div className="mono-label mt-0.5">{owedByPerson.length === 0 ? 'No one' : `${owedByPerson.length} ${owedByPerson.length === 1 ? 'person' : 'people'}`}</div>
             </button>
             <button type="button" onClick={() => setHeroView(v => v === 'owe' ? null : 'owe')}
               className="rounded-r3 px-4 py-3 min-w-0 text-left" aria-expanded={heroView === 'owe'}
               style={{ background: 'var(--sunken)', boxShadow: heroView === 'owe' ? 'var(--neu-inset), 0 0 0 1.5px hsl(var(--terra))' : 'var(--neu-inset)' }}>
               <div className="mono-label mb-1">You owe</div>
-              <Money amount={youOwe} currency={c} maxChars={11} className="num text-xl font-semibold text-terra" />
+              <Money amount={youOwe} currency={c} maxChars={11} className="num text-title font-semibold text-terra" />
               <div className="mono-label mt-0.5">{youOweByPerson.length === 0 ? 'No one' : `${youOweByPerson.length} ${youOweByPerson.length === 1 ? 'person' : 'people'}`}</div>
             </button>
           </div>
@@ -445,6 +449,7 @@ export default function Splits() {
       )}
 
       {!(owedToYou > 0 || youOwe > 0) && countsLine && <div className="mb-4 -mt-2">{countsLine}</div>}
+      </>}>
 
       {/* v10.14 — splits OTHERS shared with you (settle your own share). These
           have no local transaction card, so they live here. v10.18.1 — the
@@ -462,7 +467,7 @@ export default function Splits() {
                 style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
                 <div>
                   <div className="font-semibold text-ink">{sp.description || 'Shared split'}</div>
-                  <div className="text-[12px] text-ink-dim">
+                  <div className="text-meta text-ink-dim">
                     {shortDate(sp.date, profile.dateFormat)} · shared with you{sp.closedAt ? ' · closed' : ''}
                   </div>
                 </div>
@@ -470,11 +475,11 @@ export default function Splits() {
                   <Money amount={myShare.share} currency={sp.currency} maxChars={10}
                     className={`font-semibold ${myShare.paid ? 'text-sage' : 'text-ink'}`} />
                   {myShare.paid ? (
-                    <span className="text-sage text-base">✓</span>
+                    <span className="text-sage text-lead">✓</span>
                   ) : sp.closedAt ? (
-                    <span className="text-[12px] text-ink-dim">Closed</span>
+                    <span className="text-meta text-ink-dim">Closed</span>
                   ) : (
-                    <button className="btn-primary text-xs py-1 px-2.5" onClick={() => settleMySplitShare(myShare.id).catch(e => toast(`Settle failed: ${(e as Error).message}`, 'error'))}>
+                    <button className="btn-primary text-meta py-1 px-2.5" onClick={() => settleMySplitShare(myShare.id).catch(e => toast(`Settle failed: ${(e as Error).message}`, 'error'))}>
                       Settle my share
                     </button>
                   )}
@@ -489,7 +494,7 @@ export default function Splits() {
       {/* Split list */}
       {splitTxns.length === 0 ? (
         <Panel>
-          <EmptyState icon={<Handshake size={22} strokeWidth={1.8} />} title="No splits yet"
+          <EmptyState icon={<Handshake size={22} />} title="No splits yet"
             message="Split a shared bill or payout: only your share counts toward your money, and the others' shares are tracked here as IOUs."
             action={{ label: 'Add a split', onClick: () => openAddSplit() }} />
         </Panel>
@@ -501,6 +506,7 @@ export default function Splits() {
           {splitTxns.map(txn => <SplitRow key={txn.id} txn={txn} />)}
         </div>
       )}
+      </ListDetail>
       <SettleShareSheet target={settle} onClose={() => setSettle(null)} onConfirm={recordRepayment} />
     </div>
   );

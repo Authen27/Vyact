@@ -90,7 +90,7 @@ export default function BillCalendar() {
     <section aria-label="Bill calendar" className="mb-5 min-w-0">
       <div className="flex items-end justify-between gap-3 flex-wrap mb-2">
         <div className="min-w-0">
-          <h2 className="font-display text-xl font-medium text-ink">Bill calendar</h2>
+          <h2 className="font-display text-title font-medium text-ink">Bill calendar</h2>
           <InfoNote className="mt-1" line="Bills and pay coming up." label="About the bill calendar">
             <p>Nothing posts until it is due and approved, or auto-approved. Not a balance forecast.</p>
           </InfoNote>
@@ -103,7 +103,7 @@ export default function BillCalendar() {
         />
       </div>
 
-      <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm mb-3">
+      <dl className="flex flex-wrap gap-x-5 gap-y-1 text-body mb-3">
         <div className="flex gap-1.5"><dt className="text-ink-dim">Going out</dt><dd className="num text-ink">{fmt(calendar.outgoing, baseCurrency)}</dd></div>
         <div className="flex gap-1.5"><dt className="text-ink-dim">Coming in</dt><dd className="num text-sage">{fmt(calendar.incoming, baseCurrency)}</dd></div>
         {calendar.investing > 0 && <div className="flex gap-1.5"><dt className="text-ink-dim">To investments</dt><dd className="num text-ink">{fmt(calendar.investing, baseCurrency)}</dd></div>}
@@ -111,12 +111,12 @@ export default function BillCalendar() {
       </dl>
 
       {calendar.days.length === 0 ? (
-        <p className="text-sm text-ink-mid py-4 border-y border-line">No recurring bills or income in the next {horizon} days.</p>
+        <p className="text-body text-ink-mid py-4 border-y border-line">No recurring bills or income in the next {horizon} days.</p>
       ) : (
         <ol className="border-y border-line divide-y divide-line">
           {calendar.days.map(day => (
             <li key={day.date} className="py-3 min-w-0">
-              <h3 className="text-xs text-ink-dim mb-2">{dayHeading(day.date, dateFormat)}</h3>
+              <h3 className="text-meta text-ink-dim mb-2">{dayHeading(day.date, dateFormat)}</h3>
               <ul className="space-y-2">
                 {day.items.map(item => {
                   const status = STATUS[item.status];
@@ -124,12 +124,12 @@ export default function BillCalendar() {
                   const cat = getCat(item.category);
                   return (
                     <li key={keyOf(item)} data-testid="bill-occurrence" className="flex items-center gap-3 flex-wrap min-w-0">
-                      <span className="text-lg leading-none w-6 text-center" aria-hidden>{item.type === 'investment' ? '📈' : cat.icon}</span>
+                      <span className="text-lead leading-none w-6 text-center" aria-hidden>{item.type === 'investment' ? '📈' : cat.icon}</span>
                       <div className="flex-1 min-w-[10rem]">
-                        <div className="text-sm text-ink [overflow-wrap:anywhere]">{item.description || cat.label}</div>
-                        <div className={`text-xs ${status.tone === 'ink-dim' ? 'text-ink-dim' : ''}`} style={status.tone === 'ink-dim' ? undefined : { color: STATUS_TEXT[status.tone] }}>{status.label}</div>
+                        <div className="text-body text-ink [overflow-wrap:anywhere]">{item.description || cat.label}</div>
+                        <div className={`text-meta ${status.tone === 'ink-dim' ? 'text-ink-dim' : ''}`} style={status.tone === 'ink-dim' ? undefined : { color: STATUS_TEXT[status.tone] }}>{status.label}</div>
                       </div>
-                      <span className={`num text-sm ${isIncome ? 'text-sage' : 'text-ink'}`}>
+                      <span className={`num text-body ${isIncome ? 'text-sage' : 'text-ink'}`}>
                         {isIncome ? '+' : item.type === 'expense' ? '−' : ''}{fmt(item.amount, baseCurrency)}
                       </span>
                       {item.actionable && item.debtId && (

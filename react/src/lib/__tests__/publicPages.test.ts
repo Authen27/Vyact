@@ -209,14 +209,17 @@ describe('the landing page (#9, #12, #19)', () => {
     const html = landingHtml(INDEX_FIXTURE, markup, copy);
 
     expect(markup.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(markup).toContain('Your household deserves to understand its money.');
-    // The v10.49 content sits BELOW the brand sections, in the same theme.
+    // v10.148.0 (landing rebuild) — the hero shows the product and leads with "together"; the order is hero → proof →
+    // promo → three apps or one → how it starts → close-ups → Pip → who it's for → trust → Learn → FAQ.
+    const title = copy.HERO.title.replace(/'/g, '&#x27;');
+    expect(markup).toContain(title);
     const at = (s: string) => markup.indexOf(s);
-    // v10.108.0 — the promo sits between the hero and "Sound familiar?".
-    expect(at('Your household deserves to understand its money.')).toBeLessThan(at(copy.PROMO.heading));
-    expect(at(copy.PROMO.heading)).toBeLessThan(at('Sound familiar?'));
-    expect(at('Sound familiar?')).toBeLessThan(at('Made for the way households actually run.'));
-    for (const s of ['Everything in one place.', 'Learn money in 60 seconds.', 'Questions, answered.']) expect(at(s)).toBeGreaterThan(at('Your money, explained back to you.'));
+    expect(at(title)).toBeLessThan(at(copy.PROMO.heading));
+    expect(at(copy.PROMO.heading)).toBeLessThan(at(copy.THREE_APPS.title));
+    expect(at(copy.THREE_APPS.title)).toBeLessThan(at('Made for the way households actually run.'));
+    for (const s of ['Learn money in 60 seconds.', 'Questions, answered.']) expect(at(s)).toBeGreaterThan(at('Made for the way households actually run.'));
+    for (const p of copy.PROOF) expect(markup).toContain(p);
+    expect(markup).toContain(copy.HERO.phoneCaption);                 // the hero figures are captioned as an example
     for (const l of copy.LESSONS) expect(markup).toContain(`href="/learn/${l.slug}"`);
     expect(markup).toContain('href="/auth/sign-up?ref=landing_hero"');
 
@@ -482,7 +485,7 @@ describe('first paint is not blocked by third parties', () => {
     expect(html).toContain(`f.src=${JSON.stringify(copy.promoEmbedUrl(copy.PROMO.id))}`);
     // Every CTA the app tracks is marked for the boot script, with the same placement.
     // v10.57.0 — plus the guest demo link and the three Shorts.
-    expect([...markup.matchAll(/data-cta="([a-z0-9_]+)"/g)].map(m => m[1])).toEqual(['nav', 'hero', 'demo', 'short_003', 'short_021', 'short_027', 'footer', 'footer_link']);
+    expect([...markup.matchAll(/data-cta="([a-z0-9_]+)"/g)].map(m => m[1])).toEqual(['nav', 'hero', 'demo', 'short_003', 'short_021', 'short_027', 'footer', 'demo_footer', 'footer_link']);
     expect(() => landingHtml(INDEX_FIXTURE.replace(/<script type="module"[^>]*><\/script>/, ''), markup, copy)).toThrow(/app entry script/);
   });
 

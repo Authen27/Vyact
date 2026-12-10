@@ -34,7 +34,7 @@ export default function Brand({ size = 26 }: { size?: number }) {
       className="flex items-center gap-2 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-coral/40"
     >
       <Pip size={size} />
-      <span className="font-display font-semibold text-[1.15rem] leading-none text-ink tracking-tight">
+      <span className="font-display font-semibold text-title leading-none text-ink tracking-tight">
         Vy<span style={{ color: 'var(--accent)' }}>act</span>
       </span>
     </Link>

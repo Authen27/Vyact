@@ -245,7 +245,7 @@ export default function Onboarding() {
               <Pip size={38} />
               <div className="flex-1 min-w-0 rounded-r3 px-4 py-2.5" data-testid="pip-bubble"
                 style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-                <div className="text-[0.86rem] text-ink leading-snug">{pipLine(step, name)}</div>
+                <div className="text-body text-ink leading-snug">{pipLine(step, name)}</div>
               </div>
             </div>
             <div className="flex gap-1.5 mb-7" aria-hidden>
@@ -262,7 +262,7 @@ export default function Onboarding() {
           <div className="flex flex-col items-center text-center pt-6">
             <Pip size={72} />
             <div className="mono-label mt-4 mb-3">Welcome to Vyact</div>
-            <h1 className="display-italic text-[2rem] leading-tight text-ink mb-3">
+            <h1 className="display-italic text-display leading-tight text-ink mb-3">
               A clear money picture,<br />in two minutes.
             </h1>
             {/* v10.148.0 (onboarding audit P1 #1) — one promise and one button. The two text cards and the currency
@@ -271,7 +271,7 @@ export default function Onboarding() {
             <p className="text-ink-mid mb-8 max-w-sm leading-relaxed">
               Hi, I'm Pip. Tell me a little about your money and I'll set up your household's month. Nothing is locked in: every number stays editable.
             </p>
-            <Button onClick={() => advance(1)} full>Let's go <ArrowRight size={15} /></Button>
+            <Button onClick={() => advance(1)} full>Let's go <ArrowRight size={16} /></Button>
             <Link to="/auth/sign-in" className="mono-label mt-4 hover:text-ink">
               Already have an account? <span style={{ color: 'var(--accent-text)' }}>Sign in</span>
             </Link>
@@ -283,7 +283,7 @@ export default function Onboarding() {
           <div>
             <label htmlFor="ob-name" className="mono-label mb-1.5 block">Your first name</label>
             <input id="ob-name" autoComplete="given-name" autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Rohan"
-              className="w-full rounded-r2 px-4 min-h-[52px] text-ink text-[1.05rem] mb-6 border-none"
+              className="w-full rounded-r2 px-4 min-h-[52px] text-ink text-lead mb-6 border-none"
               style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }} />
             <div id="ob-segment" className="mono-label mb-2 block">Who's this picture for?</div>
             <div role="group" aria-labelledby="ob-segment" className="flex flex-col gap-3 mb-7">
@@ -294,12 +294,12 @@ export default function Onboarding() {
                   <button key={key} type="button" aria-pressed={on} onClick={() => setSegment(key)}
                     className="flex items-center gap-3.5 p-4 rounded-r3 text-left transition-shadow relative"
                     style={{ background: 'var(--canvas)', boxShadow: on ? 'var(--neu-sm), 0 0 0 2px var(--accent)' : 'var(--neu-sm)' }}>
-                    <span className="text-2xl">{s.icon}</span>
+                    <span className="text-headline">{s.icon}</span>
                     <div className="flex-1 min-w-0">
                       <div className="font-semibold text-ink">{key === 'smb' ? 'My side business' : s.label}</div>
-                      <div className="text-[0.78rem] text-ink-mid leading-snug">{key === 'smb' ? 'Keep business books separate from personal' : s.blurb}</div>
+                      <div className="text-small text-ink-mid leading-snug">{key === 'smb' ? 'Keep business books separate from personal' : s.blurb}</div>
                     </div>
-                    {on && <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0" style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}>✓</span>}
+                    {on && <span className="w-5 h-5 rounded-full flex items-center justify-center text-caption shrink-0" style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}>✓</span>}
                   </button>
                 );
               })}
@@ -320,9 +320,9 @@ export default function Onboarding() {
                     onClick={() => setConcerns(cs => on ? cs.filter(k => k !== c.key) : [...cs, c.key])}
                     className="flex items-center gap-3 p-3.5 rounded-r3 text-left transition-shadow"
                     style={{ background: 'var(--canvas)', boxShadow: on ? 'var(--neu-sm), 0 0 0 2px var(--accent)' : 'var(--neu-sm)' }}>
-                    <span className="text-xl">{c.emoji}</span>
-                    <span className="flex-1 font-semibold text-[0.92rem] text-ink">{c.label}</span>
-                    {on && <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0" style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}>✓</span>}
+                    <span className="text-title">{c.emoji}</span>
+                    <span className="flex-1 font-semibold text-body text-ink">{c.label}</span>
+                    {on && <span className="w-5 h-5 rounded-full flex items-center justify-center text-caption shrink-0" style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}>✓</span>}
                   </button>
                 );
               })}
@@ -339,15 +339,15 @@ export default function Onboarding() {
               {/* v10.148.0 (P1 #1) — the currency is chosen where it matters: beside the amount. A native select, so
                   phones get their own picker and screen readers hear "Currency". */}
               <select aria-label="Currency" data-testid="ob-currency" value={currency} onChange={e => setCurrency(e.target.value)}
-                className="num shrink-0 min-h-[44px] rounded-lg pl-2 pr-1 text-[0.95rem] text-ink-mid bg-transparent border-none cursor-pointer"
+                className="num shrink-0 min-h-[44px] rounded-lg pl-2 pr-1 text-lead text-ink-mid bg-transparent border-none cursor-pointer"
                 style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
                 {Object.entries(CURRENCIES).map(([code, c]) => <option key={code} value={code}>{c.symbol} {code}</option>)}
               </select>
               <input id="ob-income" autoFocus inputMode="decimal" type="text" value={income}
                 onChange={e => setIncome(groupDigits(e.target.value, currency))} placeholder="0"
-                className="flex-1 bg-transparent border-none num font-bold text-[1.7rem] text-ink outline-none min-w-0" />
+                className="flex-1 bg-transparent border-none num font-bold text-headline text-ink outline-none min-w-0" />
             </div>
-            <div className="text-[0.78rem] text-ink-dim mb-6">What actually lands in your account after tax. This becomes your starting cash and your monthly paycheck.</div>
+            <div className="text-small text-ink-dim mb-6">What actually lands in your account after tax. This becomes your starting cash and your monthly paycheck.</div>
             <div id="ob-schedule" className="mono-label mb-2 block">Does it arrive on a schedule?</div>
             <div role="group" aria-labelledby="ob-schedule" className="flex gap-2 mb-4">
               <Chip on={incomeSteady} onClick={() => setIncomeSteady(true)}>Same day each month</Chip>
@@ -356,7 +356,7 @@ export default function Onboarding() {
             {incomeSteady && (
               <div className="flex items-center gap-2 rounded-r2 p-3 mb-2" style={{ background: 'color-mix(in srgb, hsl(var(--sage)) 12%, transparent)' }}>
                 <Check size={14} className="text-sage shrink-0" />
-                <span className="text-[0.78rem] text-ink-mid">Steady pay — I'll add a monthly paycheck on the 1st and forecast your month.</span>
+                <span className="text-small text-ink-mid">Steady pay — I'll add a monthly paycheck on the 1st and forecast your month.</span>
               </div>
             )}
             <div className="mt-6"><FootNav onBack={() => setStep(2)} onNext={() => advance(4)} nextDisabled={incomeAmt <= 0} nextLabel="Continue" /></div>
@@ -375,33 +375,33 @@ export default function Onboarding() {
                     className="flex items-center gap-3 px-3.5 py-2.5 rounded-r2 transition-shadow"
                     style={{ background: 'var(--canvas)', boxShadow: on ? 'var(--neu-sm), 0 0 0 2px var(--accent)' : 'var(--neu-sm)' }}>
                     <button onClick={() => toggleBill(chip.key)} className="flex items-center gap-3 flex-1 min-w-0 text-left border-none bg-transparent cursor-pointer">
-                      <span className="w-9 h-9 rounded-r2 flex items-center justify-center text-[15px] shrink-0" style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>{CHIP_EMOJI[chip.key] ?? '💸'}</span>
-                      <span className="font-semibold text-[0.86rem] text-ink truncate">{chip.label}</span>
+                      <span className="w-9 h-9 rounded-r2 flex items-center justify-center text-lead shrink-0" style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>{CHIP_EMOJI[chip.key] ?? '💸'}</span>
+                      <span className="font-semibold text-body text-ink truncate">{chip.label}</span>
                     </button>
                     {on ? (
                       <div className="flex items-baseline gap-1 rounded-lg px-2.5 py-1.5" style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>
-                        <span className="num text-[0.72rem] text-ink-dim">{curSym}</span>
+                        <span className="num text-meta text-ink-dim">{curSym}</span>
                         <input aria-label={`${chip.label} amount per month`} autoFocus inputMode="decimal" type="text" value={billAmounts[chip.key]}
                           onChange={e => setBillAmounts(m => ({ ...m, [chip.key]: groupDigits(e.target.value, currency) }))}
                           placeholder="0"
-                          className="w-[92px] bg-transparent border-none num font-semibold text-[0.9rem] text-ink outline-none text-right" />
+                          className="w-[92px] bg-transparent border-none num font-semibold text-lead text-ink outline-none text-right" />
                       </div>
                     ) : (
-                      <button onClick={() => toggleBill(chip.key)} className="min-h-[44px] px-1 text-[13px] font-medium border-none bg-transparent cursor-pointer" style={{ color: 'var(--accent-text)' }}>＋ Add</button>
+                      <button onClick={() => toggleBill(chip.key)} className="min-h-[44px] px-1 text-small font-medium border-none bg-transparent cursor-pointer" style={{ color: 'var(--accent-text)' }}>＋ Add</button>
                     )}
                   </div>
                 );
               })}
             </div>
             <div className="flex items-center justify-between px-4 py-3 rounded-r2 mb-6" style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>
-              <span className="text-[0.82rem] text-ink-mid">Fixed costs so far</span>
-              <span className="num font-bold text-[1rem] text-ink">{fmt(fixedTotal, currency)}<span className="text-ink-dim font-medium text-[0.72rem]"> /mo</span></span>
+              <span className="text-small text-ink-mid">Fixed costs so far</span>
+              <span className="num font-bold text-lead text-ink">{fmt(fixedTotal, currency)}<span className="text-ink-dim font-medium text-meta"> /mo</span></span>
             </div>
             <FootNav onBack={() => setStep(3)} onNext={() => { setBillsLater(false); advance(5); }} nextDisabled={false} nextLabel="See my picture"
               below={
                 <div className="text-center mt-1">
                   <button type="button" onClick={() => { setBillsLater(true); advance(5); }}
-                    className="min-h-[44px] px-2 text-[0.84rem] font-medium" style={{ color: 'var(--accent-text)' }}>
+                    className="min-h-[44px] px-2 text-body font-medium" style={{ color: 'var(--accent-text)' }}>
                     I&apos;ll add bills later
                   </button>
                 </div>
@@ -413,7 +413,7 @@ export default function Onboarding() {
         {step === 5 && (
           <div>
             <div className="mono-label text-sage mb-2">Your starting picture</div>
-            <h1 className="display-italic text-[1.7rem] text-ink mb-6">Here's your month{name.trim() ? `, ${name.trim()}` : ''}.</h1>
+            <h1 className="display-italic text-headline text-ink mb-6">Here's your month{name.trim() ? `, ${name.trim()}` : ''}.</h1>
             {billsLater ? (
               <div className="grid grid-cols-1 gap-3 mb-4">
                 <RevealStat label="Monthly pay" value={fmt(incomeAmt, currency)} hint="add your fixed bills in Recurring when you're ready" tone="hsl(var(--sage))" />
@@ -428,10 +428,10 @@ export default function Onboarding() {
             )}
             {biggestBill && !billsLater && (
               <div className="flex items-center gap-3 rounded-r3 p-4 mb-4" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-                <span className="w-10 h-10 rounded-r2 flex items-center justify-center text-[17px] shrink-0" style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>{CHIP_EMOJI[biggestBill.key] ?? '💸'}</span>
+                <span className="w-10 h-10 rounded-r2 flex items-center justify-center text-lead shrink-0" style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>{CHIP_EMOJI[biggestBill.key] ?? '💸'}</span>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[0.86rem] font-semibold text-ink">{biggestBill.label} is your biggest fixed cost</div>
-                  <div className="text-[0.76rem] text-ink-mid">{fmt(biggestBill.amount, currency)}{incomeAmt > 0 ? ` — about ${Math.round((biggestBill.amount / incomeAmt) * 100)}% of take-home pay` : ''}</div>
+                  <div className="text-body font-semibold text-ink">{biggestBill.label} is your biggest fixed cost</div>
+                  <div className="text-meta text-ink-mid">{fmt(biggestBill.amount, currency)}{incomeAmt > 0 ? ` — about ${Math.round((biggestBill.amount / incomeAmt) * 100)}% of take-home pay` : ''}</div>
                 </div>
               </div>
             )}
@@ -441,10 +441,10 @@ export default function Onboarding() {
               <div className="space-y-3 mb-4" data-testid="ob-concern-cards">
                 {concernCards.map(c => (
                   <div key={c.key} className="flex items-start gap-3 rounded-r3 p-4" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-                    <span className="w-10 h-10 rounded-r2 flex items-center justify-center text-[17px] shrink-0" aria-hidden style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>{c.emoji}</span>
+                    <span className="w-10 h-10 rounded-r2 flex items-center justify-center text-lead shrink-0" aria-hidden style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>{c.emoji}</span>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[0.86rem] font-semibold text-ink">{c.title}</div>
-                      <div className="text-[0.76rem] text-ink-mid leading-snug">{c.body}</div>
+                      <div className="text-body font-semibold text-ink">{c.title}</div>
+                      <div className="text-meta text-ink-mid leading-snug">{c.body}</div>
                     </div>
                   </div>
                 ))}
@@ -453,17 +453,17 @@ export default function Onboarding() {
             {/* W6 (audit FE-UIS-11): this showed a fixed "picture confirmed" percentage that measured
                 nothing. What is true: these are estimates until real money confirms them. */}
             <div className="rounded-r3 p-4 mb-7" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-              <div className="text-[0.8rem] text-ink-mid mb-1">These figures are estimates for now</div>
-              <div className="text-[0.72rem] text-ink-dim">Log a week of real spending and reconcile your cash, and they become real numbers — that's when the forecast gets sharp. Your paycheck and bills are waiting in <strong>Recurring</strong> for you to review.</div>
+              <div className="text-small text-ink-mid mb-1">These figures are estimates for now</div>
+              <div className="text-meta text-ink-dim">Log a week of real spending and reconcile your cash, and they become real numbers — that's when the forecast gets sharp. Your paycheck and bills are waiting in <strong>Recurring</strong> for you to review.</div>
             </div>
             {/* v10.148.0 (onboarding audit P1 #5) — end on the first real action, not on a dashboard to look at: the
                 first entry is what starts turning these estimates into real numbers. */}
             <Button onClick={() => complete('log')} disabled={submitting} full>
-              {submitting ? 'Setting up…' : "Log today's first spend"} <ArrowRight size={15} />
+              {submitting ? 'Setting up…' : "Log today's first spend"} <ArrowRight size={16} />
             </Button>
             <div className="text-center mt-1">
               <button type="button" onClick={() => complete('dashboard')} disabled={submitting}
-                className="min-h-[44px] px-2 text-[0.84rem] font-medium" style={{ color: 'var(--accent-text)' }}>
+                className="min-h-[44px] px-2 text-body font-medium" style={{ color: 'var(--accent-text)' }}>
                 Go to my dashboard
               </button>
             </div>
@@ -507,8 +507,8 @@ function RevealStat({ label, value, hint, tone }: { label: string; value: string
   return (
     <div className="rounded-r3 p-4" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
       <div className="mono-label mb-1.5">{label}</div>
-      <div className="num font-bold text-[1.5rem]" style={{ color: tone }}>{value}</div>
-      {hint && <div className="text-[12px] text-ink-dim mt-1 leading-snug">{hint}</div>}
+      <div className="num font-bold text-headline" style={{ color: tone }}>{value}</div>
+      {hint && <div className="text-meta text-ink-dim mt-1 leading-snug">{hint}</div>}
     </div>
   );
 }

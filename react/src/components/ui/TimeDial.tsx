@@ -93,7 +93,7 @@ export default function TimeDial({ value, onChange, className = '' }: Props) {
   return (
     <div className={`flex flex-col items-center gap-3 ${className}`}>
       {/* Digital readout — tap H or M to switch which ring is being set. */}
-      <div className="flex items-center gap-1 font-mono text-[2rem] leading-none select-none">
+      <div className="flex items-center gap-1 font-mono text-display leading-none select-none">
         <button type="button" onClick={() => setMode('h')}
           className={`px-1.5 rounded-md transition-colors ${mode === 'h' ? 'text-coral' : 'text-ink'}`}
           aria-label="Set hour">{pad(h)}</button>
@@ -101,7 +101,7 @@ export default function TimeDial({ value, onChange, className = '' }: Props) {
         <button type="button" onClick={() => setMode('m')}
           className={`px-1.5 rounded-md transition-colors ${mode === 'm' ? 'text-coral' : 'text-ink'}`}
           aria-label="Set minute">{pad(m)}</button>
-        <span className="ml-2 font-mono text-[0.6875rem] tracking-wider uppercase text-ink-dim self-center">24h</span>
+        <span className="ml-2 font-mono text-caption tracking-wider uppercase text-ink-dim self-center">24h</span>
       </div>
 
       <svg
@@ -151,7 +151,7 @@ export default function TimeDial({ value, onChange, className = '' }: Props) {
           })
         )}
       </svg>
-      <div className="font-mono text-[0.6875rem] tracking-wider uppercase text-ink-dim">
+      <div className="font-mono text-caption tracking-wider uppercase text-ink-dim">
         {mode === 'h' ? 'Pick the hour · outer 0–11 · inner 12–23' : 'Pick the minute'}
       </div>
     </div>
