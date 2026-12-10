@@ -17,7 +17,7 @@ import { isCloudEnabled, supabase } from '../../lib/supabase';
 import {
   loanView, loanAccountOf, loanOutstanding, planLoanPayment, latestLoanPayment, loanDueFromView, LoanPaymentRefused,
 } from '../../lib/loanSchedule';
-import { uid, setNumberSystem, nowMonthKey, today } from '../../lib/format';
+import { uid, setNumberSystem, defaultNumberSystem, nowMonthKey, today } from '../../lib/format';
 import { readNumberSystemPref, writeNumberSystemPref } from '../../lib/numberSystemPref';
 import {
   registerOnboardingSync, hydrateOnboardingFromCloud, shouldOnboard,
@@ -342,9 +342,10 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
       prev.members.length + prev.debts.length + prev.assets.length) > 0;
     if (allEmpty && prevHadData && prev.currentHouseholdId === currentHouseholdId) {
       // Refresh in-memory profile + rates only; keep entity arrays as-is.
-      const overlaidNs = readNumberSystemPref(currentHouseholdId);
+      // v10.148.0 (M1) — with no choice made, the currency's own system (INR → lakh/crore).
       const baseProfile = profile ? { ...defaultProfile, ...profile } : prev.profile;
-      const mergedProfile = overlaidNs ? { ...baseProfile, numberSystem: overlaidNs } : baseProfile;
+      const overlaidNs = readNumberSystemPref(currentHouseholdId) ?? defaultNumberSystem(baseProfile.baseCurrency);
+      const mergedProfile = { ...baseProfile, numberSystem: overlaidNs };
       set({
         profile: mergedProfile,
         rates: rates && Object.keys(rates).length ? rates : prev.rates,
@@ -353,11 +354,12 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
       prev.toast('Cloud sync looked empty — keeping local data. Use Force Resync if needed.', 'warning');
       return;
     }
-    const overlaidNs = readNumberSystemPref(currentHouseholdId);
     const baseProfile = profile
       ? { ...defaultProfile, ...profile, educationProgress: profile.educationProgress ?? readLocalEducationProgress() }
       : { ...defaultProfile, educationProgress: readLocalEducationProgress() };
-    const mergedProfile = overlaidNs ? { ...baseProfile, numberSystem: overlaidNs } : baseProfile;
+    // v10.148.0 (M1) — with no choice made, the currency's own system (INR → lakh/crore).
+    const overlaidNs = readNumberSystemPref(currentHouseholdId) ?? defaultNumberSystem(baseProfile.baseCurrency);
+    const mergedProfile = { ...baseProfile, numberSystem: overlaidNs };
     const now = get();
     set({
       transactions: keepLocalChanges(transactions, started.transactions, now.transactions),

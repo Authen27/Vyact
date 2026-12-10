@@ -1,10 +1,13 @@
 // Aurora shell (v10) — top app bar + contextual subnav + ⌘K palette on
 // desktop/tablet; bottom tab bar below sm. Replaces the v6–v9 left sidebar.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
 import TopBar from './TopBar';
 import MobileHeader from './MobileHeader';
 import SubNav from './SubNav';
-import CommandPalette from './CommandPalette';
+// v10.148.0 — loaded on first open: the one search carries every tab's matcher and the Help library, which pushed
+// the entry chunk past its 350 KB budget (GATE-06) when it was part of every page.
+const CommandPalette = lazy(() => import('./CommandPalette'));
+import RouteTransition from './RouteTransition';
 import MobileTabBar from './MobileTabBar';
 import FloatingTools from './FloatingTools';
 import AddFab from './AddFab';
@@ -42,7 +45,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <a href="#main-content" className="skip-link">Skip to content</a>
       <TopBar onOpenPalette={() => setPalette(true)} />
       {/* Board M1 — mobile chrome scrolls with the page (no fixed bar). */}
-      <MobileHeader />
+      <MobileHeader onOpenSearch={() => setPalette(true)} />
       <SubNav />
 
       <main id="main-content" tabIndex={-1} className="relative z-[1] focus:outline-none">
@@ -51,14 +54,19 @@ export default function Layout({ children }: { children: ReactNode }) {
           <SyncConflictBanner />
           {/* Aurora 4.0 OF1 — offline, and how many changes wait on this device. */}
           <OfflineStrip />
-          {children}
+          {/* v10.148.0 (motion spec A) — push / pop / tab-crossfade between pages. */}
+          <RouteTransition>{children}</RouteTransition>
         </div>
       </main>
 
       <MobileTabBar />
       <FloatingTools />
       <AddFab />
-      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+      {palette && (
+        <Suspense fallback={null}>
+          <CommandPalette open onClose={() => setPalette(false)} />
+        </Suspense>
+      )}
     </div>
     </PageActionContext.Provider>
   );

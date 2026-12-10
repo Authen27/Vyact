@@ -36,12 +36,12 @@ export default function PipTranscriptToggle() {
     <div className="mt-4 pt-3 border-t border-line" data-testid="pip-transcript">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[0.84rem] font-semibold text-ink">Keep my Pip transcript (staff)</div>
-          <p className="text-[0.74rem] text-ink-dim mt-0.5">
+          <div className="text-body font-semibold text-ink">Keep my Pip transcript (staff)</div>
+          <p className="text-meta text-ink-dim mt-0.5">
             Your own questions, Pip's answers and what you did with its cards, kept 30 days for review in the admin
             console. Only staff accounts have this; nobody else's words are ever stored.
           </p>
-          <Link to="/staff/pip-eval" className="inline-block mt-1 text-[0.74rem] font-medium text-accent hover:underline">Run Pip eval (staff) →</Link>
+          <Link to="/staff/pip-eval" className="inline-block mt-1 text-meta font-medium text-accent hover:underline">Run Pip eval (staff) →</Link>
         </div>
         <button type="button" role="switch" aria-checked={status.on} aria-label="Keep my Pip transcript"
           onClick={() => void toggle()} disabled={busy}

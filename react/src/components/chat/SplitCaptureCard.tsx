@@ -82,8 +82,8 @@ export default function SplitCaptureCard({ seed, saved, cancelled, onSaved, onCa
     return (
       <div className="card-raised p-3.5 mt-2 max-w-[85%] min-w-0" data-testid="pip-split">
         {saved
-          ? <div className="text-[13px] font-medium flex items-center gap-1.5" style={{ color: 'var(--good-text)' }}><Check size={15} aria-hidden /> Split saved</div>
-          : <div className="text-[13px] text-ink-dim flex items-center gap-1.5"><X size={14} aria-hidden /> Not saved</div>}
+          ? <div className="text-small font-medium flex items-center gap-1.5" style={{ color: 'var(--good-text)' }}><Check size={16} aria-hidden /> Split saved</div>
+          : <div className="text-small text-ink-dim flex items-center gap-1.5"><X size={14} aria-hidden /> Not saved</div>}
       </div>
     );
   }
@@ -137,10 +137,10 @@ export default function SplitCaptureCard({ seed, saved, cancelled, onSaved, onCa
     <div className="card-raised p-3.5 mt-2 max-w-[85%] min-w-0" data-testid="pip-split">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[13.5px] font-semibold text-ink truncate">{what}</div>
-          <div className="text-[12px] text-ink-dim">Split {ways} ways{category ? ` · ${getCat(category).label}` : ''} · {fmt(Number(shares[0] || 0), currency)} each</div>
+          <div className="text-body font-semibold text-ink truncate">{what}</div>
+          <div className="text-meta text-ink-dim">Split {ways} ways{category ? ` · ${getCat(category).label}` : ''} · {fmt(Number(shares[0] || 0), currency)} each</div>
         </div>
-        <div className="num font-semibold text-[16px] text-ink flex-shrink-0">{fmt(total, currency)}</div>
+        <div className="num font-semibold text-lead text-ink flex-shrink-0">{fmt(total, currency)}</div>
       </div>
       <label className="block mt-2.5">
         <span className="ui-label block mb-1">Paid from</span>
@@ -160,8 +160,8 @@ export default function SplitCaptureCard({ seed, saved, cancelled, onSaved, onCa
           {[...known.entries()].map(([key, name]) => <option key={key} value={key}>{name !== key ? name : undefined}</option>)}
         </datalist>
       </div>
-      {!allowed && <p className="mt-2 text-[12px] text-ink-mid">Your role in this household can't add entries.</p>}
-      {error && <p role="alert" className="mt-2 text-[12px]" style={{ color: 'var(--crit-text)' }}>{error}</p>}
+      {!allowed && <p className="mt-2 text-meta text-ink-mid">Your role in this household can't add entries.</p>}
+      {error && <p role="alert" className="mt-2 text-meta" style={{ color: 'var(--crit-text)' }}>{error}</p>}
       <div className="flex flex-wrap gap-2 mt-3">
         <button type="button" className="btn-primary flex-1 disabled:opacity-60" data-testid="pip-split-save"
           onClick={() => void save()} disabled={busy || !allowed}>

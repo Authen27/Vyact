@@ -143,8 +143,8 @@ export default function StaffPipEval() {
     URL.revokeObjectURL(a.href);
   }
 
-  if (staff === null && !DEV) return <div className="p-6 text-ink-mid text-sm">Checking access…</div>;
-  if (!staff && !DEV) return <div className="p-6 text-ink-mid text-sm">Pip eval is for staff only.</div>;
+  if (staff === null && !DEV) return <div className="p-6 text-ink-mid text-body">Checking access…</div>;
+  if (!staff && !DEV) return <div className="p-6 text-ink-mid text-body">Pip eval is for staff only.</div>;
 
   const card = run ? scorecard(run.check, run.results) : [];
   const overall = card.reduce((a, s) => ({ total: a.total + s.total, passed: a.passed + s.passed }), { total: 0, passed: 0 });
@@ -155,8 +155,8 @@ export default function StaffPipEval() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-5" data-testid="staff-pip-eval">
       <header>
-        <h1 className="text-2xl font-semibold text-ink">Pip eval</h1>
-        <p className="text-[13px] text-ink-mid mt-1 max-w-3xl">
+        <h1 className="text-headline font-semibold text-ink">Pip eval</h1>
+        <p className="text-small text-ink-mid mt-1 max-w-3xl">
           {counts.cases} questions ({counts.gaps} marked GAP), {counts.wordings} wordings, on five made-up households:{' '}
           {Object.values(HOUSEHOLD_LABELS).join(' · ')}. No real household's data is sent. Staff only.
         </p>
@@ -176,7 +176,7 @@ export default function StaffPipEval() {
             <div className="flex-1 h-2 rounded-full" style={{ background: 'var(--well-bg)' }}>
               <div className="h-2 rounded-full" style={{ width: `${run && run.total ? (run.done / run.total) * 100 : 0}%`, background: 'var(--accent)' }} />
             </div>
-            <span className="text-[12px] text-ink-mid num">{run?.done ?? 0} / {run?.total ?? 0}</span>
+            <span className="text-meta text-ink-mid num">{run?.done ?? 0} / {run?.total ?? 0}</span>
             <button type="button" className="btn-ghost" onClick={() => { stop.current = true; }}><Square size={14} aria-hidden /> Stop</button>
           </div>
         )}
@@ -185,10 +185,10 @@ export default function StaffPipEval() {
       {run && (
         <section className="card-raised p-4 space-y-3" data-testid="pip-eval-scorecard">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="text-title font-semibold text-ink">
               {run.check[0].toUpperCase() + run.check.slice(1)}{run.dry ? ' (dry run)' : ''}:{' '}
               <span className="num">{overall.total ? Math.round((overall.passed / overall.total) * 100) : 0}%</span>
-              <span className="text-[13px] font-normal text-ink-mid"> ({overall.passed} of {overall.total}{run.costUsd ? `, $${run.costUsd.toFixed(3)}` : ''})</span>
+              <span className="text-small font-normal text-ink-mid"> ({overall.passed} of {overall.total}{run.costUsd ? `, $${run.costUsd.toFixed(3)}` : ''})</span>
             </h2>
             <button type="button" className="btn-ghost" onClick={download} disabled={running}><Download size={14} aria-hidden /> Download results</button>
           </div>
@@ -198,13 +198,13 @@ export default function StaffPipEval() {
 
       {samples.length > 0 && (
         <section className="card-raised p-4 space-y-3">
-          <h2 className="text-lg font-semibold text-ink">Read these answers</h2>
-          <p className="text-[12px] text-ink-mid">The rules are checked automatically; tone and usefulness need a person. Read these ten.</p>
+          <h2 className="text-title font-semibold text-ink">Read these answers</h2>
+          <p className="text-meta text-ink-mid">The rules are checked automatically; tone and usefulness need a person. Read these ten.</p>
           {samples.map(r => (
             <div key={r.id} className="border-t border-line pt-2">
-              <div className="text-[12px] text-ink-dim">{r.id} · {HOUSEHOLD_LABELS[r.household as keyof typeof HOUSEHOLD_LABELS]} · {r.wording}</div>
-              <p className="text-[13px] text-ink whitespace-pre-wrap mt-1">{r.reply}</p>
-              {r.problems.length > 0 && <p className="text-[12px] mt-1" style={{ color: 'var(--crit-text)' }}>{r.problems.join('; ')}</p>}
+              <div className="text-meta text-ink-dim">{r.id} · {HOUSEHOLD_LABELS[r.household as keyof typeof HOUSEHOLD_LABELS]} · {r.wording}</div>
+              <p className="text-small text-ink whitespace-pre-wrap mt-1">{r.reply}</p>
+              {r.problems.length > 0 && <p className="text-meta mt-1" style={{ color: 'var(--crit-text)' }}>{r.problems.join('; ')}</p>}
             </div>
           ))}
         </section>
@@ -213,18 +213,18 @@ export default function StaffPipEval() {
       {run && (
         <section className="card-raised p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-ink">{onlyFailing ? `Failing (${failing.length})` : `All (${run.results.length})`}</h2>
-            <label className="text-[12px] text-ink-mid flex items-center gap-1.5">
+            <h2 className="text-title font-semibold text-ink">{onlyFailing ? `Failing (${failing.length})` : `All (${run.results.length})`}</h2>
+            <label className="text-meta text-ink-mid flex items-center gap-1.5">
               <input type="checkbox" checked={onlyFailing} onChange={e => setOnlyFailing(e.target.checked)} /> Failing only
             </label>
           </div>
           <ul className="space-y-1.5">
             {shown.slice(0, 300).map((r, i) => (
-              <li key={`${r.id}-${i}`} className="text-[12.5px] border-t border-line pt-1.5">
+              <li key={`${r.id}-${i}`} className="text-small border-t border-line pt-1.5">
                 <span className="num text-ink-dim">{r.id}</span>{' '}
                 <span className={r.pass ? 'text-ink-mid' : 'text-ink'}>{r.wording}</span>
-                {r.gap && <span className="ml-1 text-[11px] text-ink-dim">(GAP)</span>}
-                {!r.pass && <div className="text-[12px]" style={{ color: 'var(--crit-text)' }}>{r.problems.join('; ')}</div>}
+                {r.gap && <span className="ml-1 text-caption text-ink-dim">(GAP)</span>}
+                {!r.pass && <div className="text-meta" style={{ color: 'var(--crit-text)' }}>{r.problems.join('; ')}</div>}
               </li>
             ))}
           </ul>
@@ -237,8 +237,8 @@ export default function StaffPipEval() {
 function CheckButton({ title, note, disabled, onRun, onQuick, onDry }: { title: string; note: string; disabled: boolean; onRun: () => void; onQuick?: () => void; onDry?: () => void }) {
   return (
     <div className="rounded-xl p-3" style={{ background: 'var(--well-bg)' }}>
-      <div className="text-[14px] font-semibold text-ink">{title}</div>
-      <p className="text-[12px] text-ink-mid mt-0.5 min-h-[32px]">{note}</p>
+      <div className="text-body font-semibold text-ink">{title}</div>
+      <p className="text-meta text-ink-mid mt-0.5 min-h-[32px]">{note}</p>
       <div className="flex gap-2 mt-2">
         {onQuick && <button type="button" className="btn-primary flex-1 disabled:opacity-60" onClick={onQuick} disabled={disabled}><Play size={14} aria-hidden /> Quick</button>}
         <button type="button" className={`${onQuick ? 'btn-ghost' : 'btn-primary flex-1'} disabled:opacity-60`} onClick={onRun} disabled={disabled}><Play size={14} aria-hidden /> {onQuick ? 'Full' : 'Run'}</button>
@@ -251,7 +251,7 @@ function CheckButton({ title, note, disabled, onRun, onQuick, onDry }: { title: 
 function ScoreTable({ card }: { card: SkillScore[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-[13px]">
+      <table className="w-full text-small">
         <thead>
           <tr className="text-left text-ink-dim">
             <th className="py-1 pr-3 font-medium">Skill</th><th className="py-1 pr-3 font-medium">Passed</th>

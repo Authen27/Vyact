@@ -1,8 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  CalendarDays, X, Search, SlidersHorizontal, RotateCcw, ChevronDown, Download,
-} from 'lucide-react';
+import { CalendarDays, X, Search, SlidersHorizontal, RotateCcw, ChevronDown, Download, ReceiptText, SearchX } from 'lucide-react';
 import { useStore } from '../store';
 import { useTranslation, useShortcuts } from '../hooks';
 import { Panel } from '../components/ui/Card';
@@ -13,11 +11,12 @@ import Chip from '../components/ui/Chip';
 import CategoryPicker from '../components/ui/CategoryPicker';
 import TxnRow from '../components/transactions/TxnRow';
 import TxnCalendar from '../components/transactions/TxnCalendar';
+import DayGroup from '../components/ui/DayGroup';
 import SavedViewsBar from '../components/savedViews/SavedViewsBar';
 import { ALL_CATEGORIES, getCat } from '../constants';
 import { getMonthKey, monthName, formatDate, nowMonthKey, today, compareTxnRecency, fmt, fmtSigned } from '../lib/format';
 import { monthlyData } from '../lib/calculations';
-import { listNet, matchesCategory, matchesType } from '../lib/txnListTotals';
+import { daySpend, listInOut, listNet, matchesCategory, matchesType } from '../lib/txnListTotals';
 import { projectRecurringTransactionsForDate } from '../lib/recurring';
 import { transactionsCsv, downloadCsv } from '../lib/transactionsCsv';
 import type { Transaction, TxnType } from '../types';
@@ -29,11 +28,30 @@ type TransactionListItem = {
   projected?: boolean;
 };
 
+/** v10.148.0 (Part B) — a month's rows by day, in the order they come (newest first). List option B: a day carries
+ *  "spent" only when it has two or more real spends, counted like every other total (`daySpend`). */
+function byDay(items: TransactionListItem[], baseCurrency: string): { date: string; spent: number | null; planned: boolean; items: TransactionListItem[] }[] {
+  const out: { date: string; spent: number | null; planned: boolean; items: TransactionListItem[] }[] = [];
+  for (const item of items) {
+    let day = out[out.length - 1];
+    if (!day || day.date !== item.txn.date) { day = { date: item.txn.date, spent: null, planned: true, items: [] }; out.push(day); }
+    day.items.push(item);
+    if (!item.projected) day.planned = false;
+  }
+  for (const day of out) {
+    const { spent, count } = daySpend(day.items.filter(it => !it.projected).map(it => it.txn), baseCurrency);
+    day.spent = count >= 2 ? spent : null;
+  }
+  return out;
+}
+
 type MonthGroup = {
   key: string;                  // 'YYYY-MM'
   label: string;                // 'May 2026'
   items: TransactionListItem[];
   net: number;                  // income − expense for real (non-projected) rows
+  inflow: number;               // list option B — money in, real rows
+  outflow: number;              // list option B — money out, real rows (inflow − outflow = net)
 };
 
 type TxnFilter = 'all' | TxnType;
@@ -71,7 +89,11 @@ export default function Transactions() {
   })();
   const initialCat = searchParams.get('cat') || 'all';
 
-  const [search,   setSearch]   = useState('');
+  // v10.148.0 (H5) — the universal search's "See all in Transactions" arrives as ?q=.
+  const [search,   setSearch]   = useState(() => searchParams.get('q') ?? '');
+  // On phones the page's search box stays folded behind an icon until it is wanted (the header stack was five
+  // rows deep before the first entry).
+  const [phoneSearch, setPhoneSearch] = useState(() => !!searchParams.get('q'));
   const [type,     setType]     = useState<TxnFilter>(initialType as TxnFilter);
   const [cat,      setCat]      = useState(initialCat);
   const [month,    setMonth]    = useState('all');
@@ -209,6 +231,18 @@ export default function Transactions() {
     return rows.sort((a, b) => compareTxnRecency(a.txn, b.txn));
   }, [txns, schedules, search, type, cat, month, memberId, selectedDate, ctx]);
 
+  // v10.148.0 (design audit H5) — while a search is on: how many entries match and what they add up to (income
+  // in, spending out; transfers and investments move money, so they count at zero).
+  const searchSummary = useMemo(() => {
+    if (!search.trim()) return null;
+    const rows = filtered.filter(i => !i.projected);
+    const net = rows.reduce((s, { txn }) => {
+      const amt = txn.split?.isSplit ? txn.split.yourShare : txn.amount;
+      return s + (txn.type === 'income' ? amt : txn.type === 'expense' ? -amt : 0);
+    }, 0);
+    return { count: rows.length, net };
+  }, [filtered, search]);
+
   // v9.6 — group the (already date-sorted desc) list into month+year sections
   // and reveal them a page at a time. The product brief: a long flat list is
   // hostile; show the most recent months as collapsible accordions and let the
@@ -226,8 +260,10 @@ export default function Transactions() {
     const groups: MonthGroup[] = [];
     for (const [key, items] of map) {
       // W7a (FE-UIC-17): real rows only, counted like the dashboard (reportable, your share).
-      const net = listNet(items.filter(it => !it.projected).map(it => it.txn), profile.baseCurrency);
-      groups.push({ key, label: monthName(key), items, net });
+      const real = items.filter(it => !it.projected).map(it => it.txn);
+      const net = listNet(real, profile.baseCurrency);
+      const { inflow, outflow } = listInOut(real, profile.baseCurrency);
+      groups.push({ key, label: monthName(key), items, net, inflow, outflow });
     }
     // Guard against Map insertion order surprises — pin to descending month key.
     groups.sort((a, b) => b.key.localeCompare(a.key));
@@ -311,10 +347,10 @@ export default function Transactions() {
       {/* Board B M1 — search + calendar-toggle live on one row, above the
           type rail (the board's first toolbar row). On lg+ the calendar
           lives permanently in the right rail, so the toggle is mobile/tablet-only. */}
-      <div className="mb-3 flex items-center gap-2">
+      <div className={`mb-3 flex items-center gap-2 ${phoneSearch || search ? '' : 'max-sm:hidden'}`}>
         <div className="relative flex-1 min-w-0">
           <Search
-            size={15}
+            size={16}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-dim pointer-events-none"
             aria-hidden
           />
@@ -322,7 +358,9 @@ export default function Transactions() {
             ref={searchRef}
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search transactions…  ( / )"
+            // v10.148.0 (H5) — no keyboard hint in the placeholder; "/" is a desktop shortcut, said in the title.
+            placeholder="Search transactions…"
+            title="Shortcut: press / to search"
             aria-label="Search transactions"
             className="!pl-9 !pr-9"
           />
@@ -333,7 +371,7 @@ export default function Transactions() {
               aria-label="Clear search"
               className="absolute right-2 top-1/2 -translate-y-1/2 row-action"
             >
-              <X size={13} strokeWidth={1.8} />
+              <X size={14} />
             </button>
           )}
         </div>
@@ -347,13 +385,22 @@ export default function Transactions() {
               : 'bg-bg border-line text-ink-mid hover:bg-bg3 hover:text-ink'
           }`}
         >
-          <CalendarDays size={15} />
+          <CalendarDays size={16} />
         </button>
       </div>
 
       {/* Aurora 4.0 X5 — the type filter is the shared SegRail, with Filters + ★ Views chips
           on the same row. */}
-      <div className="mb-3 flex items-center gap-2 flex-wrap">
+      <div className="mb-3 flex items-center gap-2 flex-wrap max-sm:flex-nowrap">
+        {/* Phones: search and the calendar fold into this row as icons (H5, header stack). */}
+        {!(phoneSearch || search) && (
+          <button type="button" onClick={() => { setPhoneSearch(true); requestAnimationFrame(() => searchRef.current?.focus()); }}
+            aria-label="Search transactions" className="sm:hidden flex-shrink-0 h-[30px] w-[30px] rounded-pill flex items-center justify-center text-ink-mid"
+            style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
+            <Search size={14} aria-hidden />
+          </button>
+        )}
+        <div className="min-w-0 max-sm:flex-1 max-sm:overflow-x-auto [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
         <SegRail<TxnFilter>
           label="Transaction type"
           value={type}
@@ -366,16 +413,17 @@ export default function Transactions() {
             { value: 'investment', label: 'Invest' },
           ]}
         />
+        </div>
         <button
           type="button"
           onClick={() => setShowFilters(true)}
           aria-haspopup="dialog"
-          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-[11.5px] flex items-center gap-1.5 flex-shrink-0"
+          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
           style={activeFilters.length > 0
             ? { color: 'var(--accent-text)', boxShadow: 'var(--neu-inset)', background: 'color-mix(in srgb, var(--accent) 10%, var(--canvas))' }
             : { color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         >
-          <SlidersHorizontal size={13} /> Filters{activeFilters.length > 0 ? ` · ${activeFilters.length}` : ''}
+          <SlidersHorizontal size={14} /> Filters{activeFilters.length > 0 ? ` · ${activeFilters.length}` : ''}
         </button>
         {/* v10.55.0 (#69) — export exactly what the list shows (filters applied), never the
             projected future bills; Settings › Export CSV still exports everything. */}
@@ -385,10 +433,11 @@ export default function Transactions() {
           disabled={!filtered.some(i => !i.projected)}
           aria-label="Export these transactions as CSV"
           title="Export these transactions as CSV"
-          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-[11.5px] flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+          // v10.148.0 (H5) — a rare desktop task: not in the phone's filter row (Settings › Export CSV remains).
+          className="max-sm:hidden h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         >
-          <Download size={13} /> CSV
+          <Download size={14} /> Export
         </button>
         <SavedViewsBar
           page="transactions"
@@ -426,19 +475,29 @@ export default function Transactions() {
       {/* Active day filter chip */}
       {selectedDate && (
         <div className="mb-4 flex items-center gap-2">
-          <span className="inline-flex items-center gap-2 bg-coral-tint border border-coral/40 text-coral rounded-full px-3 py-1 text-[0.78rem]">
+          <span className="inline-flex items-center gap-2 bg-coral-tint border border-coral/40 text-coral rounded-full px-3 py-1 text-small">
             Showing {formatDate(selectedDate, profile.dateFormat)}
             <button onClick={() => setSelectedDate(null)} aria-label="Clear date filter" className="hover:opacity-70">
-              <X size={13} />
+              <X size={14} />
             </button>
           </span>
         </div>
       )}
 
+      {/* v10.148.0 (H5) — results explain themselves: "5 entries for “groceries” · −₹X". */}
+      {searchSummary && (
+        <p className="mb-2.5 text-small text-ink-mid" role="status" data-testid="search-summary">
+          {searchSummary.count} {searchSummary.count === 1 ? 'entry' : 'entries'} for “{search.trim()}”
+          {searchSummary.count > 0 && <> · <span className="num text-ink">{fmtSigned(searchSummary.net, profile.baseCurrency)}</span></>}
+        </p>
+      )}
       <Panel>
         {/* Active-filter summary — search + Filters trigger now live in the
             toolbar above (board M1 row order); this strip just surfaces the
             live result count/net and lets users clear one filter at a time. */}
+        {/* v10.148.0 (Pip/search review §3) — only drawn when a filter is on: empty, it was a blank strip above the
+            first entry. */}
+        {activeFilters.length > 0 && (
         <div className="px-3 sm:px-4 py-2.5 border-b border-line">
           {/* Active filter chip row — lets users remove individual filters
               one tap at a time without re-opening the popover. */}
@@ -447,17 +506,17 @@ export default function Transactions() {
               {activeFilters.map(f => (
                 <span
                   key={f.key}
-                  className="inline-flex items-center gap-1.5 bg-bg3 border border-line rounded-full pl-2.5 pr-1.5 py-0.5 text-[0.72rem] text-ink-mid"
+                  className="inline-flex items-center gap-1.5 bg-bg3 border border-line rounded-full pl-2.5 pr-1.5 py-0.5 text-meta text-ink-mid"
                 >
                   {f.label}
                   <button onClick={f.clear} aria-label={`Clear ${f.key} filter`} className="text-ink-dim hover:text-coral">
-                    <X size={11} strokeWidth={2} />
+                    <X size={14} />
                   </button>
                 </span>
               ))}
               <button
                 onClick={resetAllFilters}
-                className="text-[12px] min-h-[44px] text-ink-dim hover:text-coral underline-offset-2 hover:underline ml-1"
+                className="text-meta min-h-[44px] text-ink-dim hover:text-coral underline-offset-2 hover:underline ml-1"
               >
                 Clear all
               </button>
@@ -466,18 +525,19 @@ export default function Transactions() {
 
           {/* Aurora 4.0 T1 — no separate count/net strip: each month pill carries its count and net. */}
         </div>
+        )}
 
         {filtered.length === 0 ? (
           hasFilters ? (
             <div className="py-12 px-4 text-center">
-              <div className="text-3xl mb-2">🔍</div>
+              <span aria-hidden className="well w-[52px] h-[52px] !rounded-r3 inline-flex items-center justify-center text-ink-mid mb-3"><SearchX size={22} /></span>
               <div className="text-ink-mid mb-3">No transactions match your filters.</div>
-              <button onClick={resetAllFilters} className="btn-secondary text-[0.74rem] py-1.5 px-3 inline-flex items-center gap-1.5">
-                <RotateCcw size={13} /> Clear filters
+              <button onClick={resetAllFilters} className="btn-secondary text-meta py-1.5 px-3 inline-flex items-center gap-1.5">
+                <RotateCcw size={14} /> Clear filters
               </button>
             </div>
           ) : (
-            <EmptyState icon="🧾" title="No entries yet"
+            <EmptyState icon={<ReceiptText size={22} />} title="No entries yet"
               message="Add what you spend and earn, and this becomes your household's history."
               action={{ label: '+ Add your first expense', onClick: () => openAddTxn({ type: 'expense' }) }}
               hint={<>or tell Pip: &ldquo;spent 450 on auto&rdquo;</>} />
@@ -497,12 +557,14 @@ export default function Transactions() {
                     className="sticky top-0 z-10 flex items-center gap-2.5 px-3.5 py-2.5 rounded-r2"
                     style={{ background: 'var(--glass)', backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', border: '1px solid var(--glass-line)' }}
                   >
-                    <span className="font-display font-medium text-ink text-[0.9rem]">{group.label}</span>
-                    <span className="text-[12px] text-ink-dim">
+                    <span className="font-display font-medium text-ink text-lead">{group.label}</span>
+                    <span className="text-meta text-ink-dim max-sm:hidden">
                       {group.items.length} {group.items.length === 1 ? 'entry' : 'entries'}
                     </span>
-                    <span className={`ml-auto num text-[0.8rem] font-semibold ${group.net >= 0 ? 'text-sage' : 'text-terra'}`}>
-                      {fmtSigned(group.net, profile.baseCurrency)}
+                    {/* List option B (owner, 10 Dec) — the month says what came in and what went out; a single net hid both. */}
+                    <span className="ml-auto text-meta text-ink-dim whitespace-nowrap" data-testid="month-in-out">
+                      In <span className="num font-semibold text-sage">{fmt(group.inflow, profile.baseCurrency)}</span>
+                      <span aria-hidden> · </span>Out <span className="num font-semibold text-ink">{fmt(group.outflow, profile.baseCurrency)}</span>
                     </span>
                     <button
                       type="button"
@@ -514,21 +576,27 @@ export default function Transactions() {
                       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
                     >
                       <ChevronDown
-                        size={13}
-                        strokeWidth={2.2}
-                        className={`text-ink-mid transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
+                        size={14}
+                        className={`icon-strong text-ink-mid transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
                       />
                     </button>
                   </div>
                   {!isCollapsed && (
                     <div id={regionId} className="mt-1.5 rounded-r2 overflow-hidden" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-                      {group.items.map(item => (
-                        <TxnRow
-                          key={item.txn.id}
-                          txn={item.txn}
-                          showActions={!item.projected}
-                          onEdit={openEditTxn}
-                        />
+                      {/* v10.148.0 (Part B) — days inside the month: the date once; "spent" only for a day with two or more spends. */}
+                      {byDay(group.items, profile.baseCurrency).map(day => (
+                        <DayGroup key={day.date} date={day.date} spent={day.spent} planned={day.planned}
+                          currency={profile.baseCurrency} dateFormat={profile.dateFormat}>
+                          {day.items.map(item => (
+                            <TxnRow
+                              key={item.txn.id}
+                              txn={item.txn}
+                              showActions={!item.projected}
+                              onEdit={openEditTxn}
+                              dateShown={false}
+                            />
+                          ))}
+                        </DayGroup>
                       ))}
                     </div>
                   )}
@@ -540,12 +608,12 @@ export default function Transactions() {
               <div className="py-2.5 flex flex-col items-center gap-1.5">
                 <button
                   onClick={() => setVisibleMonths(c => c + MONTHS_PER_PAGE)}
-                  className="min-h-[44px] px-4 rounded-pill border-none cursor-pointer font-display font-semibold text-[12.5px]"
+                  className="min-h-[44px] px-4 rounded-pill border-none cursor-pointer font-display font-semibold text-small"
                   style={{ color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
                 >
                   Load previous {MONTHS_PER_PAGE} months
                 </button>
-                <span className="text-[12px] text-ink-dim">
+                <span className="text-meta text-ink-dim">
                   Showing {visibleGroups.length} of {monthGroups.length} months
                 </span>
               </div>
@@ -555,25 +623,40 @@ export default function Transactions() {
       </Panel>
       </div>
 
-      {/* Board B D1 — desktop right rail: month summary + heat calendar. */}
+      {/* Board B D1 — desktop right rail: month summary + heat calendar. v10.148.0 (H5): while a search is on,
+          the summary is the RESULTS' (count and total), and the calendar dims — it does not filter by the search. */}
       <aside className="hidden lg:flex flex-col gap-3.5 lg:sticky lg:top-[124px]">
+        {searchSummary ? (
+          <div className="rounded-r3 p-4" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }} data-testid="search-summary-rail">
+            <div className="mono-label mb-2">Search results</div>
+            <div className="flex justify-between items-center py-1 text-small">
+              <span className="text-ink-dim">Entries</span><b className="num text-ink">{searchSummary.count}</b>
+            </div>
+            <div className="flex justify-between items-center py-1 text-small">
+              <span className="text-ink-dim">Total</span>
+              <b className={`num ${searchSummary.net >= 0 ? 'text-sage' : 'text-ink'}`}>{fmtSigned(searchSummary.net, profile.baseCurrency)}</b>
+            </div>
+          </div>
+        ) : (
         <div className="rounded-r3 p-4" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
           <div className="mono-label mb-2">{monthName(nowMonthKey())} summary</div>
-          <div className="flex justify-between items-center py-1 text-[13px]">
+          <div className="flex justify-between items-center py-1 text-small">
             <span className="text-ink-dim">In</span>
             <b className="num text-sage">{fmt(railMonth.income, profile.baseCurrency)}</b>
           </div>
-          <div className="flex justify-between items-center py-1 text-[13px]">
+          <div className="flex justify-between items-center py-1 text-small">
             <span className="text-ink-dim">Out</span>
             <b className="num text-ink">{fmt(railMonth.expense, profile.baseCurrency)}</b>
           </div>
-          <div className="flex justify-between items-center py-1 text-[13px]">
+          <div className="flex justify-between items-center py-1 text-small">
             <span className="text-ink-dim">Net</span>
             <b className={`num ${railMonth.income - railMonth.expense >= 0 ? 'text-sage' : 'text-terra'}`}>
               {fmtSigned(railMonth.income - railMonth.expense, profile.baseCurrency)}
             </b>
           </div>
         </div>
+        )}
+        <div className={searchSummary ? 'opacity-50 transition-opacity' : 'transition-opacity'}>
         <TxnCalendar
           transactions={txns}
           schedules={schedules}
@@ -583,6 +666,7 @@ export default function Transactions() {
           currency={profile.baseCurrency}
           mini
         />
+        </div>
       </aside>
       </div>
 

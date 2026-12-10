@@ -55,7 +55,7 @@ test.describe('Insights with recorded activity', () => {
       await expect(next.getByText('May 2026').first()).toBeVisible();   // v10.147.0: periods read as words (periodLabel)
       // Aurora 4.0 INS2 — one primary link per row; the lesson and the basis are under ⋯.
       await next.getByRole('article').first().getByRole('button', { name: /^More for / }).click();
-      await expect(page.getByRole('menuitem', { name: 'Calculation basis', exact: true })).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: 'How this is worked out', exact: true })).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.getByRole('heading', { name: 'Learn about this', exact: true })).toBeVisible();
 

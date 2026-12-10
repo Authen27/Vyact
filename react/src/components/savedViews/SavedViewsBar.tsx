@@ -99,7 +99,7 @@ function SavedViewsBarInner({ page, filters, onApply }: SavedViewsBarProps) {
       <div className="relative">
         <button
           type="button"
-          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-[11.5px] flex items-center gap-1.5 flex-shrink-0"
+          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
           style={picker || views.length
             ? { color: 'var(--accent-text)', boxShadow: 'var(--neu-inset)', background: 'color-mix(in srgb, var(--accent) 10%, var(--canvas))' }
             : { color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
@@ -114,7 +114,7 @@ function SavedViewsBarInner({ page, filters, onApply }: SavedViewsBarProps) {
         {picker && (
           <div role="listbox" className="absolute right-0 z-30 mt-1.5 w-72 rounded-r3 p-1.5" style={{ background: 'var(--glass-strong)', backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', border: '1px solid var(--glass-line)', boxShadow: 'var(--cast-3)' }}>
             {views.length === 0 && (
-              <div className="px-3 py-4 text-xs text-ink-dim text-center">
+              <div className="px-3 py-4 text-meta text-ink-dim text-center">
                 No saved views yet. Save the current filters to reuse later.
               </div>
             )}
@@ -122,7 +122,7 @@ function SavedViewsBarInner({ page, filters, onApply }: SavedViewsBarProps) {
               <div key={v.id} className="flex items-center gap-1 group">
                 <button
                   type="button"
-                  className="flex-1 flex items-center gap-2 px-2 py-1.5 rounded-r2 text-[0.84rem] text-ink text-left hover:bg-[var(--glass-hi)]"
+                  className="flex-1 flex items-center gap-2 px-2 py-1.5 rounded-r2 text-body text-ink text-left hover:bg-[var(--glass-hi)]"
                   onClick={() => apply(v)}
                 >
                   <Check className="w-3.5 h-3.5 opacity-0" />
@@ -145,7 +145,7 @@ function SavedViewsBarInner({ page, filters, onApply }: SavedViewsBarProps) {
 
       <button
         type="button"
-        className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-[11.5px] flex items-center gap-1.5 flex-shrink-0"
+        className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
         style={{ color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         onClick={() => setSaving(true)}
       >
@@ -155,7 +155,7 @@ function SavedViewsBarInner({ page, filters, onApply }: SavedViewsBarProps) {
 
       {saving && (
         <div role="dialog" aria-label="Save view" className="absolute right-0 top-full mt-1.5 z-40 w-80 rounded-r3 p-3" style={{ background: 'var(--glass-strong)', backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', border: '1px solid var(--glass-line)', boxShadow: 'var(--cast-3)' }}>
-          <h4 className="text-[0.84rem] font-semibold text-ink mb-2">Save current filters</h4>
+          <h4 className="text-body font-semibold text-ink mb-2">Save current filters</h4>
           <input
             autoFocus
             value={name}
@@ -164,15 +164,15 @@ function SavedViewsBarInner({ page, filters, onApply }: SavedViewsBarProps) {
             className="input w-full mb-2"
             onKeyDown={e => { if (e.key === 'Enter') void save(); if (e.key === 'Escape') setSaving(false); }}
           />
-          <label className="flex items-start gap-2 text-[0.72rem] text-ink-mid mb-3">
+          <label className="flex items-start gap-2 text-meta text-ink-mid mb-3">
             <input type="checkbox" checked={shared} onChange={e => setShared(e.target.checked)} className="mt-0.5" />
             <span>
               Share with household. <em className="text-ink-dim">Search terms, member ids, and transaction ids are stripped before saving regardless of this toggle.</em>
             </span>
           </label>
           <div className="flex gap-2 justify-end">
-            <button type="button" className="btn-ghost text-xs py-1.5 px-3" onClick={() => { setSaving(false); setName(''); setShared(false); }}>Cancel</button>
-            <button type="button" className="btn-primary text-xs py-1.5 px-3" onClick={() => void save()}>Save</button>
+            <button type="button" className="btn-ghost text-meta py-1.5 px-3" onClick={() => { setSaving(false); setName(''); setShared(false); }}>Cancel</button>
+            <button type="button" className="btn-primary text-meta py-1.5 px-3" onClick={() => void save()}>Save</button>
           </div>
         </div>
       )}

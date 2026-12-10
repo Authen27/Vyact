@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import FormPage from '../ui/FormPage';
+import FormFooter from '../ui/FormFooter';
+import DateField from '../ui/DateField';
 import Chip from '../ui/Chip';
 import { Field, Select } from '../ui/Input';
 import SegmentedControl from '../ui/SegmentedControl';
@@ -14,17 +16,15 @@ import {
   INCOME_CATEGORIES,
   CATEGORIES_BY_TYPE,
   CURRENCIES,
-  getCat,
 } from '../../constants';
-import { buildAccountsFromStore, resolveAccount, editSeedAccount, ACCOUNT_REQUIRED_TYPES, notInvestment, txnAccountLabel } from '../../lib/accounts';
-import { confirmSheet } from '../../lib/confirmSheet';
-import { deleteTransactionRequest } from '../../lib/confirmCopy';
+import { buildAccountsFromStore, resolveAccount, editSeedAccount, ACCOUNT_REQUIRED_TYPES, notInvestment } from '../../lib/accounts';
 import TimeDial from '../ui/TimeDial';
 import { accountValueOf } from '../../lib/accountBalance';
-import { PAYMENT_MODE_LABEL } from '../../lib/accountsView';
+import { paymentModeLabel } from '../../lib/accountsView';
 import { LoanPaymentRefused, loanErrorMessage } from '../../lib/loanSchedule';
 import { recentCategories, suggestCategory, type CategorySuggestion } from '../../lib/categorySuggest';
 import { buildTxn, undoableNewTxn, txnFieldErrors, type TxnField } from '../../lib/txnBuild';
+import { confirmAndDeleteTxn, markJustSaved } from '../../lib/txnDelete';
 import type { Transaction, TxnType, Recurrence, PaymentMode, LoanDue } from '../../types';
 
 interface Props {
@@ -409,6 +409,7 @@ export default function TransactionFormModal(props: Props) {
       return;
     }
     const { txn, loan } = built;
+    markJustSaved(txn.id);   // v10.148.0 (motion spec E) — the list washes the new row in
 
     setSaving(true);
     try {
@@ -464,58 +465,31 @@ export default function TransactionFormModal(props: Props) {
 
   async function del() {
     if (!initial) return;
-    // Aurora 4.0 CF3 — a sheet naming the entry and where it comes off.
-    const st = useStore.getState();
-    const category = initial.category && initial.type !== 'transfer' && initial.type !== 'investment' ? getCat(initial.category).label : null;
-    const where = [category, txnAccountLabel(initial, st.accounts, st.assets, st.debts)].filter(Boolean).join(' and ');
-    const ok = await confirmSheet(deleteTransactionRequest({
-      name: initial.description?.trim() ?? '', amount: fmt(Math.abs(initial.amount), initial.currency), where,
-    }));
-    if (!ok) return;
-    try {
-      await removeTransaction(initial.id);
-      toast('Transaction deleted', 'info');
-      onClose();
-    } catch (e) {
-      toast(`Delete failed: ${(e as Error).message}`, 'error');
-    }
+    // Aurora 4.0 CF3 — a sheet naming the entry and where it comes off. v10.148.0: shared with a row's swipe.
+    if (await confirmAndDeleteTxn(initial)) onClose();
   }
 
   // The current value may be a legacy method not in the derived list — keep it selectable.
   const currentAccount = resolveAccount(form.paymentMethod, assets, debts);
   const currentInList = accounts.some(a => a.value === form.paymentMethod);
   const typeMeta = TYPE_CHIPS.find(t => t.type === form.type);
-  const modalTitle = `${initial ? 'Edit' : 'Add'} ${typeMeta?.label ?? 'transaction'}`;
+  // v10.148.0 (design audit M5) — sentence case: "Add expense", "Edit income".
+  const modalTitle = `${initial ? 'Edit' : 'Add'} ${(typeMeta?.label ?? 'transaction').toLowerCase()}`;
   const currencySymbol = CURRENCIES[form.currency]?.symbol ?? '$';
   const todayStr = today();
   const yStr = yesterdayStr();
 
 
-  /* Aurora 4.0 F2 — "Save {type}" with "Save & add another" as a secondary button beside it (was a
-     plain-text link under it). An edit keeps Delete as the quiet link below. */
+  /* v10.148.0 (design audit H2/M5) — the shared footer: [Cancel] [Add & start another] [Add expense]; an edit
+     says "Save changes" and keeps Delete as the quiet link below. */
   const footer = (
-    <div>
-      <div className="flex gap-2">
-        <button type="button" onClick={() => persist(false)} disabled={saving}
-          className="btn-primary flex-1 disabled:opacity-60">
-          {saving ? 'Saving…' : initial ? `Update ${form.type}` : `Save ${form.type}`}
-        </button>
-        {!initial && (
-          <button type="button" onClick={() => persist(true)} disabled={saving}
-            className="btn-secondary flex-1 disabled:opacity-60">
-            Save &amp; add another
-          </button>
-        )}
-      </div>
-      {initial && (
-        <div className="text-center mt-2">
-          <button type="button" onClick={del}
-            className="ui-action text-terra hover:underline min-h-[44px]">
-            Delete
-          </button>
-        </div>
-      )}
-    </div>
+    <FormFooter
+      onCancel={onClose}
+      saving={saving}
+      primary={{ label: initial ? 'Save changes' : `Add ${form.type}`, onClick: () => void persist(false) }}
+      secondary={initial ? undefined : { label: 'Add & start another', onClick: () => void persist(true) }}
+      destructive={initial ? { label: 'Delete', onClick: () => void del() } : undefined}
+    />
   );
   const member = members.find(m => m.id === form.memberId);
   const detailsLine = [
@@ -568,11 +542,11 @@ export default function TransactionFormModal(props: Props) {
               </Select>
             </Field>
           ) : (
-            <p className="text-[0.72rem] text-ink-dim">No loans yet — add one on the Debts page first.</p>
+            <p className="text-meta text-ink-dim">No loans yet — add one on the Debts page first.</p>
           )}
           {/* W4f (D19) — what is due, exactly as the server will accept it. */}
           {!initial && emiDue && !emiDue.paidOff && (
-            <div className="mt-2 text-[0.72rem] text-ink-mid flex items-center gap-2 flex-wrap">
+            <div className="mt-2 text-meta text-ink-mid flex items-center gap-2 flex-wrap">
               <span>EMI #{emiDue.instalmentNo}{emiDue.dueDate ? ` due ${emiDue.dueDate}` : ''}: {fmt(emiDue.remaining, form.currency)}{emiDue.started ? ' left' : ''}</span>
               {parseAmount(form.amount) !== emiDue.remaining && (
                 <button type="button" className="underline text-accent"
@@ -605,9 +579,8 @@ export default function TransactionFormModal(props: Props) {
           <Chip on={form.date === yStr} onClick={() => setForm(f => ({ ...f, date: yStr }))}>Yesterday</Chip>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <input type="date" value={form.date}
-            onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-            className="input h-[44px] py-0 px-3 w-full min-w-0" aria-label="Pick a date" />
+          {/* v10.148.0 (design audit H6) — shown in the household's date format, not the browser's mm/dd/yyyy. */}
+          <DateField label="Pick a date" value={form.date} onChange={v => setForm(f => ({ ...f, date: v }))} />
           <button type="button" onClick={() => setShowTimeDial(v => !v)}
             className="input h-[44px] py-0 px-3 w-full min-w-0 flex items-center justify-center gap-1.5 num"
             aria-label="Pick a time" aria-expanded={showTimeDial}>
@@ -637,7 +610,7 @@ export default function TransactionFormModal(props: Props) {
       {payingModes.length > 0 && <Field label="Payment mode">
         <Select value={form.paymentMode} onChange={e => setForm(f => ({ ...f, paymentMode: e.target.value as PaymentMode | '' }))}>
           <option value="">Not specified</option>
-          {payingModes.map(mode => <option key={mode} value={mode}>{PAYMENT_MODE_LABEL[mode]}</option>)}
+          {payingModes.map(mode => <option key={mode} value={mode}>{paymentModeLabel(mode, profile.baseCurrency)}</option>)}
         </Select>
       </Field>}
 
@@ -666,8 +639,8 @@ export default function TransactionFormModal(props: Props) {
           onClick={() => setShowDetails(v => !v)}
           className="well w-full min-h-[48px] px-3.5 py-2 flex items-center justify-between gap-3 text-left">
           <span className="min-w-0">
-            <span className="block text-[13.5px] font-medium text-ink">More details</span>
-            <span className="block text-[12px] text-ink-dim truncate">{detailsLine}</span>
+            <span className="block text-body font-medium text-ink">More details</span>
+            <span className="block text-meta text-ink-dim truncate">{detailsLine}</span>
           </span>
           <ChevronDown size={16} aria-hidden className={`text-ink-dim flex-shrink-0 transition-transform ${showDetails ? 'rotate-180' : ''}`} />
         </button>
@@ -683,14 +656,14 @@ export default function TransactionFormModal(props: Props) {
             {/* W3b (v10.66.0; owner decision D14) — every transaction is in the household's currency; an
                 edited legacy row is saved in it too (it already counted at face value). Nothing converts. */}
             <div className="mt-4">
-              <label className="flex items-center gap-2 text-[0.84rem] text-ink-mid cursor-pointer select-none min-h-[44px]">
+              <label className="flex items-center gap-2 text-body text-ink-mid cursor-pointer select-none min-h-[44px]">
                 <input type="checkbox" checked={form.excluded}
                   onChange={e => setForm(f => ({ ...f, excluded: e.target.checked }))} />
                 <span>Exclude from household totals and charts</span>
               </label>
               {/* W0 (FE-PUB-01) — this used to say "🔒 Private", but the entry stays visible to
                   every member; only the totals leave it out. Say exactly that. */}
-              <p className="ml-6 text-[12px] text-ink-dim leading-snug">
+              <p className="ml-6 text-meta text-ink-dim leading-snug">
                 Everyone in the household can still see this entry.
               </p>
             </div>

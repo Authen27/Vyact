@@ -88,12 +88,12 @@ export default function TxnCalendar({
           <ChevronLeft size={14} />
         </button>
         <div className="flex items-center gap-2">
-          <span className="font-display font-semibold text-ink text-[13.5px]">{monthName(viewMonth)}</span>
+          <span className="font-display font-semibold text-ink text-body">{monthName(viewMonth)}</span>
           {viewMonth !== nowMonthKey() && (
             <button
               type="button"
               onClick={() => setViewMonth(nowMonthKey())}
-              className="font-mono text-[0.6875rem] tracking-wider uppercase text-coral hover:underline"
+              className="font-mono text-caption tracking-wider uppercase text-coral hover:underline"
             >
               Today
             </button>
@@ -112,7 +112,7 @@ export default function TxnCalendar({
 
       <div className="grid grid-cols-7 gap-[3px]">
         {WEEKDAYS.map((w, i) => (
-          <div key={`h${i}`} className="text-center font-mono text-[11px] tracking-[0.08em] uppercase text-ink-dim py-[3px]">
+          <div key={`h${i}`} className="text-center font-mono text-caption tracking-[0.08em] uppercase text-ink-dim py-[3px]">
             {w}
           </div>
         ))}
@@ -157,7 +157,7 @@ export default function TxnCalendar({
             >
               <span style={isSelected ? { color: 'var(--accent-text)' } : undefined}>{d}</span>
               {hasRecurring && (
-                <span aria-hidden className="absolute top-[3px] right-[5px] text-[11px] text-ink-dim leading-none">↻</span>
+                <span aria-hidden className="absolute top-[3px] right-[5px] text-caption text-ink-dim leading-none">↻</span>
               )}
               {(heat > 0 || incomeAmt > 0) && (
                 <span className="absolute bottom-[4px] flex gap-[2.5px]">
@@ -175,7 +175,7 @@ export default function TxnCalendar({
       </div>
 
       {!mini && (
-        <div className="mt-2.5 font-mono text-[0.6875rem] tracking-wider uppercase text-ink-dim">
+        <div className="mt-2.5 font-mono text-caption tracking-wider uppercase text-ink-dim">
           {loggedCount}/{daysInMonth} days logged · tap a day to filter
         </div>
       )}

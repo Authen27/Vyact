@@ -15,9 +15,9 @@ import { CategoryDonut } from '../components/charts/DonutCharts';
 import {
   selectMonthlyData, selectInsights,
   selectSpendByCategory, selectRecentTxns, selectNetWorth,
-  selectMonthlyDebtPayment,
+  selectMonthlyDebtPayment, selectMonthProjection,
 } from '../lib/selectors';
-import { fmtShort, monthName, nowMonthKey, today, formatDate } from '../lib/format';
+import { fmtShort, monthName, nowMonthKey, shortDate, today } from '../lib/format';
 import { monthlyData } from '../lib/calculations';
 import { budgetLinesNow, monthOutlook } from '../lib/budgetProgress';
 import { debtToIncomePct, pctLabel } from '../lib/ratios';
@@ -55,13 +55,20 @@ export default function Dashboard() {
   const myRole = useStore(s => s.myRole);
   // FR2 — the estimate from setup leads the heroes until real activity replaces it.
   const [baseline, dismissBaseline] = useStartingBaseline();
+  // v10.148.0 (Android UX audit #21) — which hero card is in view on a phone, for the page dots.
+  const [heroIdx, setHeroIdx] = useState(0);
   // `rates` stays a live subscription: the selectors return derived values, not
   // raw collections, and the budget progress (lib/budgetProgress) reads it.
   const rates = useStore(s => s.rates);
 
   const mk = nowMonthKey();
   const month = useStore(selectMonthlyData(mk));
-  const rate = month.income > 0 ? Math.round((month.income - month.expense) / month.income * 100) : 0;
+  // v10.148.0 (design audit H1) — the month is rarely over: income and spending are "so far", and the
+  // savings rate is the one the month heads for (spending so far + bills still due + everyday spending at
+  // its daily rate; lib/budgetProgress monthOutlook, shared with the chips and the budget verdict).
+  const projection = useStore(selectMonthProjection);
+  const projectedExpense = month.expense + Math.max(0, projection.projected - projection.spent);
+  const rate = month.income > 0 ? Math.round((month.income - projectedExpense) / month.income * 100) : 0;
   const insights = useStore(selectInsights);
   const spend = useStore(selectSpendByCategory(mk));
   const donutData = Object.entries(spend).map(([catId, amount]) => ({ catId, amount }));
@@ -143,19 +150,26 @@ export default function Dashboard() {
       };
     }
     if (month.income > 0) {
-      const saved = month.income - month.expense;
-      const good = saved >= 0;
+      // H1 — what the month heads for, not what the first days of it look like.
+      const kept = month.income - projectedExpense;
+      const good = kept >= 0;
       return {
         good,
         text: good ? (
-          <>You've kept <b style={{ color: 'var(--good-text)' }}>{fmtShort(saved, baseCur)}</b> this month — {rate}% of income.</>
+          <>This month heads for <b style={{ color: 'var(--good-text)' }}>{fmtShort(kept, baseCur)}</b> kept — about {rate}% of income.</>
         ) : (
-          <>You've overspent <b style={{ color: 'var(--warn-text)' }}>{fmtShort(-saved, baseCur)}</b> this month.</>
+          <>At this pace, spending passes income by <b style={{ color: 'var(--warn-text)' }}>{fmtShort(-kept, baseCur)}</b> this month.</>
         ),
       };
     }
     return null;
-  }, [outlook, month.income, month.expense, rate, baseCur]);
+  }, [outlook, month.income, projectedExpense, rate, baseCur]);
+
+  // v10.148.0 (design audit L6) — the greeting carries the month's state when there is one to say.
+  const verdictWords = outlook?.verdict === 'under' ? 'on track this month'
+    : outlook?.verdict === 'close' ? 'close to budget this month'
+    : outlook?.verdict === 'over' ? 'heading over budget this month'
+    : null;
 
   return (
     <div className="ui-pilot dashboard-stack" data-testid="dashboard-pilot">
@@ -163,7 +177,11 @@ export default function Dashboard() {
           tab bar's + adds a transaction, so there is no header + here. */}
       <PageHead
         flush
-        title={(() => { const who = (profile.name || '').trim().split(/\s+/)[0]; return who ? `${greet()}, ${who}` : greet(); })()}
+        title={(() => {
+          const who = (profile.name || '').trim().split(/\s+/)[0];
+          const hello = who ? `${greet()}, ${who}` : greet();
+          return verdictWords ? `${hello} — ${verdictWords}` : hello;
+        })()}
         subtitle={<>Family finance overview · {monthName(mk)}</>}
         action={{ label: 'Add transaction', icon: true, entity: 'transaction', headerPlus: false, onClick: () => openAddTxn() }}
       />
@@ -180,8 +198,8 @@ export default function Dashboard() {
             boxShadow: `inset 0 0 0 1px color-mix(in srgb, hsl(var(${banner.good ? '--sage' : '--honey'})) 24%, transparent)`,
           }}
         >
-          <span className="text-[15px]" style={{ color: `hsl(var(${banner.good ? '--sage' : '--honey'}))` }}>✦</span>
-          <span className="text-[13px] font-medium text-ink">{banner.text}</span>
+          <span className="text-lead" style={{ color: `hsl(var(${banner.good ? '--sage' : '--honey'}))` }}>✦</span>
+          <span className="text-small font-medium text-ink">{banner.text}</span>
         </div>
       )}
 
@@ -189,7 +207,8 @@ export default function Dashboard() {
           (Cash flow, then Net worth peeks in beside it); desktop shows the
           pair side by side. One instance of each hero: flex+snap collapses to
           a 2-col grid at sm. */}
-      <div data-testid="dashboard-heroes" className="flex sm:grid sm:grid-cols-2 gap-section-content overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
+      <div data-testid="dashboard-heroes" className="flex sm:grid sm:grid-cols-2 gap-section-content overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}
+        onScroll={e => { const el = e.currentTarget; const max = el.scrollWidth - el.clientWidth; setHeroIdx(max > 0 && el.scrollLeft > max / 2 ? 1 : 0); }}>
         <div className="snap-start shrink-0 basis-[86%] sm:basis-auto sm:shrink">
           {baseline
             ? <EstimateHero baseline={baseline} onDismiss={dismissBaseline} />
@@ -199,6 +218,12 @@ export default function Dashboard() {
           <NetWorthHero ta={ta} tl={tl} baseCur={baseCur} />
         </div>
       </div>
+      {/* Phones: two dots say there is a second card to swipe to. */}
+      <div className="sm:hidden flex justify-center gap-1.5 -mt-1 mb-1" aria-hidden>
+        {[0, 1].map(i => (
+          <span key={i} className="h-1.5 rounded-full transition-all" style={{ width: heroIdx === i ? 14 : 6, background: heroIdx === i ? 'var(--accent)' : 'var(--ff-line-2)' }} />
+        ))}
+      </div>
 
       {/* Aurora 4.0 FR1 — "Finish setting up", after a real onboarding only. */}
       <SetupChecklist />
@@ -207,7 +232,7 @@ export default function Dashboard() {
           here as "What to look at", with See all. */}
       {insights.length > 0 && (
         <div className="sm:hidden" data-testid="dashboard-look-at">
-          <Panel title="What to look at" action={<Link to="/insights" className="text-[13px] font-medium text-coral hover:opacity-70">See all</Link>}>
+          <Panel title="What to look at" action={<Link to="/insights" className="text-small font-medium text-coral hover:opacity-70">See all</Link>}>
             {insights.slice(0, 2).map((c, i) => {
               const tone = c.cls === 'chip-good' ? 'hsl(var(--sage))'
                          : c.cls === 'chip-warn' ? 'hsl(var(--honey))'
@@ -216,8 +241,8 @@ export default function Dashboard() {
               const body = (
                 <div className={`relative py-3 pr-4 pl-[18px] ${i ? 'border-t border-line' : ''}`}>
                   <span aria-hidden className="absolute left-0 top-[12px] bottom-[12px] w-[3px] rounded-r" style={{ background: tone }} />
-                  <div className="text-[13.5px] font-medium text-ink leading-snug">{c.icon} {c.text}</div>
-                  {c.detail && <div className="text-[13px] text-ink-mid mt-1 leading-relaxed">{c.detail}</div>}
+                  <div className="text-body font-medium text-ink leading-snug">{c.icon} {c.text}<InsightInfo info={c.info} /></div>
+                  {c.detail && <div className="text-small text-ink-mid mt-1 leading-relaxed">{c.detail}</div>}
                 </div>
               );
               return c.to ? <Link key={i} to={c.to} className="block">{body}</Link> : <div key={i}>{body}</div>;
@@ -233,17 +258,19 @@ export default function Dashboard() {
             <MetricTile
               to={`/transactions?type=income&month=${mk}`} label={t('monthly-income')}
               spine="hsl(var(--sage))"
-              value={<AnimatedMoney amount={month.income} currency={baseCur} maxChars={9} className="text-sage" />}
+              value={<AnimatedMoney viewKey="dash-income" amount={month.income} currency={baseCur} maxChars={9} className="text-sage" />}
             />
             <MetricTile
               to={`/transactions?type=expense&month=${mk}`} label={t('monthly-expenses')}
               spine="var(--ff-ink-3)"
-              value={<AnimatedMoney amount={month.expense} currency={baseCur} maxChars={9} />}
+              value={<AnimatedMoney viewKey="dash-spent" amount={month.expense} currency={baseCur} maxChars={9} />}
+              sub={projectedExpense > month.expense + 0.5 ? <>Heading for about {fmtShort(projectedExpense, baseCur)}</> : undefined}
             />
             <MetricTile
               to="/reports?from=savings" label={t('savings-rate')}
               spine={rate >= 20 ? 'hsl(var(--sage))' : rate >= 0 ? 'hsl(var(--honey))' : 'hsl(var(--terra))'}
               value={<span className={rate >= 20 ? 'text-sage' : rate >= 0 ? 'text-honey' : 'text-terra'}>{rate}%</span>}
+              sub={month.income > 0 ? 'Projected for the month' : undefined}
             />
           </div>
           {insights.length > 0 && (
@@ -256,8 +283,8 @@ export default function Dashboard() {
                 const body = (
                   <div className="relative py-2 pr-4 pl-[18px] h-full">
                     <span aria-hidden className="absolute left-0 top-[10px] bottom-[10px] w-[3px] rounded-r" style={{ background: tone }} />
-                    <div className="text-[13px] font-medium text-ink leading-snug">{c.icon} {c.text}</div>
-                    {c.detail && <div className="text-[13px] text-ink-mid mt-2 leading-relaxed">{c.detail}</div>}
+                    <div className="text-small font-medium text-ink leading-snug">{c.icon} {c.text}<InsightInfo info={c.info} /></div>
+                    {c.detail && <div className="text-small text-ink-mid mt-2 leading-relaxed">{c.detail}</div>}
                   </div>
                 );
                 return (
@@ -275,7 +302,7 @@ export default function Dashboard() {
       <div data-testid="dashboard-details" className="grid lg:grid-cols-3 gap-x-section-content gap-y-section">
         <Panel
           title={t('budget-progress')}
-          action={<Link to="/budgets" className="text-[13px] font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
+          action={<Link to="/budgets" className="text-small font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
         >
           {budgetNow.lines.length === 0 && budgetNow.notPlanned.length === 0 ? (
             // Aurora 4.0 FR3 — say what is missing and offer the one action.
@@ -296,12 +323,12 @@ export default function Dashboard() {
                 const color = pct > 100 ? 'hsl(var(--terra))' : pct >= 80 ? 'hsl(var(--honey))' : 'hsl(var(--sage))';
                 return (
                   <div key={`${line.budgetId}:${line.category}`} className="mb-3 last:mb-1.5">
-                    <div className="flex justify-between items-center mb-1.5 text-[12.5px] gap-2">
+                    <div className="flex justify-between items-center mb-1.5 text-small gap-2">
                       <span className="text-ink truncate">{cat.icon} {cat.label}{line.annual ? <span className="text-ink-dim"> · this year</span> : null}</span>
                       <span className="num text-ink-mid flex-shrink-0">{fmtShort(line.spent, baseCur)} / {fmtShort(line.limit, baseCur)}</span>
                     </div>
                     <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}>
-                      <div className="h-full rounded-full chart-grow transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
+                      <div className="h-full rounded-full chart-grow" style={{ width: `${pct}%`, background: color }} />
                     </div>
                   </div>
                 );
@@ -310,18 +337,18 @@ export default function Dashboard() {
                 const cat = getCat(line.category);
                 return (
                   <div key={`np:${line.category}`} data-testid="dashboard-not-planned" className="mb-3 last:mb-1.5">
-                    <div className="flex justify-between items-center mb-1.5 text-[12.5px] gap-2">
+                    <div className="flex justify-between items-center mb-1.5 text-small gap-2">
                       <span className="text-ink truncate">{cat.icon} {cat.label}</span>
                       <span className="num text-terra flex-shrink-0">{fmtShort(line.spent, baseCur)} over · not planned</span>
                     </div>
                     <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}>
-                      <div className="h-full rounded-full chart-grow transition-[width] duration-500" style={{ width: '100%', background: 'hsl(var(--terra))' }} />
+                      <div className="h-full rounded-full chart-grow" style={{ width: '100%', background: 'hsl(var(--terra))' }} />
                     </div>
                   </div>
                 );
               })}
               {budgetNow.notPlanned.length > 3 && (
-                <p className="text-[11.5px] text-ink-dim mb-1.5">
+                <p className="text-meta text-ink-dim mb-1.5">
                   +{budgetNow.notPlanned.length - 3} more not planned · <Link to="/budgets" className="text-coral">see Budgets</Link>
                 </p>
               )}
@@ -331,7 +358,7 @@ export default function Dashboard() {
 
         <Panel
           title={t('recent-transactions')}
-          action={<Link to="/transactions" className="text-[13px] font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
+          action={<Link to="/transactions" className="text-small font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
         >
           {recent.length === 0 ? (
             <EmptyState compact message="Nothing logged yet." action={{ label: 'Add your first expense', onClick: () => openAddTxn({ type: 'expense' }) }} />
@@ -341,7 +368,7 @@ export default function Dashboard() {
         </Panel>
 
         <Panel title={t('spending-by-category')} sub={t('this-month')}
-          action={<Link to="/reports" className="text-[13px] font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}>
+          action={<Link to="/reports" className="text-small font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}>
           {donutData.length === 0
             ? <EmptyState compact message="No spending recorded this month." />
             : <CategoryDonut data={donutData} currency={baseCur} monthKey={mk} />
@@ -353,7 +380,7 @@ export default function Dashboard() {
       {FEATURES.dashboard.showDebtSummary && <div data-testid="dashboard-debt-summary">
         <Panel
           title={t('debt-overview')}
-          action={<Link to="/debts" className="text-[13px] font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
+          action={<Link to="/debts" className="text-small font-medium text-coral hover:opacity-70">{t('view-all')}</Link>}
         >
           {debts.length === 0 ? (
             <EmptyState compact message="Debt-free — nothing owed." />
@@ -382,7 +409,7 @@ export default function Dashboard() {
 
 function Row({ label, value, valueClass = '' }: { label: string; value: ReactNode; valueClass?: string }) {
   return (
-    <div className="flex justify-between items-center text-[0.84rem] gap-2 min-w-0">
+    <div className="flex justify-between items-center text-body gap-2 min-w-0">
       <span className="text-ink-mid flex-shrink-0">{label}</span>
       <span className={`num ${valueClass}`}>{value}</span>
     </div>
@@ -414,8 +441,12 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
   const fill = `${line} L310 94 L10 94 Z`;
 
   const selPt = series[Math.min(sel, series.length - 1)];
-  const avg = nets.reduce((a, b) => a + b, 0) / (nets.length || 1);
-  const vsAvg = Math.abs(avg) > 1 ? Math.round(((selPt.net - avg) / Math.abs(avg)) * 100) : null;
+  // v10.148.0 (design audit H1) — the current month is unfinished: it is marked "in progress" and left out
+  // of the average, which is taken over the five closed months only.
+  const closed = nets.slice(0, -1);
+  const avg = closed.reduce((a, b) => a + b, 0) / (closed.length || 1);
+  const selInProgress = selPt.mk === mk;
+  const vsAvg = !selInProgress && Math.abs(avg) > 1 ? Math.round(((selPt.net - avg) / Math.abs(avg)) * 100) : null;
   const monLabel = (k: string) => monthName(k).split(' ')[0];
 
   const scrub = (clientX: number, el: HTMLElement) => {
@@ -428,9 +459,9 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
       <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded" style={{ background: tone }} />
       <div className="flex justify-between items-start">
         <Link to={`/transactions?month=${mk}`} className="block min-w-0">
-          <div className="mono-label mb-1.5">Cash flow · 6 months</div>
-          <div className="num font-bold text-[30px] leading-tight" style={{ color: good ? 'var(--good-text)' : 'var(--crit-text)' }}>
-            {good ? '+' : ''}<AnimatedMoney amount={net} currency={baseCur} maxChars={10} />
+          <div className="mono-label mb-1.5">Cash flow · this month so far</div>
+          <div className="num font-bold text-display leading-tight" style={{ color: good ? 'var(--good-text)' : 'var(--crit-text)' }}>
+            {good ? '+' : ''}<AnimatedMoney hero viewKey="dash-cashflow" amount={net} currency={baseCur} maxChars={10} />
           </div>
         </Link>
         {/* v10.147.0 (UX audit B) — the "74% kept" pill is gone: the footer below already says "Savings rate 74%",
@@ -448,11 +479,13 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
           className="glass-panel absolute top-0 z-[2] px-2.5 py-1.5 rounded-r2 text-center whitespace-nowrap pointer-events-none"
           style={{ left: `${(X(sel) / 320) * 100}%`, transform: `translateX(${sel === 0 ? '-8%' : sel === series.length - 1 ? '-92%' : '-50%'})` }}
         >
-          <div className="num text-[12px] font-bold leading-tight" style={{ color: selPt.net >= 0 ? 'var(--good-text)' : 'var(--crit-text)' }}>
+          <div className="num text-meta font-bold leading-tight" style={{ color: selPt.net >= 0 ? 'var(--good-text)' : 'var(--crit-text)' }}>
             {monLabel(selPt.mk)} · {selPt.net >= 0 ? '+' : '−'}{fmtShort(Math.abs(selPt.net), baseCur)}
           </div>
-          {vsAvg !== null && (
-            <div className="text-[11px] text-ink-mid leading-tight">✦ {Math.abs(vsAvg)}% {vsAvg >= 0 ? 'above' : 'below'} your 6-mo average</div>
+          {selInProgress ? (
+            <div className="text-caption text-ink-mid leading-tight">Month in progress</div>
+          ) : vsAvg !== null && (
+            <div className="text-caption text-ink-mid leading-tight">✦ {Math.abs(vsAvg)}% {vsAvg >= 0 ? 'above' : 'below'} your 5-month average</div>
           )}
         </div>
         <svg viewBox="0 0 320 96" className="block w-full h-[72px] sm:h-[58px]" preserveAspectRatio="none">
@@ -467,20 +500,20 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
           <path className="chart-line" d={line} fill="none" stroke={tone} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           <circle cx={X(sel)} cy={Y(selPt.net)} r="4.5" fill={tone} stroke="var(--canvas)" strokeWidth="2" />
         </svg>
-        <div className="flex justify-between px-0.5 font-mono text-[11px] tracking-[0.08em] uppercase text-ink-dim">
+        <div className="flex justify-between px-0.5 font-mono text-caption tracking-[0.08em] uppercase text-ink-dim">
           {series.map((s, i) => (
             <span key={s.mk} style={i === sel ? { color: 'var(--ff-ink-2)' } : undefined}>{monLabel(s.mk)}</span>
           ))}
         </div>
       </div>
 
-      <div className="flex gap-[18px] mt-2.5 text-[12.5px] text-ink-mid flex-wrap">
+      <div className="flex gap-[18px] mt-2.5 text-small text-ink-mid flex-wrap">
         <span>In <b className="num text-sage">{fmtShort(month.income, baseCur)}</b></span>
         <span>Out <b className="num text-ink">{fmtShort(month.expense, baseCur)}</b></span>
         {/* Net worth is now its own swipeable card beside this one on mobile
             (and the side-by-side hero on desktop), so the folded footer line
             was removed to avoid showing the figure twice. */}
-        <span>Savings rate <b className={`num ${rate >= 20 ? 'text-sage' : rate >= 0 ? 'text-honey' : 'text-terra'}`}>{rate}%</b></span>
+        <span>Savings rate, projected <b className={`num ${rate >= 20 ? 'text-sage' : rate >= 0 ? 'text-honey' : 'text-terra'}`}>{rate}%</b></span>
       </div>
     </div>
   );
@@ -496,10 +529,10 @@ function NetWorthHero({ ta, tl, baseCur }: { ta: number; tl: number; baseCur: st
       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
       <span aria-hidden className="absolute left-0 top-[14px] bottom-[14px] w-[3px] rounded" style={{ background: 'hsl(var(--denim))' }} />
       <div className="mono-label mb-1.5">Net worth · today</div>
-      <div className={`num font-bold text-[30px] leading-tight ${ta - tl >= 0 ? 'text-ink' : 'text-terra'}`}>
-        <AnimatedMoney amount={ta - tl} currency={baseCur} maxChars={11} />
+      <div className={`num font-bold text-display leading-tight ${ta - tl >= 0 ? 'text-ink' : 'text-terra'}`}>
+        <AnimatedMoney hero viewKey="dash-networth" amount={ta - tl} currency={baseCur} maxChars={11} />
       </div>
-      <div className="flex gap-[18px] mt-2.5 text-[12.5px] text-ink-mid">
+      <div className="flex gap-[18px] mt-2.5 text-small text-ink-mid">
         <span>Assets <b className="num text-sage">{fmtShort(ta, baseCur)}</b></span>
         <span>Liabilities <b className="num text-ink">{fmtShort(tl, baseCur)}</b></span>
       </div>
@@ -507,15 +540,26 @@ function NetWorthHero({ ta, tl, baseCur }: { ta: number; tl: number; baseCur: st
   );
 }
 
-/** Board D1 §.metric — KPI tile with a bottom accent bar. */
-function MetricTile({ label, value, spine, to }: { label: string; value: ReactNode; spine: string; to: string }) {
+/** Board D1 §.metric — KPI tile with a bottom accent bar. v10.148.0: an optional sub-line (the projection). */
+function MetricTile({ label, value, spine, to, sub }: { label: string; value: ReactNode; spine: string; to: string; sub?: ReactNode }) {
   return (
     <Link to={to} className="relative block rounded-r2 px-4 py-3.5 overflow-hidden"
       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
       <span aria-hidden className="absolute left-0 right-0 bottom-0 h-[3px]" style={{ background: spine }} />
       <div className="ui-label mb-related">{label}</div>
-      <div className="num font-bold text-[22px] leading-tight text-ink">{value}</div>
+      <div className="num font-bold text-headline leading-tight text-ink">{value}</div>
+      {sub && <div className="text-meta text-ink-mid mt-1">{sub}</div>}
     </Link>
+  );
+}
+
+/** v10.148.0 (design audit L4) — a chip's definition, once, behind an ⓘ (title + accessible name). */
+function InsightInfo({ info }: { info?: string }) {
+  if (!info) return null;
+  return (
+    <span role="img" aria-label={info} title={info}
+      className="inline-flex items-center justify-center ml-1.5 w-4 h-4 rounded-full text-caption text-ink-dim align-[1px]"
+      style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>i</span>
   );
 }
 
@@ -525,21 +569,23 @@ function RecentRow({ txn, onEdit }: { txn: Transaction; onEdit: (t: Transaction)
   const cat = getCat(txn.category ?? '');
   const emoji = txn.type === 'transfer' ? '🔄' : txn.type === 'investment' ? '📈' : cat.icon;
   const catLabel = txn.type === 'transfer' ? 'Transfer' : txn.type === 'investment' ? 'Investment' : cat.label;
-  const when = txn.date === today() ? 'Today' : formatDate(txn.date);
+  // v10.148.0 (Part B) — "Today", "Fri", "Dec 6": no year this year.
+  const dateFormat = useStore(s => s.profile.dateFormat);
+  const when = shortDate(txn.date, dateFormat);
   const isIncome = txn.type === 'income';
   const isExpense = txn.type === 'expense';
   return (
     <button type="button" onClick={() => onEdit(txn)}
       className="w-full flex items-center gap-[11px] px-4 py-[11px] border-b border-line last:border-b-0 text-left hover:bg-bg3 transition-colors cursor-pointer">
-      <div className="w-[34px] h-[34px] rounded-r2 flex items-center justify-center text-[16px] flex-shrink-0"
+      <div className="w-[34px] h-[34px] rounded-r2 flex items-center justify-center text-lead flex-shrink-0"
         style={{ background: `color-mix(in srgb, ${cat.color || 'hsl(var(--denim))'} 15%, transparent)`, boxShadow: 'var(--neu-sm)' }} aria-hidden>
         {emoji}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="font-medium text-[13.5px] text-ink truncate">{txn.description || catLabel}</div>
-        <div className="text-[12px] text-ink-mid">{catLabel} · {when}</div>
+        <div className="font-medium text-body text-ink truncate">{txn.description || catLabel}</div>
+        <div className="text-meta text-ink-mid">{catLabel} · {when}</div>
       </div>
-      <span className={`num font-semibold text-[13.5px] flex-shrink-0 ${isIncome ? 'text-sage' : 'text-ink'}`}>
+      <span className={`num font-semibold text-body flex-shrink-0 ${isIncome ? 'text-sage' : 'text-ink'}`}>
         {isExpense ? '−' : isIncome ? '+' : ''}<Money amount={txn.split?.isSplit ? txn.split.yourShare : txn.amount} currency={baseCur} maxChars={9} />
       </span>
     </button>

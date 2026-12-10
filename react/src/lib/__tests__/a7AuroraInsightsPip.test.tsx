@@ -109,7 +109,7 @@ describe('A7 · Pip page', () => {
     expect(chat).toMatch(/lg:h-\[calc\(100dvh-8\.5rem\)\]/);
     expect(chat.match(/className=\{CHIP_CLASS\} style=\{CHIP_STYLE\}/g)?.length).toBeGreaterThanOrEqual(2);
     expect(chat).toMatch(/<div className="ui-label mb-1\.5">Ask next<\/div>/);
-    expect(chat).not.toMatch(/<span className="block text-xs text-ink-dim mt-1">Use question<\/span>/);
+    expect(chat).not.toMatch(/<span className="block text-meta text-ink-dim mt-1">Use question<\/span>/);
     expect(chat).toMatch(/data-testid="ask-listening"/);
     expect(chat).toMatch(/placeholder="Ask about your money…"/);   // v10.147.0: Pip answers money questions only
   });

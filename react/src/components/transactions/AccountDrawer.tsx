@@ -53,22 +53,22 @@ export function AccountDrawer({
       <button
         type="button"
         onClick={() => onToggleEnabled(!enabled)}
-        className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm hover:bg-bg3"
+        className="w-full flex items-center gap-2 px-3 py-2 text-left text-body hover:bg-bg3"
         aria-expanded={enabled}
       >
         {enabled ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         <span className="font-medium">Split across accounts</span>
         {enabled && (
           balanced
-            ? <span className="ml-auto inline-flex items-center gap-1 text-xs text-sage"><Check size={12} />Balanced</span>
-            : <span className="ml-auto inline-flex items-center gap-1 text-xs text-honey"><AlertTriangle size={12} />Off by {remaining.toFixed(2)}</span>
+            ? <span className="ml-auto inline-flex items-center gap-1 text-meta text-sage"><Check size={14} />Balanced</span>
+            : <span className="ml-auto inline-flex items-center gap-1 text-meta text-honey"><AlertTriangle size={14} />Off by {remaining.toFixed(2)}</span>
         )}
       </button>
 
       {enabled && (
         <div className="px-3 pb-3 pt-1 space-y-2">
           {splits.length === 0 && (
-            <p className="text-xs text-ink-dim">
+            <p className="text-meta text-ink-dim">
               Add two or more accounts to split this transaction.
             </p>
           )}
@@ -110,22 +110,22 @@ export function AccountDrawer({
             <button
               type="button"
               onClick={addRow}
-              className="inline-flex items-center gap-1 text-xs text-coral hover:underline"
+              className="inline-flex items-center gap-1 text-meta text-coral hover:underline"
             >
-              <Plus size={12} /> Add Account
+              <Plus size={14} /> Add Account
             </button>
             {!balanced && splits.length > 0 && (
               <button
                 type="button"
                 onClick={distributeRemaining}
-                className="text-xs text-coral hover:underline"
+                className="text-meta text-coral hover:underline"
               >
                 Apply remaining to last row
               </button>
             )}
           </div>
 
-          <div className="flex justify-between text-xs text-ink-mid pt-1 border-t border-line">
+          <div className="flex justify-between text-meta text-ink-mid pt-1 border-t border-line">
             <span>Sum: {sum.toFixed(2)}</span>
             <span>Total: {total.toFixed(2)}</span>
           </div>

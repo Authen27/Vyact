@@ -92,7 +92,7 @@ export default function OverflowMenu({ items, label = 'More', ariaLabel, align =
         onClick={() => { setPos(null); setOpen(o => !o); }}
         className="btn-ghost !min-h-[40px] !px-3 inline-flex items-center gap-1.5"
       >
-        <MoreHorizontal size={15} aria-hidden /> {label}
+        <MoreHorizontal size={16} aria-hidden /> {label}
       </button>
       {open && pos && typeof document !== 'undefined' && createPortal(
         <div ref={menu} id={id} role="menu" aria-label={ariaLabel ?? label} data-testid="overflow-menu"
@@ -112,7 +112,7 @@ export default function OverflowMenu({ items, label = 'More', ariaLabel, align =
               role="menuitem"
               disabled={item.disabled}
               onClick={() => { setOpen(false); item.onSelect(); }}
-              className="flex items-center gap-2.5 min-h-[44px] px-3 rounded-r2 text-left text-[14px] hover:bg-bg3 focus:bg-bg3 outline-none disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex items-center gap-2.5 min-h-[44px] px-3 rounded-r2 text-left text-body hover:bg-bg3 focus:bg-bg3 outline-none disabled:opacity-40 disabled:cursor-not-allowed"
               style={item.danger ? { color: 'var(--crit-text)' } : { color: 'hsl(var(--ink))' }}
             >
               {item.icon && <span aria-hidden className="flex-shrink-0">{item.icon}</span>}

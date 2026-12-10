@@ -56,7 +56,7 @@ export default function SettleShareSheet({ target, onClose, onConfirm }: {
       )}>
       {target && (
         <>
-          <p className="text-[0.86rem] text-ink-mid mb-3">
+          <p className="text-body text-ink-mid mb-3">
             <strong className="num text-ink">{fmt(target.amount, target.currency)}</strong> comes off Owed to you and into the
             account you choose. It isn&apos;t income, and your spending on this split stays your share.
           </p>

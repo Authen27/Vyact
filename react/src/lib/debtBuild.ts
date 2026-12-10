@@ -39,7 +39,9 @@ export interface DebtBuildContext {
   newId: () => string;
 }
 
-export type DebtBuild = { ok: true; debt: Partial<Debt> } | { ok: false; error: string };
+/** v10.148.0 (design audit H3) — the field an error belongs to, so the form shows it under that field. */
+export type DebtField = 'name' | 'outstanding' | 'interestRate' | 'emi' | 'fundingAccountId' | 'nextEmiDate';
+export type DebtBuild = { ok: true; debt: Partial<Debt> } | { ok: false; error: string; field?: DebtField };
 
 export const blankDebtInput = (): DebtFormInput => ({
   direction: 'owed_by_me', counterpartyName: '', type: 'personal_loan', name: '', lender: '', account: '',
@@ -59,10 +61,12 @@ export function instalmentsBetween(first: string, next: string): number {
 
 export function buildDebt(form: DebtFormInput, ctx: DebtBuildContext): DebtBuild {
   const { initial, ledgerOwned, currency } = ctx;
-  if (!form.name.trim()) return { ok: false, error: 'Name is required' };
+  // v10.148.0 (design audit H4) — "EMI" for an INR household, "monthly payment" elsewhere.
+  const pay = (currency ?? '').toUpperCase() === 'INR' ? 'EMI' : 'monthly payment';
+  if (!form.name.trim()) return { ok: false, error: form.direction === 'owed_to_me' ? 'Say what it was for' : 'Give the loan a name', field: 'name' };
   if (form.direction === 'owed_to_me') {
     const owed = parseAmount(form.outstanding);
-    if (!(owed >= 0)) return { ok: false, error: 'Enter how much is owed' };
+    if (!(owed >= 0)) return { ok: false, error: 'Enter how much is owed', field: 'outstanding' };
     return { ok: true, debt: {
       ...(initial ?? {}), id: initial?.id ?? ctx.newId(), direction: 'owed_to_me', type: initial?.type ?? 'family',
       name: form.name.trim(), counterpartyName: form.counterpartyName.trim() || undefined,
@@ -74,11 +78,11 @@ export function buildDebt(form: DebtFormInput, ctx: DebtBuildContext): DebtBuild
   const tenure = parseInt(form.tenureMonths, 10);
   const principal = parseAmount(form.principal);
   const outstanding = ledgerOwned && initial ? initial.currentBalance : parseAmount(form.outstanding || form.principal);
-  if (!(outstanding >= 0)) return { ok: false, error: 'Enter what is still owed' };
-  if (!(rate >= 0 && rate < 100)) return { ok: false, error: 'Enter the interest rate (% a year)' };
-  if (!(emi > 0)) return { ok: false, error: 'Enter the EMI (use the suggested one, or your bank letter)' };
-  if (form.autoRecord && !form.fundingAccountId) return { ok: false, error: 'Choose the account the EMI is paid from' };
-  if (form.autoRecord && !(form.nextEmiDate || form.firstEmiDate)) return { ok: false, error: 'Add the next EMI date so Vyact knows when to record it' };
+  if (!(outstanding >= 0)) return { ok: false, error: 'Enter the loan amount, or what is still owed', field: 'outstanding' };
+  if (!(rate >= 0 && rate < 100)) return { ok: false, error: 'Enter the interest rate (% a year)', field: 'interestRate' };
+  if (!(emi > 0)) return { ok: false, error: `Enter the ${pay} (the calculated one, or your loan letter's)`, field: 'emi' };
+  if (form.autoRecord && !form.fundingAccountId) return { ok: false, error: `Choose the account the ${pay} is paid from`, field: 'fundingAccountId' };
+  if (form.autoRecord && !(form.nextEmiDate || form.firstEmiDate)) return { ok: false, error: `Add the next ${pay} date so Vyact knows when to record it`, field: 'nextEmiDate' };
   const next = form.nextEmiDate || form.firstEmiDate || undefined;
   const first = form.firstEmiDate || next;
 

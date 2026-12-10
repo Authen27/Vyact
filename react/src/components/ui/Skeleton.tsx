@@ -77,7 +77,7 @@ export function PageSkeleton({ shape = 'list' }: { shape?: SkeletonShape }) {
         </>
       )}
       {shape === 'list' && <RowsSkeleton rows={6} />}
-      <p role="status" className="text-[12.5px] text-ink-dim text-center">Loading your household…</p>
+      <p role="status" className="text-small text-ink-dim text-center">Loading your household…</p>
     </div>
   );
 }

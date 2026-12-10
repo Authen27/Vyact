@@ -9,9 +9,9 @@ test('CON-E2E-043 - budget form page keeps its title in bounds and returns focus
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     await opener.click();
-    const dialog = page.getByRole('main', { name: 'Add Budget', exact: true });
+    const dialog = page.getByRole('main', { name: 'Add budget', exact: true });
     await expect(dialog).toBeVisible();
-    const title = await dialog.getByRole('heading', { name: 'Add Budget' }).boundingBox();
+    const title = await dialog.getByRole('heading', { name: 'Add budget' }).boundingBox();
     const panel = await dialog.boundingBox();
     expect(title).not.toBeNull();
     expect(panel).not.toBeNull();

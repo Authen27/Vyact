@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { motion } from 'framer-motion';
+import { spring as houseSpring, ease as houseEase } from '../lib/motion';
 import {
   MessageCircle, Mic, ArrowUpRight, ArrowUp, Square, Plus, Copy, Check, ThumbsUp, ThumbsDown, RotateCcw, BookOpen,
 } from 'lucide-react';
@@ -34,6 +36,7 @@ import SplitCaptureCard from '../components/chat/SplitCaptureCard';
 import ActionCard, { type ActionStatus } from '../components/chat/ActionCard';
 import type { ProposedAction } from '../lib/askVyactResponses';
 import type { Transaction } from '../types';
+import ChatMonthPanel from '../components/chat/ChatMonthPanel';
 
 /** A transcript row, plus what A7 keeps per turn on this device: the entry Pip understood (PIP2) and
  *  a failed turn's question (PIP1). Kept local so the shared ChatMessage type is untouched.
@@ -47,7 +50,7 @@ type ChatRow = ChatMessage & {
 };
 
 /** Aurora 4.0 P2 / PIP3 — the standard raised chip (the examples and the follow-ups look alike). */
-const CHIP_CLASS = 'inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-pill text-[13px] font-medium max-w-full transition-[box-shadow,color] disabled:opacity-50 disabled:cursor-not-allowed';
+const CHIP_CLASS = 'inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-pill text-small font-medium max-w-full transition-[box-shadow,color] disabled:opacity-50 disabled:cursor-not-allowed';
 const CHIP_STYLE = { background: 'var(--canvas)', color: 'hsl(var(--ink))', boxShadow: 'var(--neu-sm)' } as const;
 
 // Minimal Web Speech API shapes (lib.dom doesn't ship these in all TS configs).
@@ -107,6 +110,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
   const myRole        = useStore(s => s.myRole);
   const toast         = useStore(s => s.toast);
 
+  // v10.148.0 (motion spec D) — rows already there when the page opened do not animate; new ones do.
+  const historyAtOpen = useRef<number | null>(null);
   const [history, setHistory] = useState<ChatRow[]>(() => {
     // Audit S5 — the transcript is household-scoped. One global 'chat_history'
     // key used to share a conversation across every household (and, on a shared
@@ -164,15 +169,17 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
   // only when the flag + bucket + proactiveInsight are on.
   const [proactive, setProactive] = useState<{ text: string; chipPrompt?: string } | null>(null);
 
+  if (historyAtOpen.current === null) historyAtOpen.current = history.length;
+
   // Privacy-safe summary built from current state — never includes merchant names or descriptions
   const summary = useMemo(() => {
     // Audit F3/F5 — the assistant sees the same account-aware net worth and
     // allocation-derived budget lines the UI renders.
     // Track E, E4 — the live need/want map, as Reports reads it, so Pip's essential spend is Reports'.
-    const s = buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, accounts, budgetAllocations, undefined, classifications);
+    const s = buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, accounts, budgetAllocations, undefined, classifications, recurring);
     s.household.members = members.length;
     return s;
-  }, [txns, budgets, goals, debts, assets, profile, rates, accounts, budgetAllocations, members.length, classifications]);
+  }, [txns, budgets, goals, debts, assets, profile, rates, accounts, budgetAllocations, members.length, classifications, recurring]);
 
   useEffect(() => {
     // Audit S5 — persist under the household-scoped key (matches the init).
@@ -230,6 +237,20 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
    *  drawer first: forms are routes (modalSlice), and navigating underneath an
    *  open drawer is what made the old Manage chips read as dead (v10.17). */
   const setupIntents = intentsByBucket('setup').filter(intent => !intent.requires || can(myRole, intent.requires));
+  // v10.148.0 (Pip review; Hick's law) — four examples by default, one per group, picked from where the household
+  // is (a budget over → "Budgets at risk", bills set up → "Upcoming bills"); the rest behind "More examples".
+  // On a phone the 25 chips were three screens before the composer.
+  const [showAllExamples, setShowAllExamples] = useState(false);
+  const defaultExamples = useMemo(() => {
+    const firstOf = (b: Bucket) => intentsByBucket(b).find(intent => intentExample(intent));
+    const inquire = intentsByBucket('inquire').filter(intent => intentExample(intent));
+    const byId = (id: string) => inquire.find(intent => intent.id === id);
+    const fourth = (budgets.length > 0 ? byId('budgets-risk') : undefined)
+      ?? (recurring.length > 0 ? byId('upcoming-bills') : undefined)
+      ?? byId('health');
+    return [firstOf('capture'), firstOf('inquire'), firstOf('plan'), fourth]
+      .filter((x, i, all): x is Intent => !!x && all.findIndex(y => y?.id === x.id) === i);
+  }, [budgets.length, recurring.length]);
   function openSetup(intent: Intent) {
     const action = intent.action;
     if (action?.kind !== 'open-modal') return;
@@ -405,9 +426,14 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
       // v10.36 — the row already exists: it was created when the turn started so
       // its analysis could print live. Every update targets it by id — immune to
       // anything appended after it.
+      // v10.148.0 (motion spec D3) — about 25 ms a word, the whole reveal capped at 600 ms (long answers reveal
+      // several words a tick); with reduced motion the answer appears at once. Was 40 ms a word, uncapped.
+      const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const ticks = reduce ? 1 : Math.max(1, Math.round(Math.min(600, words.length * 25) / 25));
+      const step = Math.ceil(words.length / ticks);
       let i = 0;
       const id = setInterval(() => {
-        i += 1;
+        i = Math.min(words.length, i + step);
         const partial = words.slice(0, i).join(' ');
         const done = i >= words.length;
         setHistory(h => h.map(msg =>
@@ -418,7 +444,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
             : msg,
         ));
         if (done) { clearInterval(id); resolve(); }
-      }, 40);
+      }, 25);
       // Register the cancellable turn so the UI can stop it and `thinking`
       // (activeTurn) stays true until the stream settles.
       setActiveTurn({
@@ -529,6 +555,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     track('ask_new_chat', { count: history.length });
     setHistory([]);
     setInput('');
+    setShowAllExamples(false);
+    historyAtOpen.current = 0;   // a new chat's messages all animate in
     ls.removeBoth('chat_history');
     inputRef.current?.focus();
   }
@@ -596,13 +624,14 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     <div className="flex items-center gap-1.5">
       {isCloudEnabled() && (
         <button type="button" onClick={openWhatsApp} aria-label="Chat with Pip on WhatsApp" title="Chat with Pip on WhatsApp"
-          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 rounded-pill border border-line text-[12.5px] text-ink-mid hover:text-ink hover:border-line2">
+          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 rounded-pill border border-line text-small text-ink-mid hover:text-ink hover:border-line2">
           <WhatsAppIcon size={15} className="text-[#25D366]" /> WhatsApp
         </button>
       )}
       <button type="button" onClick={newChat} disabled={history.length === 0 && !thinking} aria-label="New chat" title="New chat"
-        className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 rounded-pill border border-line text-[12.5px] text-ink-mid hover:text-ink hover:border-line2 disabled:opacity-40 disabled:cursor-not-allowed">
-        <Plus size={15} aria-hidden /> New chat
+        className="btn-secondary inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 !rounded-pill text-small disabled:opacity-40 disabled:cursor-not-allowed">
+        {/* v10.148.0 (Android UX audit #10) — a real secondary button when it can be used (it read as disabled). */}
+        <Plus size={16} aria-hidden /> New chat
       </button>
     </div>
   );
@@ -624,8 +653,10 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
       {/* v10.52.0 (owner) — the green "Vyact does the maths…" banner above the
           chat was removed. The honest caveat now sits under the composer, where
           it's read at the moment of asking: Pip is AI-based and can be wrong. */}
-      <Panel className={embedded ? 'flex-1 min-h-0 flex flex-col' : 'lg:flex-1 lg:min-h-0 lg:flex lg:flex-col'}>
-        <div ref={scrollRef} data-testid="ask-scroll" className={`px-4 py-4 space-y-3 overflow-y-auto overflow-x-hidden ${embedded ? 'flex-1 min-h-0' : 'h-[calc(100dvh-21rem)] min-h-[16rem] lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1'}`}>
+      {/* v10.148.0 (desktop templates, 4A/4B) — the chat keeps up to 760px; from 1200px the month panel sits beside it. */}
+      <div className={embedded ? 'contents' : 'lg:flex-1 lg:min-h-0 lg:flex lg:gap-6'}>
+      <Panel className={embedded ? 'flex-1 min-h-0 flex flex-col' : 'lg:flex-1 lg:min-h-0 lg:flex lg:flex-col min-[1200px]:max-w-[760px]'}>
+        <div ref={scrollRef} data-testid="ask-scroll" className={`px-4 py-4 space-y-3 overflow-y-auto overflow-x-hidden ${embedded ? 'flex-1 min-h-0' : 'h-[calc(100dvh-23rem)] sm:h-[calc(100dvh-21rem)] min-h-[16rem] lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1'}`}>
           {history.length === 0 && proactive && (
             // v10.147.0 (UX audit C): a concern (it offers "want to see why?") is amber; good news is green — the
             // coral warning box used to carry "on track to save 74%".
@@ -634,17 +665,17 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                 background: `color-mix(in srgb, hsl(var(${proactive.chipPrompt ? '--honey' : '--sage'})) 12%, transparent)`,
                 borderColor: `color-mix(in srgb, hsl(var(${proactive.chipPrompt ? '--honey' : '--sage'})) 35%, transparent)`,
               }}>
-              <div className="flex-1 text-[0.84rem] text-ink leading-snug">{proactive.text}</div>
+              <div className="flex-1 text-body text-ink leading-snug">{proactive.text}</div>
               <div className="flex items-center gap-2 shrink-0">
                 {proactive.chipPrompt && (
                   <button
                     onClick={() => { const p = proactive.chipPrompt!; setProactive(null); prepareQuestion(p); }}
-                    className="text-[12px] font-semibold text-coral hover:underline min-h-[44px]"
+                    className="text-meta font-semibold text-coral hover:underline min-h-[44px]"
                   >
                     Use question
                   </button>
                 )}
-                <button onClick={() => setProactive(null)} className="text-ink-dim hover:text-ink text-[12px] min-h-[44px]">
+                <button onClick={() => setProactive(null)} className="text-ink-dim hover:text-ink text-meta min-h-[44px]">
                   Dismiss
                 </button>
               </div>
@@ -662,9 +693,31 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                   three that are not chat commands (budget, debt, asset) were
                   rows with no button at all; they're now real buttons that open
                   their form ('Set up with a form'). */}
-              <p className="text-[12px] text-ink-dim mb-3 leading-relaxed">
+              <p className="text-meta text-ink-dim mb-3 leading-relaxed">
                 Tap an example to put it in the box, change the details, then Send. Check any proposed entry before you save it.
               </p>
+              {!showAllExamples ? (
+                <section aria-label="Try asking">
+                  <div className="flex flex-wrap gap-1.5">
+                    {defaultExamples.map(intent => {
+                      const example = intentExample(intent)!;
+                      return (
+                        <button key={intent.id} type="button" data-testid={`ask-intent-${intent.id}`}
+                          aria-label={`Use example: ${intent.label}`} title={example}
+                          onClick={() => prepareQuestion(example)} disabled={thinking}
+                          className={CHIP_CLASS} style={CHIP_STYLE}>
+                          <span aria-hidden>{intent.icon}</span>
+                          <span className="truncate">{intent.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button type="button" onClick={() => setShowAllExamples(true)} aria-expanded={false}
+                    data-testid="ask-more-examples" className="mt-2.5 min-h-[44px] text-small font-medium" style={{ color: 'var(--accent-text)' }}>
+                    More examples
+                  </button>
+                </section>
+              ) : (
               <div className="space-y-3">
                 {BUCKETS.map(b => {
                   const items = intentsByBucket(b).filter(intent => intentExample(intent));
@@ -699,13 +752,14 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                           className={CHIP_CLASS} style={CHIP_STYLE}>
                           <span aria-hidden>{intent.icon}</span>
                           <span className="truncate">{intent.label}</span>
-                          <ArrowUpRight size={13} aria-hidden className="text-ink-dim shrink-0" />
+                          <ArrowUpRight size={14} aria-hidden className="text-ink-dim shrink-0" />
                         </button>
                       ))}
                     </div>
                   </section>
                 )}
               </div>
+              )}
             </div>
           )}
           {history.map((m, i) => {
@@ -717,7 +771,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
             return (
             <div key={i}>
               {m.role === 'assistant' && !m.content && (m.pending || streaming) && (
-                <div className="flex justify-start" data-testid="ask-typing">
+                // D2 — the dots wait 300 ms before showing, so a quick answer never flashes them.
+                <div className="flex justify-start ask-typing-delay" data-testid="ask-typing">
                   <span className="sr-only" role="status">Pip is answering</span>
                   <div aria-hidden className="ask-typing inline-flex items-center gap-1 px-4 py-3"
                     style={{ background: 'var(--canvas)', borderRadius: '18px 18px 18px 6px', boxShadow: 'var(--neu-sm)' }}>
@@ -727,15 +782,22 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
               )}
               {(m.role === 'user' || m.content) && (
                 <div className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  {/* Board D — .bub: user coral + accent-ink, AI neu canvas. */}
-                  <div className="max-w-[85%] px-4 py-2.5 text-[0.86rem] leading-relaxed"
+                  {/* Board D — .bub: user coral + accent-ink, AI neu canvas. D1 — a new message rises 8 px and fades
+                      in (180 ms). */}
+                  <motion.div className="max-w-[85%] px-4 py-2.5 text-body leading-relaxed"
+                    initial={i >= (historyAtOpen.current ?? Infinity) ? { opacity: 0, y: 8 } : false}
+                    animate={{ opacity: 1, y: 0 }} transition={houseEase}
                     style={m.role === 'user'
                       ? { background: 'var(--accent)', color: 'var(--accent-ink)', borderRadius: '18px 18px 6px 18px', boxShadow: 'var(--neu-sm)' }
                       : { background: 'var(--canvas)', color: 'var(--ff-ink)', borderRadius: '18px 18px 18px 6px', boxShadow: 'var(--neu-sm)' }}>
                     <div className="whitespace-pre-wrap">{m.content}</div>
-                  </div>
+                  </motion.div>
                 </div>
               )}
+              {/* D4 — a proposal card arrives 120 ms after its text: a small scale-up and fade (house spring). */}
+              {(m.capture || m.action) && !streaming && (
+              <motion.div initial={i >= (historyAtOpen.current ?? Infinity) ? { opacity: 0, scale: 0.98 } : false}
+                animate={{ opacity: 1, scale: 1 }} transition={{ ...houseSpring, delay: 0.12 }} style={{ transformOrigin: 'top left' }} layout>
               {m.capture && !streaming && (m.capture.seed.split ? (
                 <SplitCaptureCard seed={m.capture.seed} saved={!!m.capture.saved} cancelled={!!m.capture.cancelled}
                   onSaved={() => { noteCardOutcome(i, 'saved'); patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, saved: true } } : row)); }}
@@ -750,6 +812,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                 <ActionCard action={m.action.proposal} status={m.action.status}
                   onSettled={status => { noteCardOutcome(i, status); patchRow(i, row => (row.action ? { ...row, action: { ...row.action, status } } : row)); }}
                   onLeave={() => { if (embedded) closeAsk(); }} />
+              )}
+              </motion.div>
               )}
               {m.failedQuestion && i === history.length - 1 && !thinking && (
                 <button type="button" onClick={() => retry(i)} data-testid="ask-retry"
@@ -766,6 +830,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                     className="w-8 h-8 inline-flex items-center justify-center rounded-full text-ink-dim hover:text-ink hover:bg-bg3">
                     {copiedIdx === i ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
                   </button>
+                  {/* v10.148.0 (Pip review) — a proposal card is not an answer to rate: no thumbs under it. */}
+                  {!m.capture && !m.action && <>
                   <button type="button" onClick={() => rateAnswer(i, 1)} aria-label="Good answer" title="Good answer" aria-pressed={m.feedback === 1}
                     className={`w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-bg3 ${m.feedback === 1 ? 'text-coral' : 'text-ink-dim hover:text-ink'}`}>
                     <ThumbsUp size={14} aria-hidden fill={m.feedback === 1 ? 'currentColor' : 'none'} />
@@ -774,6 +840,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                     className={`w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-bg3 ${m.feedback === -1 ? 'text-coral' : 'text-ink-dim hover:text-ink'}`}>
                     <ThumbsDown size={14} aria-hidden fill={m.feedback === -1 ? 'currentColor' : 'none'} />
                   </button>
+                  </>}
                 </div>
               )}
               {m.role === 'assistant' && m.link && !m.pending && (
@@ -797,7 +864,9 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                     {m.chips.map((c, ci) => (
                       <button key={ci} type="button" onClick={() => prepareQuestion(c.prompt)} data-testid={`ask-vyact-chip-${ci}`}
                         title={c.prompt} aria-label={`Use question: ${c.prompt}`}
-                        className={`${CHIP_CLASS} text-left whitespace-normal [overflow-wrap:anywhere]`} style={CHIP_STYLE}>
+                        // D6 — the next-question chips fade in 150 ms after the answer, 40 ms apart (at most five).
+                        className={`${CHIP_CLASS} text-left whitespace-normal [overflow-wrap:anywhere] chip-in`}
+                        style={{ ...CHIP_STYLE, animationDelay: `${150 + Math.min(ci, 4) * 40}ms` }}>
                         {c.label || c.prompt}
                       </button>
                     ))}
@@ -816,8 +885,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
           {listening && (
             <div className="flex items-center gap-2.5 mb-2 px-3 py-2 rounded-r2 well" data-testid="ask-listening" role="status" aria-live="polite">
               <span aria-hidden className="w-2.5 h-2.5 rounded-full flex-shrink-0 animate-pulse" style={{ background: 'hsl(var(--terra))' }} />
-              <span className="flex-1 min-w-0 text-[13px] text-ink truncate">{interimText || 'Listening… say what you spent or ask a question'}</span>
-              <button type="button" onClick={stopVoice} className="min-h-[44px] sm:min-h-[36px] px-3 rounded-pill text-[12.5px] font-medium"
+              <span className="flex-1 min-w-0 text-small text-ink truncate">{interimText || 'Listening… say what you spent or ask a question'}</span>
+              <button type="button" onClick={stopVoice} className="min-h-[44px] sm:min-h-[36px] px-3 rounded-pill text-small font-medium"
                 style={{ color: 'var(--crit-text)' }}>Stop</button>
             </div>
           )}
@@ -831,7 +900,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input); } }}
               placeholder="Ask about your money…"
-              className="block w-full min-h-[2rem] max-h-48 py-1 overflow-x-hidden text-[0.92rem] leading-snug text-ink placeholder:text-ink-dim"
+              className="block w-full min-h-[2rem] max-h-48 py-1 overflow-x-hidden text-body leading-snug text-ink placeholder:text-ink-dim"
             />
             <div className="flex items-center justify-end gap-1.5 mt-1">
               {Boolean(SpeechRec) && (
@@ -839,30 +908,32 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                   type="button" onClick={listening ? stopVoice : startVoice} aria-label={listening ? 'Stop listening' : 'Voice input'}
                   title={listening ? 'Stop' : 'Speak'} aria-pressed={listening}
                   className={`w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full transition-colors ${listening ? 'text-coral bg-coral/10 animate-pulse' : 'text-ink-mid hover:text-ink hover:bg-bg3'}`}>
-                  <Mic size={18} aria-hidden />
+                  <Mic size={20} aria-hidden />
                 </button>
               )}
               {thinking ? (
                 <button type="button" onClick={stopTurn} aria-label="Stop" title="Stop"
                   className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-ink text-bg transition-transform active:scale-95">
-                  <Square size={13} aria-hidden fill="currentColor" />
+                  <Square size={14} aria-hidden fill="currentColor" />
                 </button>
               ) : (
                 <button
                   type="button" onClick={() => send(input)} disabled={!input.trim()}
                   aria-label="Send" title="Send"
                   className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-coral text-[color:var(--accent-ink)] transition-all hover:scale-105 active:scale-95 disabled:opacity-35 disabled:pointer-events-none">
-                  <ArrowUp size={18} aria-hidden />
+                  <ArrowUp size={20} aria-hidden />
                 </button>
               )}
             </div>
           </div>
           {/* v10.52.0 (owner) — replaces the "Vyact does the maths" banner. */}
-          <p className="mt-2 px-1 text-[11.5px] leading-snug text-ink-dim" data-testid="ask-ai-disclaimer">
+          <p className="mt-2 px-1 text-meta leading-snug text-ink-dim" data-testid="ask-ai-disclaimer">
             Pip is AI-based and can make mistakes. Please double-check its responses.
           </p>
         </div>
       </Panel>
+      {!embedded && <ChatMonthPanel />}
+      </div>
     </div>
   );
 }

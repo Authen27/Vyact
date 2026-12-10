@@ -7,8 +7,8 @@ export { POLICY_VERSION };
 function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} className="bg-bg3 border border-line rounded-lg p-5 md:p-6 scroll-mt-20">
-      <h2 className="text-xl font-semibold text-ink mb-3">{title}</h2>
-      <div className="space-y-3 text-[0.95rem] leading-7 text-ink-mid">{children}</div>
+      <h2 className="text-title font-semibold text-ink mb-3">{title}</h2>
+      <div className="space-y-3 text-lead leading-7 text-ink-mid">{children}</div>
     </section>
   );
 }
@@ -27,11 +27,11 @@ export default function Privacy() {
       <div className="flex justify-between items-start gap-4 flex-wrap">
         <div>
           <h1 className="display-italic text-4xl text-ink mb-1.5">Privacy Policy</h1>
-          <p className="font-mono text-[0.6875rem] tracking-[0.14em] uppercase text-ink-dim">
+          <p className="font-mono text-caption tracking-[0.14em] uppercase text-ink-dim">
             Version {POLICY_VERSION} · Effective on account sign-up
           </p>
         </div>
-        <Link to="/settings" className="text-[0.8rem] text-coral hover:underline font-medium">
+        <Link to="/settings" className="text-small text-coral hover:underline font-medium">
           Back to settings
         </Link>
       </div>
@@ -101,7 +101,7 @@ export default function Privacy() {
         ]} />
         <p>We may disclose information where required by law, to protect the rights, property, or safety of Vyact, our users, or the public, or in connection with a merger, acquisition, or sale of assets — in which case we will notify affected users before data is transferred under materially different terms.</p>
 
-        <h3 className="font-display font-bold text-ink text-[15px] mt-6 mb-2">How Pip uses a language model</h3>
+        <h3 className="font-display font-bold text-ink text-lead mt-6 mb-2">How Pip uses a language model</h3>
         <p>
           Pip, Vyact's assistant, answers your questions with the help of a large-language model: Amazon Nova Lite on
           Amazon Bedrock in Sydney, Australia, or, when that is unavailable, a model reached through OpenRouter in the
@@ -153,7 +153,7 @@ export default function Privacy() {
           <><strong className="text-ink">Portability</strong> — receive your data in a structured, machine-readable format (JSON/CSV).</>,
           <><strong className="text-ink">Withdraw consent</strong> — turn usage analytics off in Settings → Usage analytics, unlink WhatsApp in Settings, or write to us to withdraw consent for anything else, without affecting the lawfulness of earlier processing.</>,
         ]} />
-        <h3 className="font-display font-bold text-ink text-[15px] mt-6 mb-2">In India: the Digital Personal Data Protection Act, 2023</h3>
+        <h3 className="font-display font-bold text-ink text-lead mt-6 mb-2">In India: the Digital Personal Data Protection Act, 2023</h3>
         <p>
           For the purposes of the Act, Vyact is the Data Fiduciary for your personal data: <strong className="text-ink">Vyact</strong> (legal
           entity and registered address to be published here). You have the right to:

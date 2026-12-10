@@ -30,16 +30,16 @@ async function fillAssetModal(page: import('@playwright/test').Page, input: {
 async function fillLoanForm(page: import('@playwright/test').Page, input: {
   name: string; sanctioned: number; owed: number; apr: number; tenure: number; emi: number; firstEmi: string; nextEmi: string;
 }) {
-  const dialog = page.getByRole('main', { name: /add loan/i });
+  const dialog = page.getByRole('main', { name: /add a loan/i });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel('Name').fill(input.name);
-  await dialog.getByLabel('Sanctioned amount').fill(String(input.sanctioned));
+  await dialog.getByLabel(/^Loan amount/).fill(String(input.sanctioned));
   await dialog.getByLabel('Still owed').fill(String(input.owed));
   await dialog.getByLabel('Interest rate').fill(String(input.apr));
   await dialog.getByLabel('Tenure').fill(String(input.tenure));
-  await dialog.getByLabel('EMI', { exact: true }).fill(String(input.emi));
-  await dialog.getByLabel('First EMI date').fill(input.firstEmi);
-  await dialog.getByLabel('Next EMI date').fill(input.nextEmi);
+  await dialog.getByLabel(/^(EMI|Monthly payment)/).fill(String(input.emi));
+  await dialog.getByLabel(/^First (EMI|payment) date$/).fill(input.firstEmi);
+  await dialog.getByLabel(/^Next (EMI|payment) date$/).fill(input.nextEmi);
   return dialog;
 }
 
@@ -61,7 +61,7 @@ test.describe('§4/§8 NWRT-FC and ASSET-FC', () => {
       name: 'ASSET-FC-001 Liquid',
       value: 1250,
     });
-    await dialog.getByRole('button', { name: /^Add$/ }).click();
+    await dialog.getByRole('button', { name: /^Add asset$/ }).click();
     await expect(dialog).toBeHidden();
 
     await networth.openAddAsset();
@@ -71,7 +71,7 @@ test.describe('§4/§8 NWRT-FC and ASSET-FC', () => {
       name: 'ASSET-FC-001 Short',
       value: 2500,
     });
-    await dialog.getByRole('button', { name: /^Add$/ }).click();
+    await dialog.getByRole('button', { name: /^Add asset$/ }).click();
     await expect(dialog).toBeHidden();
 
     await networth.openAddAsset();
@@ -81,7 +81,7 @@ test.describe('§4/§8 NWRT-FC and ASSET-FC', () => {
       name: 'ASSET-FC-001 Long',
       value: 50000,
     });
-    await dialog.getByRole('button', { name: /^Add$/ }).click();
+    await dialog.getByRole('button', { name: /^Add asset$/ }).click();
     await expect(dialog).toBeHidden();
 
     await expect(networth.assetRow('ASSET-FC-001 Liquid')).toBeVisible();
@@ -133,7 +133,7 @@ test.describe('§4/§8 NWRT-FC and ASSET-FC', () => {
     });
 
     const dialog = await fillAssetModal(page, { value: 9100, note: 'ASSET-FC-002 updated' });
-    await dialog.getByRole('button', { name: /^Update$/ }).click();
+    await dialog.getByRole('button', { name: /^Save changes$/ }).click();
     await expect(dialog).toBeHidden();
 
     await expect(networth.assetRow('E2E Checking')).toBeVisible();
@@ -168,7 +168,7 @@ test.describe('§4/§8 NWRT-FC and ASSET-FC', () => {
       name: 'NWRT-FC-003 Property',
       value: 500000,
     });
-    await dialog.getByRole('button', { name: /^Add$/ }).click();
+    await dialog.getByRole('button', { name: /^Add asset$/ }).click();
     await expect(dialog).toBeHidden();
 
     const after = await networth.readAmount(networth.totalAssetsRow);
@@ -194,7 +194,7 @@ test.describe('§4/§8 NWRT-FC and ASSET-FC', () => {
       firstEmi: '2026-06-15',
       nextEmi: '2026-06-15',
     });
-    await dialog.getByRole('button', { name: /^Add$/ }).click();
+    await dialog.getByRole('button', { name: /^Add loan$/ }).click();
     await expect(dialog).toBeHidden();
 
     await networth.goto();
@@ -218,7 +218,7 @@ test.describe('§4/§8 NWRT-FC and ASSET-FC', () => {
       name: 'ASSET-FC-004 Long Asset',
       value: 120000,
     });
-    await dialog.getByRole('button', { name: /^Add$/ }).click();
+    await dialog.getByRole('button', { name: /^Add asset$/ }).click();
     await expect(dialog).toBeHidden();
 
     await expect(page.getByText('ASSET-FC-004 Long Asset').filter({ visible: true }).first()).toBeVisible();

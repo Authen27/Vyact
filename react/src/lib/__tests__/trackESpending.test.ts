@@ -189,6 +189,8 @@ describe('Track E · E3: a loan payment counts in full as Loan / EMI spending', 
     expect(shown.map(t => t.id)).toEqual(['op3-i', 'op3-p']);
     expect(listNet(shown, 'INR')).toBe(-15_000);
     const row = readFileSync(resolve(__dirname, '../../components/transactions/TxnRow.tsx'), 'utf8');
-    expect(row).toMatch(/loanSpend \? 'Loan principal · counted in Loan \/ EMI spending'/);
+    // v10.148.0 (Part B) — the row says "Loan principal"; "Counted in Loan / EMI spending" is its tooltip, so the
+    // meta line no longer truncates on a phone.
+    expect(row).toMatch(/loanSpend \? <span title="Counted in Loan \/ EMI spending">Loan principal<\/span>/);
   });
 });

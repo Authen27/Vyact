@@ -1,4 +1,4 @@
-import { test, expect } from '../fixtures/app';
+import { test, expect, openSettingsRow } from '../fixtures/app';
 import { seedWith } from '../fixtures/seed';
 import { seedLocalHousehold } from '../fixtures/localHousehold';
 
@@ -38,7 +38,7 @@ test('CAT-FC-002 - category dropdown matches Debt Type without allowing text ent
       await page.goto('/debts');
       await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
       await page.getByRole('button', { name: 'Add loan', exact: true }).click();
-      const debt = page.getByRole('main', { name: 'Add Loan', exact: true });
+      const debt = page.getByRole('main', { name: 'Add a loan or money owed', exact: true });
       const reference = await debt.getByRole('combobox', { name: 'Type', exact: true }).evaluate(element => {
         const style = getComputedStyle(element);
         return [element.tagName, style.fontSize, style.fontWeight, style.borderRadius, style.backgroundColor, style.paddingRight];
@@ -83,7 +83,7 @@ test('CAT-FC-003 - recurring and split forms use the same select-only category c
     await page.getByRole('button', { name: surface.button, exact: true }).first().click();
     // The recurring schedule form is still a sheet; Add Split is a page (v10.28.0).
     const dialog = surface.path === '/splits'
-      ? page.getByRole('main', { name: 'Add Split', exact: true })
+      ? page.getByRole('main', { name: 'Add split', exact: true })
       : page.getByRole('dialog');
     const picker = dialog.getByRole('combobox', { name: 'Category', exact: true });
     expect(await picker.evaluate(element => element.tagName)).toBe('SELECT');
@@ -124,7 +124,8 @@ test('CAT-FC-004 - transaction filters offer All categories through the same con
 
 test('CAT-FC-005 - Settings dropdowns are labelled fixed-choice selects', async ({ page }) => {
   await page.goto('/settings');
-  await page.getByRole('button', { name: /^📅 ?Date format/ }).click();   // Aurora 4.0 ST1 — Profile rows
+  // v10.148.0 — Settings rows carry line icons now, so the row is found by its label (Aurora 4.0 ST1 — Profile rows).
+  await openSettingsRow(page, 'Date format');
   const date = page.getByRole('combobox', { name: 'Date Format', exact: true });
   await expect(date).toBeVisible();
   const reference = await date.evaluate(element => {

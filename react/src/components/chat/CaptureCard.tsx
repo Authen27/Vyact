@@ -3,6 +3,7 @@
 // asked. Save builds and checks exactly as the transaction form does (lib/txnBuild.ts) and writes the
 // same way: a plain upsert, or payLoan for a Loan / EMI entry. v10.141.0 (owner, 21 Nov 2026): a transfer is
 // saved here too, with From and To picked on the card; an investment needs its asset, so it goes to the form.
+import { markJustSaved } from '../../lib/txnDelete';
 import { useMemo, useRef, useState } from 'react';
 import { Check, PencilLine } from 'lucide-react';
 import { useStore } from '../../store';
@@ -10,7 +11,7 @@ import { Select } from '../ui/Input';
 import { buildAccountsFromStore, notInvestment } from '../../lib/accounts';
 import { accountValueOf } from '../../lib/accountBalance';
 import { buildTxn, defaultMemberIdFor, undoableNewTxn, type TxnFormInput } from '../../lib/txnBuild';
-import { fmt, formatDate, nowTime, today, uid } from '../../lib/format';
+import { fmt, nowTime, today, uid, shortDate } from '../../lib/format';
 import { runExclusive } from '../../lib/exclusive';
 import { LoanPaymentRefused, loanErrorMessage } from '../../lib/loanSchedule';
 import { getCat } from '../../constants';
@@ -79,6 +80,7 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
             ? `EMI #${res.instalmentNo} recorded — ${fmt(res.interest, currency)} interest, ${fmt(res.principal, currency)} off the loan`
             : `Part of EMI #${res.instalmentNo} recorded. The rest is still due.`, 'success');
         } else {
+          markJustSaved(built.txn.id);   // v10.148.0 (motion spec D5) — washes in on Transactions
           await upsertTransaction(built.txn);
           const id = built.txn.id;
           toast('Transaction added', 'success', undoableNewTxn(null, type, category)
@@ -95,22 +97,35 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
     });
   }
 
+  // v10.148.0 (motion spec D5) — once saved, the card collapses to a one-line receipt (the wrapper's `layout`
+  // animates the height change): "✓ Saved · Groceries ₹640".
+  if (saved) {
+    return (
+      <div className="card-raised px-3.5 py-2.5 mt-2 max-w-[85%] min-w-0 flex items-center gap-1.5 text-small" data-testid="pip-capture" role="status">
+        <Check size={16} aria-hidden style={{ color: 'var(--good-text)' }} />
+        <span className="font-medium" style={{ color: 'var(--good-text)' }}>Saved</span>
+        <span className="text-ink-mid truncate">· {what}</span>
+        <span className="num text-ink ml-auto flex-shrink-0">{seed.amount != null ? fmt(seed.amount, currency) : ''}</span>
+      </div>
+    );
+  }
+
   return (
     <div className="card-raised p-3.5 mt-2 max-w-[85%] min-w-0" data-testid="pip-capture">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[13.5px] font-semibold text-ink truncate">{what}</div>
-          <div className="text-[12px] text-ink-dim">
+          <div className="text-body font-semibold text-ink truncate">{what}</div>
+          <div className="text-meta text-ink-dim">
             {type === 'income' ? 'Income' : type === 'expense' ? 'Expense' : type === 'transfer' ? 'Transfer' : 'Investment'}
-            {category ? ` · ${getCat(category).label}` : ''} · {formatDate(date, profile.dateFormat)}
+            {category ? ` · ${getCat(category).label}` : ''} · {shortDate(date, profile.dateFormat)}
           </div>
         </div>
-        <div className="num font-semibold text-[16px] text-ink flex-shrink-0">{seed.amount != null ? fmt(seed.amount, currency) : '—'}</div>
+        <div className="num font-semibold text-lead text-ink flex-shrink-0">{seed.amount != null ? fmt(seed.amount, currency) : '—'}</div>
       </div>
 
       {saved ? (
-        <div className="mt-2.5 text-[13px] font-medium flex items-center gap-1.5" style={{ color: 'var(--good-text)' }}>
-          <Check size={15} aria-hidden /> Saved
+        <div className="mt-2.5 text-small font-medium flex items-center gap-1.5" style={{ color: 'var(--good-text)' }}>
+          <Check size={16} aria-hidden /> Saved
         </div>
       ) : (
         <>
@@ -132,8 +147,8 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
               </Select>
             </label>
           )}
-          {!inline && <p className="mt-2 text-[12px] text-ink-mid">Pick where it went in the form.</p>}
-          {error && <p role="alert" className="mt-2 text-[12px]" style={{ color: 'var(--crit-text)' }}>{error}</p>}
+          {!inline && <p className="mt-2 text-meta text-ink-mid">Pick where it went in the form.</p>}
+          {error && <p role="alert" className="mt-2 text-meta" style={{ color: 'var(--crit-text)' }}>{error}</p>}
           <div className="flex gap-2 mt-2.5">
             {inline && (
               <button type="button" className="btn-primary flex-1 disabled:opacity-60" onClick={() => void save()} disabled={saving}>

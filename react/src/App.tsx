@@ -315,7 +315,7 @@ function LoadingFallback() {
   return (
     <div className="flex items-center justify-center min-h-screen">
       <div className="text-center">
-        <div className="display-italic text-3xl text-coral mb-2">Vyact</div>
+        <div className="display-italic text-display text-coral mb-2">Vyact</div>
         <div className="mono-label">Loading…</div>
       </div>
     </div>

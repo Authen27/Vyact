@@ -17,7 +17,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import FormPage from '../ui/FormPage';
-import Button from '../ui/Button';
+import FormFooter from '../ui/FormFooter';
+import { focusFirstInvalid, type FieldErrors } from '../../lib/formErrors';
+import { paymentRegion } from '../../lib/accountsView';
 import { Input, Select, Field, FieldRow } from '../ui/Input';
 import { useStore } from '../../store';
 import { uid, today } from '../../lib/format';
@@ -83,6 +85,7 @@ export default function AssetFormModal(props: Props) {
 
   const [form, setForm]     = useState<FormState>(blank(profile.baseCurrency));
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors<'name' | 'value'>>({});
   // Aurora 4.0 FA1 — liquidity follows the type; the select appears only for the rare exception.
   const [changeLiquidity, setChangeLiquidity] = useState(false);
 
@@ -117,8 +120,12 @@ export default function AssetFormModal(props: Props) {
 
   async function save() {
     const value = parseAmount(form.value);
-    if (!form.name.trim()) { toast('Name is required', 'error'); return; }
-    if (isNaN(value) || value < 0) { toast('Enter a valid value', 'error'); return; }
+    // v10.148.0 (design audit H3) — under the field, focus on it (was a toast).
+    const e: FieldErrors<'name' | 'value'> = {};
+    if (!form.name.trim()) e.name = 'Give the asset a name';
+    if (form.value.trim() === '' || isNaN(value) || value < 0) e.value = 'Enter what it is worth today (0 or more)';
+    setErrors(e);
+    if (e.name || e.value) { focusFirstInvalid(); return; }
 
     setSaving(true);
     try {
@@ -178,28 +185,16 @@ export default function AssetFormModal(props: Props) {
     }
   }
 
+  // v10.148.0 (design audit H2/M5) — the shared footer.
   const footer = (
-    <div className="flex items-center justify-between gap-2">
-      {initial ? (
-        <button
-          type="button"
-          onClick={del}
-          className="ui-action text-terra hover:underline min-h-[44px]"
-        >
-          Delete
-        </button>
-      ) : <span />}
-      <div className="flex gap-2">
-        <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button onClick={save} disabled={saving}>
-          {saving ? 'Saving…' : initial ? 'Update' : 'Add'}
-        </Button>
-      </div>
-    </div>
+    <FormFooter onCancel={onClose} saving={saving}
+      primary={{ label: initial ? 'Save changes' : 'Add asset', onClick: () => void save() }}
+      destructive={initial ? { label: 'Delete', onClick: () => void del() } : undefined} />
   );
+  const inr = paymentRegion(profile.baseCurrency) === 'IN';
 
   return (
-    <FormPage open={open} title={initial ? 'Edit Asset' : 'Add Asset'} onClose={onClose} footer={footer} helpTopicId="assets" className="ui-pilot">
+    <FormPage open={open} title={initial ? 'Edit asset' : 'Add asset'} onClose={onClose} footer={footer} helpTopicId="assets" className="ui-pilot">
       {/* Aurora 4.0 FA1 — every type already has a liquidity (ASSET_TYPES), so it is filled from the type
           and shown as a sentence, with Change for the rare exception (were two selects side by side). */}
       <Field label="Type" hint={!changeLiquidity ? (() => {
@@ -222,7 +217,7 @@ export default function AssetFormModal(props: Props) {
         </Select>
       </Field>
       {!initial && (
-        <p className="text-[0.78rem] text-ink-dim -mt-1 mb-3">
+        <p className="text-small text-ink-dim -mt-1 mb-3">
           Money in a bank account or in cash belongs in Accounts, where every entry moves it.{' '}
           <button type="button" className="font-medium underline underline-offset-2 min-h-[44px] align-middle"
             style={{ color: 'var(--accent-text)' }} onClick={() => openAddAccount()}>Add an account</button>
@@ -241,30 +236,29 @@ export default function AssetFormModal(props: Props) {
         </Field>
       )}
 
-      <Field label="Name">
+      <Field label="Name" error={errors.name}>
         <Input
           autoFocus
           value={form.name}
-          onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-          placeholder={form.type === 'investment' ? 'e.g. Nifty 50 index fund' : 'e.g. Flat in Pune'}
+          onChange={e => { setErrors(x => ({ ...x, name: undefined })); setForm(f => ({ ...f, name: e.target.value })); }}
+          placeholder={form.type === 'investment' ? (inr ? 'e.g. Nifty 50 index fund' : 'e.g. World index fund') : (inr ? 'e.g. Flat in Pune' : 'e.g. Family home')}
         />
       </Field>
 
       <FieldRow>
-        <Field label={initial && folds ? 'Current value' : form.type === 'investment' ? 'Value today' : 'Current value'}>
+        <Field label={initial && folds ? 'Current value' : form.type === 'investment' ? 'Value today' : 'Current value'} error={errors.value}>
           <Input
             type="number"
             min="0"
             step="0.01"
             value={form.value}
-            onChange={e => setForm(f => ({ ...f, value: e.target.value }))}
-            placeholder="0.00"
+            onChange={e => { setErrors(x => ({ ...x, value: undefined })); setForm(f => ({ ...f, value: e.target.value })); }}
           />
         </Field>
       </FieldRow>
 
       {(form.type === 'investment' || folds) && (
-        <p className="text-[12px] text-ink-dim leading-snug -mt-1 mb-3">
+        <p className="text-meta text-ink-dim leading-snug -mt-1 mb-3">
           {initial && folds
             ? 'Buys and withdrawals move this value on their own. Changing it records a dated value update — it never becomes a transaction and never touches your spending.'
             : 'Record buys and withdrawals as Investment transactions — each one moves this value and the account it came from by the same amount.'}

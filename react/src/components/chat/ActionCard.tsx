@@ -60,11 +60,11 @@ export default function ActionCard({ action, status, onSettled, onLeave }: {
 
 function Settled({ status }: { status: ActionStatus }) {
   return status === 'saved' ? (
-    <div className="text-[13px] font-medium flex items-center gap-1.5" style={{ color: 'var(--good-text)' }}>
-      <Check size={15} aria-hidden /> Done
+    <div className="text-small font-medium flex items-center gap-1.5" style={{ color: 'var(--good-text)' }}>
+      <Check size={16} aria-hidden /> Done
     </div>
   ) : (
-    <div className="text-[13px] text-ink-dim flex items-center gap-1.5"><X size={14} aria-hidden /> Not changed</div>
+    <div className="text-small text-ink-dim flex items-center gap-1.5"><X size={14} aria-hidden /> Not changed</div>
   );
 }
 
@@ -78,7 +78,7 @@ interface ProposalProps<A> {
 /** One row of a before → after table. */
 function Row({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 text-[13px]">
+    <div className="flex items-baseline justify-between gap-3 text-small">
       <span className="text-ink-dim">{label}</span>
       <span className={`num text-right min-w-0 ${strong ? 'font-semibold text-ink' : 'text-ink'}`}>{value}</span>
     </div>
@@ -92,8 +92,8 @@ function Buttons({ confirmLabel, busy, error, allowed, disabled, onConfirm, onEd
 }) {
   return (
     <>
-      {!allowed && <p className="mt-2 text-[12px] text-ink-mid">Your role in this household can't make this change.</p>}
-      {error && <p role="alert" className="mt-2 text-[12px]" style={{ color: 'var(--crit-text)' }}>{error}</p>}
+      {!allowed && <p className="mt-2 text-meta text-ink-mid">Your role in this household can't make this change.</p>}
+      {error && <p role="alert" className="mt-2 text-meta" style={{ color: 'var(--crit-text)' }}>{error}</p>}
       <div className="flex flex-wrap gap-2 mt-3">
         <button type="button" className="btn-primary flex-1 disabled:opacity-60" data-testid="pip-action-confirm"
           onClick={onConfirm} disabled={busy || !allowed || disabled}>
@@ -125,7 +125,7 @@ function ReconcileProposal({ action, allowed, onSettled, onLeave }: ProposalProp
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!account) return <p className="text-[13px] text-ink-mid">{action.accountName} is no longer in your accounts, so nothing was changed.</p>;
+  if (!account) return <p className="text-small text-ink-mid">{action.accountName} is no longer in your accounts, so nothing was changed.</p>;
   const isCard = account.kind === 'credit_card';
   const balance = computeAccountBalance(account, transactions, base, rates);
   // In the statement's own terms: a card is reconciled against what it owes (a card in credit goes to the sheet).
@@ -162,14 +162,14 @@ function ReconcileProposal({ action, allowed, onSettled, onLeave }: ProposalProp
 
   return (
     <>
-      <div className="text-[13.5px] font-semibold text-ink mb-2">Update balance · {account.name}</div>
+      <div className="text-body font-semibold text-ink mb-2">Update balance · {account.name}</div>
       <div className="space-y-1">
         <Row label={isCard ? 'Vyact says you owe' : 'In Vyact'} value={fmt(vyactSays, base)} />
         <Row label={isCard ? 'You said you owe' : 'You said'} value={stated === null ? '—' : fmt(stated, base)} strong />
         <Row label="Adjustment" value={drift === 0 ? 'None — they match' : `${drift > 0 ? '+' : '−'}${fmt(Math.abs(drift), base)}`} />
       </div>
-      {stated === null && <p className="mt-2 text-[12px] text-ink-mid">Cash on hand can't be below zero.</p>}
-      {inCredit && <p className="mt-2 text-[12px] text-ink-mid">This card is in credit. Reconcile it in the sheet, which handles a credit.</p>}
+      {stated === null && <p className="mt-2 text-meta text-ink-mid">Cash on hand can't be below zero.</p>}
+      {inCredit && <p className="mt-2 text-meta text-ink-mid">This card is in credit. Reconcile it in the sheet, which handles a credit.</p>}
       <Buttons confirmLabel={drift === 0 ? 'Mark reconciled' : 'Update balance'} busy={busy} error={error} allowed={allowed}
         disabled={stated === null || inCredit} onConfirm={() => void approve()} onEdit={openSheet} onCancel={() => onSettled('cancelled')} />
     </>
@@ -186,7 +186,7 @@ function AccountProposal({ action, allowed, onSettled, onLeave }: ProposalProps<
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!account) return <p className="text-[13px] text-ink-mid">{action.accountName} is no longer in your accounts, so nothing was changed.</p>;
+  if (!account) return <p className="text-small text-ink-mid">{action.accountName} is no longer in your accounts, so nothing was changed.</p>;
   const previousDefault = accounts.find(a => a.isDefault && !a.isArchived && a.id !== account.id);
   const newName = action.change === 'rename' ? action.newName : account.name;
   const clash = action.change === 'rename'
@@ -238,7 +238,7 @@ function AccountProposal({ action, allowed, onSettled, onLeave }: ProposalProps<
 
   return (
     <>
-      <div className="text-[13.5px] font-semibold text-ink mb-2">{title}</div>
+      <div className="text-body font-semibold text-ink mb-2">{title}</div>
       <div className="space-y-1">
         {action.change === 'rename' ? (
           <>
@@ -254,8 +254,8 @@ function AccountProposal({ action, allowed, onSettled, onLeave }: ProposalProps<
           <Row label="Account" value={account.name} strong />
         )}
       </div>
-      {action.change === 'archive' && <p className="mt-2 text-[12px] text-ink-mid">It leaves your pickers; its history stays.</p>}
-      {clash && <p className="mt-2 text-[12px] text-ink-mid">Another account is already called {newName}.</p>}
+      {action.change === 'archive' && <p className="mt-2 text-meta text-ink-mid">It leaves your pickers; its history stays.</p>}
+      {clash && <p className="mt-2 text-meta text-ink-mid">Another account is already called {newName}.</p>}
       <Buttons confirmLabel={action.change === 'archive' ? 'Archive' : 'Confirm'} busy={busy} error={error} allowed={allowed} disabled={clash}
         onConfirm={() => void approve()} onEdit={() => { onLeave(); openEditAccount(account); }} onCancel={() => onSettled('cancelled')} />
     </>
@@ -313,7 +313,7 @@ function DebtProposal({ action, allowed, onSettled, onLeave }: ProposalProps<Ext
 
   return (
     <>
-      <div className="text-[13.5px] font-semibold text-ink mb-2">{owedToMe ? 'Money owed to you' : 'New debt'}</div>
+      <div className="text-body font-semibold text-ink mb-2">{owedToMe ? 'Money owed to you' : 'New debt'}</div>
       <div className="grid grid-cols-2 gap-2">
         <label className="col-span-2 block">
           <span className="ui-label block mb-1">{owedToMe ? 'Who owes you' : 'Name'}</span>
@@ -347,7 +347,7 @@ function DebtProposal({ action, allowed, onSettled, onLeave }: ProposalProps<Ext
         )}
       </div>
       {!owedToMe && debtType === 'line_of_credit' && (
-        <p className="mt-2 text-[12px] text-ink-mid">Vyact tracks what's used, the rate and the monthly payment. The credit limit isn't tracked yet.</p>
+        <p className="mt-2 text-meta text-ink-mid">Vyact tracks what's used, the rate and the monthly payment. The credit limit isn't tracked yet.</p>
       )}
       <Buttons confirmLabel="Confirm" busy={busy} error={error} allowed={allowed}
         onConfirm={() => void approve()}
@@ -375,7 +375,7 @@ function BillPaidProposal({ action, allowed, onSettled, onLeave }: ProposalProps
 
   // The card holds for the occurrence it was made for: paid or moved on since, it says so.
   if (!schedule || !schedule.active || schedule.nextDueDate !== action.dueDate) {
-    return <p className="text-[13px] text-ink-mid">{action.name}'s payment due {formatShort(action.dueDate)} is no longer the one due, so nothing was changed. Check Recurring.</p>;
+    return <p className="text-small text-ink-mid">{action.name}'s payment due {formatShort(action.dueDate)} is no longer the one due, so nothing was changed. Check Recurring.</p>;
   }
   const payId = schedule.transactionTemplate.accountId ?? schedule.transactionTemplate.paymentMethod;
   const from = accounts.find(a => a.id === payId)?.name;
@@ -402,7 +402,7 @@ function BillPaidProposal({ action, allowed, onSettled, onLeave }: ProposalProps
 
   return (
     <>
-      <div className="text-[13.5px] font-semibold text-ink mb-2">Mark bill paid</div>
+      <div className="text-body font-semibold text-ink mb-2">Mark bill paid</div>
       <div className="space-y-1">
         <Row label="Bill" value={action.name} strong />
         <Row label="Amount" value={fmt(action.amount, base)} />
@@ -413,7 +413,7 @@ function BillPaidProposal({ action, allowed, onSettled, onLeave }: ProposalProps
         <span className="ui-label block mb-1">Paid on</span>
         <Input type="date" value={paidOn} max={todayIso} onChange={e => { setPaidOn(e.target.value); setError(null); }} aria-label="Paid on" />
       </label>
-      {!validDay && <p className="mt-2 text-[12px] text-ink-mid">The day it was paid can't be in the future.</p>}
+      {!validDay && <p className="mt-2 text-meta text-ink-mid">The day it was paid can't be in the future.</p>}
       <Buttons confirmLabel="Mark paid" busy={busy} error={error} allowed={allowed} disabled={!validDay}
         onConfirm={() => void approve()} onEdit={() => { onLeave(); appNavigate('/recurring'); }} onCancel={() => onSettled('cancelled')} />
     </>
@@ -439,14 +439,14 @@ function EntryProposal({ action, allowed, onSettled, onLeave }: ProposalProps<En
   const [pickedId, setPickedId] = useState(action.candidates[0]);
   const group = useId();
   const t = rows.find(r => r.id === pickedId) ?? rows[0];
-  if (!t) return <p className="text-[13px] text-ink-mid">That entry is no longer in your records, so nothing was changed.</p>;
+  if (!t) return <p className="text-small text-ink-mid">That entry is no longer in your records, so nothing was changed.</p>;
 
   const accountName = (r: Transaction) => accounts.find(a => a.id === (r.type === 'income' ? r.toAccountId : r.accountId))?.name;
   const picker = rows.length > 1 && (
     <fieldset className="mb-3 space-y-1.5" data-testid="pip-entry-picker">
       <legend className="ui-label block mb-1">Which entry?</legend>
       {rows.map(r => (
-        <label key={r.id} className="flex items-center gap-2 text-[13px] text-ink min-h-[32px]">
+        <label key={r.id} className="flex items-center gap-2 text-small text-ink min-h-[32px]">
           <input type="radio" name={group} checked={r.id === t.id} onChange={() => setPickedId(r.id)} />
           <span className="min-w-0 truncate">
             {formatShort(r.date)} · {entryName(r)} · <span className="num">{fmt(r.amount, r.currency)}</span>
@@ -465,9 +465,9 @@ function EntryProposal({ action, allowed, onSettled, onLeave }: ProposalProps<En
     };
     return (
       <>
-        <div className="text-[13.5px] font-semibold text-ink mb-2">{action.mode === 'delete' ? 'Delete entry' : 'Change entry'}</div>
+        <div className="text-body font-semibold text-ink mb-2">{action.mode === 'delete' ? 'Delete entry' : 'Change entry'}</div>
         {picker}
-        <p className="text-[13px] text-ink-mid">{entryName(t)} is {lock.reason}, so it's changed in its own form, where everything it moves changes with it.</p>
+        <p className="text-small text-ink-mid">{entryName(t)} is {lock.reason}, so it's changed in its own form, where everything it moves changes with it.</p>
         <div className="flex flex-wrap gap-2 mt-3">
           <button type="button" className="btn-primary flex-1" onClick={open}>Open it</button>
           <button type="button" className="btn-ghost" onClick={() => onSettled('cancelled')} data-testid="pip-action-cancel">Cancel</button>
@@ -520,7 +520,7 @@ function EntryEdit({ t, changes, picker, allowed, onSettled, onLeave }: EntryPar
   const problem = !validAmount ? 'Enter an amount above zero.'
     : !validDate ? "The date can't be in the future."
     : !description.trim() ? 'Give the entry a name.' : null;
-  const was = (show: boolean, value: string) => show && <span className="block mt-0.5 text-[11.5px] text-ink-dim">Was {value}</span>;
+  const was = (show: boolean, value: string) => show && <span className="block mt-0.5 text-meta text-ink-dim">Was {value}</span>;
 
   async function approve() {
     if (problem || !changed) return;
@@ -549,7 +549,7 @@ function EntryEdit({ t, changes, picker, allowed, onSettled, onLeave }: EntryPar
 
   return (
     <>
-      <div className="text-[13.5px] font-semibold text-ink mb-2">Change entry</div>
+      <div className="text-body font-semibold text-ink mb-2">Change entry</div>
       {picker}
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2">
         <label className="min-[420px]:col-span-2 block">
@@ -583,8 +583,8 @@ function EntryEdit({ t, changes, picker, allowed, onSettled, onLeave }: EntryPar
           {was(diff.account, nameOf(currentAccount))}
         </label>
       </div>
-      {problem && <p className="mt-2 text-[12px] text-ink-mid">{problem}</p>}
-      {!problem && !changed && <p className="mt-2 text-[12px] text-ink-mid">Change what's wrong above, then tap Save.</p>}
+      {problem && <p className="mt-2 text-meta text-ink-mid">{problem}</p>}
+      {!problem && !changed && <p className="mt-2 text-meta text-ink-mid">Change what's wrong above, then tap Save.</p>}
       <Buttons confirmLabel="Save" busy={busy} error={error} allowed={allowed} disabled={!!problem || !changed}
         onConfirm={() => void approve()} onEdit={() => { onLeave(); appNavigate(formPath.transactionEdit(t.id)); }}
         onCancel={() => onSettled('cancelled')} />
@@ -630,7 +630,7 @@ function EntryDelete({ t, picker, allowed, onSettled }: EntryPartProps) {
 
   return (
     <>
-      <div className="text-[13.5px] font-semibold text-ink mb-2">Delete entry</div>
+      <div className="text-body font-semibold text-ink mb-2">Delete entry</div>
       {picker}
       <div className="space-y-1">
         <Row label="Entry" value={entryName(t)} strong />

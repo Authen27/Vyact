@@ -27,7 +27,7 @@ function ActionButton({ spec, onClick }: { spec: NotifActionSpec; onClick: () =>
     : spec.kind === 'neu' ? 'btn-secondary'
     : 'btn-ghost';
   return (
-    <button type="button" className={`${cls} !h-10 !px-4 !font-ui !font-medium !text-[13.5px]`} onClick={e => { e.stopPropagation(); onClick(); }}>{spec.label}</button>
+    <button type="button" className={`${cls} !h-10 !px-4 !font-ui !font-medium !text-body`} onClick={e => { e.stopPropagation(); onClick(); }}>{spec.label}</button>
   );
 }
 
@@ -182,7 +182,7 @@ export default function NotificationSheet({ open, onClose }: { open: boolean; on
     /* Board M2 — the list is inset so unread dots sit in a gutter left of the
        icon tiles, exactly at the sheet's content edge. */
     <div className="pl-3">
-      <h3 className="font-ui text-[13px] font-semibold text-ink pt-2.5 pb-1">
+      <h3 className="font-ui text-small font-semibold text-ink pt-2.5 pb-1">
         {label}{count && <span className="font-normal text-ink-dim"> · {rows.length}</span>}
       </h3>
       {rows.map(n => {
@@ -197,15 +197,15 @@ export default function NotificationSheet({ open, onClose }: { open: boolean; on
               <span className="absolute -left-3 top-6 w-[7px] h-[7px] rounded-full" style={{ background: 'var(--accent)' }} aria-label="unread" />
             )}
             {/* Board M2 — read rows drop the tint: sunken inset tile. */}
-            <span className="w-[38px] h-[38px] rounded-xl flex items-center justify-center flex-shrink-0 text-[16px]"
+            <span className="w-[38px] h-[38px] rounded-xl flex items-center justify-center flex-shrink-0 text-lead"
               style={n.status === 'read'
                 ? { background: 'var(--sunken)', boxShadow: 'var(--neu-inset)', color: 'var(--ff-ink-3)' }
                 : { background: `color-mix(in srgb, ${n.tint || meta.tint} 16%, transparent)`, color: n.tint || meta.tint }}>
               {meta.icon}
             </span>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-[14px] text-ink leading-snug">{n.title}</div>
-              {n.body && <div className="text-[13px] text-ink-mid mt-0.5">{n.body}</div>}
+              <div className="font-semibold text-body text-ink leading-snug">{n.title}</div>
+              {n.body && <div className="text-small text-ink-mid mt-0.5">{n.body}</div>}
               {n.status === 'unread' && n.actions?.length ? (
                 <div className="flex flex-wrap gap-2 mt-2">
                   {n.actions.map(a => <ActionButton key={a.id} spec={a} onClick={() => runAction(n, a.id)} />)}
@@ -226,7 +226,7 @@ export default function NotificationSheet({ open, onClose }: { open: boolean; on
       header={
         <div className="flex items-center justify-between pt-6 pb-1">
           <div>
-            <h2 className="font-display text-2xl font-medium text-ink leading-none">Notifications</h2>
+            <h2 className="font-display text-headline font-medium text-ink leading-none">Notifications</h2>
             <div className="ui-label mt-1.5">{unread} unread · {householdName}</div>
           </div>
           {unread > 0 && (
@@ -236,7 +236,7 @@ export default function NotificationSheet({ open, onClose }: { open: boolean; on
       }
       footer={
         <button
-          className="w-full text-center font-ui text-[13.5px] font-medium min-h-[44px] py-1.5"
+          className="w-full text-center font-ui text-body font-medium min-h-[44px] py-1.5"
           style={{ color: 'var(--accent-text)' }}
           onClick={() => { onClose(); navigate('/settings#notifications'); }}
         >
@@ -248,8 +248,8 @@ export default function NotificationSheet({ open, onClose }: { open: boolean; on
       {empty ? (
         <div className="flex flex-col items-center justify-center text-center py-16 gap-3">
           <Pip size={52} />
-          <div className="font-display text-lg font-semibold text-ink">All caught up</div>
-          <p className="text-[0.85rem] text-ink-dim max-w-[240px]">Nothing needs you right now. We'll nudge you when something does.</p>
+          <div className="font-display text-title font-semibold text-ink">All caught up</div>
+          <p className="text-body text-ink-dim max-w-[240px]">Nothing needs you right now. We'll nudge you when something does.</p>
         </div>
       ) : (
         <>

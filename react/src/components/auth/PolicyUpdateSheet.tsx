@@ -37,20 +37,20 @@ export default function PolicyUpdateSheet({ onAccept, onSignOut }: { onAccept: (
       style={{ background: 'rgba(0,0,0,.45)' }}>
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="policy-update-title"
         className="card-raised w-full max-w-lg p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
-        <h2 id="policy-update-title" ref={titleRef} tabIndex={-1} className="font-display font-semibold text-xl text-ink mb-1 focus:outline-none">We&apos;ve updated our policies</h2>
-        <p className="text-[12px] text-ink-dim mb-4">Terms, Privacy and Cookie Policy · {formatPolicyDate(POLICY_VERSION)}</p>
-        <p className="text-[14px] text-ink-mid mb-2">What changed:</p>
-        <ul className="list-disc pl-5 space-y-1.5 text-[14px] text-ink-mid mb-4">
+        <h2 id="policy-update-title" ref={titleRef} tabIndex={-1} className="font-display font-semibold text-title text-ink mb-1 focus:outline-none">We&apos;ve updated our policies</h2>
+        <p className="text-meta text-ink-dim mb-4">Terms, Privacy and Cookie Policy · {formatPolicyDate(POLICY_VERSION)}</p>
+        <p className="text-body text-ink-mid mb-2">What changed:</p>
+        <ul className="list-disc pl-5 space-y-1.5 text-body text-ink-mid mb-4">
           {POLICY_CHANGES.map(c => <li key={c}>{c}</li>)}
         </ul>
-        <p className="text-[13px] text-ink-mid mb-4">
+        <p className="text-small text-ink-mid mb-4">
           Read the <Link to="/privacy" target="_blank" className="text-coral hover:underline">Privacy Policy</Link>,{' '}
           <Link to="/terms" target="_blank" className="text-coral hover:underline">Terms of Service</Link> and{' '}
           <Link to="/cookies" target="_blank" className="text-coral hover:underline">Cookie Policy</Link>. By accepting you
           confirm you are 18 or older. If you don&apos;t accept, you can sign out; to have your data deleted, write to
           support@vyact.app.
         </p>
-        {error && <p role="alert" className="text-[13px] mb-3" style={{ color: 'var(--crit-text)' }}>{error}</p>}
+        {error && <p role="alert" className="text-small mb-3" style={{ color: 'var(--crit-text)' }}>{error}</p>}
         <div className="flex gap-2 justify-end flex-wrap">
           <button type="button" className="btn-ghost min-h-[44px]" onClick={onSignOut} disabled={saving}>Sign out</button>
           <button type="button" ref={acceptRef} className="btn-primary min-h-[44px]" onClick={() => void accept()} disabled={saving}>

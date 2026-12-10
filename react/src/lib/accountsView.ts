@@ -60,6 +60,59 @@ export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
   cash: 'Cash',
 };
 
+// ── regional wording (v10.148.0, design audit H4) ────────────────────────────
+// The STORED modes stay the ten above (the database checks them). What a household sees follows its currency,
+// so a US or UK household is never offered UPI or "Net banking": the app is for households anywhere
+// (owner positioning rule), not India only.
+
+export type PaymentRegion = 'IN' | 'US' | 'GB' | 'EU' | 'OTHER';
+
+const EURO = new Set(['EUR']);
+export function paymentRegion(currency: string | null | undefined): PaymentRegion {
+  if (currency === 'INR') return 'IN';
+  if (currency === 'USD') return 'US';
+  if (currency === 'GBP') return 'GB';
+  if (currency && EURO.has(currency)) return 'EU';
+  return 'OTHER';
+}
+
+const MODES_BY_REGION: Record<PaymentRegion, Record<'bank' | 'credit_card' | 'cash', readonly PaymentMode[]>> = {
+  IN:    { bank: PAYMENT_MODES_BY_KIND.bank, credit_card: PAYMENT_MODES_BY_KIND.credit_card, cash: ['cash'] },
+  US:    { bank: ['debit_card', 'net_banking', 'auto_debit', 'cheque'], credit_card: ['swipe', 'online', 'standing_instruction'], cash: ['cash'] },
+  GB:    { bank: ['debit_card', 'net_banking', 'auto_debit', 'cheque'], credit_card: ['swipe', 'online', 'standing_instruction'], cash: ['cash'] },
+  EU:    { bank: ['debit_card', 'net_banking', 'auto_debit'], credit_card: ['swipe', 'online', 'standing_instruction'], cash: ['cash'] },
+  OTHER: { bank: ['debit_card', 'net_banking', 'auto_debit', 'cheque'], credit_card: ['swipe', 'online', 'standing_instruction'], cash: ['cash'] },
+};
+
+/** The modes offered for an account type in this household's region, in display order. */
+export function paymentModesFor(kind: 'bank' | 'credit_card' | 'cash', currency: string | null | undefined): readonly PaymentMode[] {
+  return MODES_BY_REGION[paymentRegion(currency)][kind];
+}
+
+const REGIONAL_LABEL: Partial<Record<PaymentMode, Partial<Record<PaymentRegion, string>>>> = {
+  net_banking:          { US: 'Bank transfer (ACH, Zelle)', GB: 'Bank transfer (Faster Payments)', EU: 'Bank transfer (SEPA)', OTHER: 'Bank transfer' },
+  cheque:               { US: 'Check' },
+  auto_debit:           { US: 'Autopay', GB: 'Direct Debit', EU: 'SEPA direct debit', OTHER: 'Direct debit' },
+  standing_instruction: { US: 'Card autopay', GB: 'Recurring card payment', EU: 'Recurring card payment', OTHER: 'Recurring card payment' },
+  swipe:                { US: 'Card (swipe / tap)', GB: 'Card (tap / chip)', EU: 'Card (tap / chip)', OTHER: 'Card (tap / swipe)' },
+};
+
+/** A mode's name in this household's words ("Check" and "Autopay" in the US, "Direct Debit" in the UK). */
+export function paymentModeLabel(mode: PaymentMode, currency: string | null | undefined): string {
+  return REGIONAL_LABEL[mode]?.[paymentRegion(currency)] ?? PAYMENT_MODE_LABEL[mode];
+}
+
+/** Example account names for the name field's placeholder, by region. */
+export function accountNameExample(kind: 'bank' | 'credit_card', currency: string | null | undefined): string {
+  const r = paymentRegion(currency);
+  if (kind === 'credit_card') {
+    return r === 'IN' ? 'e.g. HDFC Regalia ··42' : r === 'US' ? 'e.g. Chase Sapphire ··42'
+      : r === 'GB' ? 'e.g. Barclaycard ··42' : 'e.g. Visa ··42';
+  }
+  return r === 'IN' ? 'e.g. HDFC savings' : r === 'US' ? 'e.g. Chase checking'
+    : r === 'GB' ? 'e.g. Monzo current account' : r === 'EU' ? 'e.g. N26 current account' : 'e.g. Everyday account';
+}
+
 // ── credit cards ─────────────────────────────────────────────────────────────
 
 export interface CardFigures {

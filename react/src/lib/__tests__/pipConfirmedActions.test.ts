@@ -111,12 +111,12 @@ describe('the builders the forms and Pip share (v10.141.0)', () => {
     expect(owed).toMatchObject({ ok: true, debt: { direction: 'owed_to_me', name: 'Priya', currentBalance: 1500, interestRate: 0, minimumPayment: 0 } });
     const noEmi = buildDebt({ ...blankDebtInput(), name: 'Dad', principal: '200000', outstanding: '200000', interestRate: '0' },
       { initial: null, ledgerOwned: false, currency: 'INR', newId: ids });
-    expect(noEmi).toEqual({ ok: false, error: 'Enter the EMI (use the suggested one, or your bank letter)' });
+    expect(noEmi).toEqual({ ok: false, error: "Enter the EMI (the calculated one, or your loan letter's)", field: 'emi' });
     const loan = buildDebt({ ...blankDebtInput(), name: 'Dad', principal: '200000', outstanding: '200000', interestRate: '8', emi: '5000' },
       { initial: null, ledgerOwned: false, currency: 'INR', newId: ids });
     expect(loan).toMatchObject({ ok: true, debt: { direction: 'owed_by_me', currentBalance: 200000, interestRate: 8, minimumPayment: 5000, termsConfirmed: true } });
     expect(buildDebt({ ...blankDebtInput(), name: ' ' }, { initial: null, ledgerOwned: false, currency: 'INR', newId: ids }))
-      .toEqual({ ok: false, error: 'Name is required' });
+      .toEqual({ ok: false, error: 'Give the loan a name', field: 'name' });
   });
 
   it('PIP-ACT-007 · buildSplitTxn: even shares add up, a split you paid debits it all, and never shares with yourself', () => {
@@ -139,7 +139,7 @@ describe('the builders the forms and Pip share (v10.141.0)', () => {
     const self = buildSplitTxn({ ...draft, participants: [draft.participants[0], { ...draft.participants[1], email: 'ME@example.com' }] }, ctx);
     expect(self.ok).toBe(false);
     expect(buildSplitTxn({ ...draft, participants: [draft.participants[0], { ...draft.participants[1], share: '500' }] }, ctx))
-      .toEqual({ ok: false, error: 'Shares (1100.00) must add up to the total (1200.00)' });
-    expect(buildSplitTxn({ ...draft, paymentMethod: '' }, ctx)).toEqual({ ok: false, error: 'Choose an account this was paid with' });
+      .toEqual({ ok: false, error: 'Shares (1100.00) must add up to the total (1200.00)', field: 'shares' });
+    expect(buildSplitTxn({ ...draft, paymentMethod: '' }, ctx)).toEqual({ ok: false, error: 'Choose an account this was paid with', field: 'account' });
   });
 });
