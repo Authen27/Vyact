@@ -1,4 +1,4 @@
-import { test, expect } from '../fixtures/app';
+import { test, expect, openSettingsRow } from '../fixtures/app';
 import { seedWith } from '../fixtures/seed';
 import { seedLocalHousehold } from '../fixtures/localHousehold';
 
@@ -124,7 +124,8 @@ test('CAT-FC-004 - transaction filters offer All categories through the same con
 
 test('CAT-FC-005 - Settings dropdowns are labelled fixed-choice selects', async ({ page }) => {
   await page.goto('/settings');
-  await page.getByRole('button', { name: /^📅 ?Date format/ }).click();   // Aurora 4.0 ST1 — Profile rows
+  // v10.148.0 — Settings rows carry line icons now, so the row is found by its label (Aurora 4.0 ST1 — Profile rows).
+  await openSettingsRow(page, 'Date format');
   const date = page.getByRole('combobox', { name: 'Date Format', exact: true });
   await expect(date).toBeVisible();
   const reference = await date.evaluate(element => {
