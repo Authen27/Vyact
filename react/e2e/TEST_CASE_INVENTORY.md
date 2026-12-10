@@ -476,7 +476,8 @@ closes the modal at any stage.
 - **Steps**: $120 expense in Food.
 - **Expected**: Bar = 40 %; remaining = $180.
 
-### 🟡 BDGT-FC-003 — Crossing the threshold fires a notification
+### ✅ BDGT-FC-003 — Crossing the threshold fires a notification
+- **Spec**: `e2e/tests/budgets.spec.ts` (v10.148.1)
 - **Preconditions**: Call `updateNotificationPrefs({ budget_threshold: true })`
   before the run — `DEFAULT_PREFS.budget_threshold = false` in
   `react/src/lib/notifications.ts`, so the notification is off out-of-the-box.
@@ -752,12 +753,12 @@ amount unchanged.
 
 # §16 · Multi-Household & Members (HH-FC)
 
-### 🟡 HH-FC-001 — Create second household; switcher lists both
-### 🟡 HH-FC-002 — Switching household isolates data (no cross-bleed)
-### 🟡 HH-FC-003 — Add member; member appears in transaction member dropdown
-### 🟡 HH-FC-004 — Change member role (primary/partner/child/elder); role badge updates
+### 🟡 HH-FC-001 — Create second household; switcher lists both `@cloud` (local-only mode has no household creation or member management)
+### 🟡 HH-FC-002 — Switching household isolates data (no cross-bleed) `@cloud` (local-only mode has no household creation or member management)
+### 🟡 HH-FC-003 — Add member; member appears in transaction member dropdown `@cloud` (local-only mode has no household creation or member management)
+### 🟡 HH-FC-004 — Change member role (primary/partner/child/elder); role badge updates `@cloud` (local-only mode has no household creation or member management)
 ### 🟡 HH-FC-005 — Invite member by email (`@cloud`); pending state shown until accept
-### 🟡 HH-FC-006 — Viewer role cannot edit or delete (read-only enforcement)
+### 🟡 HH-FC-006 — Viewer role cannot edit or delete (read-only enforcement) `@cloud` (local-only mode has no household creation or member management)
 
 ### 🟡 HH-FC-007 — Create household from the `/households` page `@cloud`
 - **File**: `e2e/pages/HouseholdsPage.ts` (`create()`), spec TBD.
@@ -921,10 +922,12 @@ amount unchanged.
 # §23 · Multi-Currency & FX (FX-FC)
 
 ### ✅ FX-FC-001 — Rows labelled in another currency count at face value; there is no rates sheet (v10.66.0, D14)
-### 🟡 FX-FC-002 — Rounding uses banker's rounding at the target's native exponent
+### ✅ FX-FC-002 — Rounding uses banker's rounding at the target's native exponent
+- **Spec**: `e2e/tests/money-and-scale.spec.ts` (v10.148.1)
 - **Property**: A 300-row schedule must end exactly on `0.00` outstanding —
   no per-step drift (`lib/amortization.ts` guarantee).
-### 🟡 FX-FC-003 — Sums in dinero space match per-row currency-formatted values
+### ✅ FX-FC-003 — Sums in dinero space match per-row currency-formatted values
+- **Spec**: `e2e/tests/money-and-scale.spec.ts` (v10.148.1)
 ### 🟡 FX-FC-004 — Cloud `numeric(15,2)` string serialisation parses via `parseMoneyFromCloud`
 ### ✅ FX-FC-005 — Changing the household currency changes the symbol only, without precision loss (v10.66.0, D14)
 
@@ -968,11 +971,14 @@ amount unchanged.
 
 # §26 · Performance & Large Datasets (PERF-FC)
 
-### 🟡 PERF-FC-001 — 5,000 transactions render and scroll smoothly
+### ✅ PERF-FC-001 — 5,000 transactions render and scroll smoothly
+- **Spec**: `e2e/tests/money-and-scale.spec.ts` (v10.148.1)
 - **Method**: Seed 5k rows; assert first paint < 2 s; scroll at 60 fps median.
 ### 🟡 PERF-FC-002 — Reports period switch on 5k dataset re-renders < 800 ms
-### 🟡 PERF-FC-003 — Amortisation schedule of 360 rows computes < 250 ms
-### 🟡 PERF-FC-004 — Initial JS bundle (excluding charts) under 250 KB gzipped
+### ✅ PERF-FC-003 — Amortisation schedule of 360 rows computes < 250 ms
+- **Spec**: `e2e/tests/money-and-scale.spec.ts` (v10.148.1)
+### ✅ PERF-FC-004 — Initial JS bundle (excluding charts) under 250 KB gzipped
+- **Spec**: `e2e/tests/money-and-scale.spec.ts` (v10.148.1)
 - **Method**: Inspect built `dist/assets` sizes in CI step.
 
 ---
@@ -987,7 +993,8 @@ amount unchanged.
 ### 🟡 ERR-FC-001 — Adapter network failure surfaces toast, retains local cache `@cloud`
 ### 🟡 ERR-FC-002 — Schema migration failure surfaces "Could not upgrade data" with backup link
 ### 🟡 ERR-FC-003 — Calling `forceFullResync()` re-establishes per-entity sentinel `@cloud`
-### 🟡 ERR-FC-004 — Time-zone change on the host does not shift transaction dates
+### ✅ ERR-FC-004 — Time-zone change on the host does not shift transaction dates
+- **Spec**: `e2e/tests/money-and-scale.spec.ts` (v10.148.1)
 ### 🟡 ERR-FC-005 — `localStorage` quota exceeded shows a clear, recoverable error
 
 ---

@@ -93,12 +93,12 @@ registerBacklogSuite('§14 AUTH-FC · Auth backlog', [
 
 
 registerBacklogSuite('§16 HH-FC · Household backlog', [
-  'HH-FC-001 · creating a second household adds it to the switcher',
-  'HH-FC-002 · switching households isolates data with no cross-bleed',
-  'HH-FC-003 · adding a member populates the transaction member dropdown',
-  'HH-FC-004 · changing a member role updates the badge',
+  'HH-FC-001 · creating a second household adds it to the switcher @cloud',
+  'HH-FC-002 · switching households isolates data with no cross-bleed @cloud',
+  'HH-FC-003 · adding a member populates the transaction member dropdown @cloud',
+  'HH-FC-004 · changing a member role updates the badge @cloud',
   'HH-FC-005 · invite-by-email shows pending until accepted @cloud',
-  'HH-FC-006 · viewer role enforces read-only access',
+  'HH-FC-006 · viewer role enforces read-only access @cloud',
   'HH-FC-007 · create household from the /households page @cloud',
   'HH-FC-008 · owner deletes a household from Danger Zone @cloud',
   'HH-REG-001 · deleting a household with existing activity never hits the activity_log FK violation @cloud',
@@ -117,23 +117,17 @@ registerBacklogSuite('§17 SYNC-FC · Sync backlog', [
 
 
 registerBacklogSuite('§23 FX-FC · FX backlog', [
-  'FX-FC-002 · rounding uses the target exponent without schedule drift',
-  'FX-FC-003 · dinero-space sums match currency-formatted row values',
   'FX-FC-004 · cloud numeric strings parse through parseMoneyFromCloud @cloud',
 ]);
 
 
 registerBacklogSuite('§26 PERF-FC · Performance backlog', [
-  'PERF-FC-001 · 5000 transactions render and scroll smoothly',
   'PERF-FC-002 · period switching on a 5000-row report stays within budget',
-  'PERF-FC-003 · a 360-row amortization schedule computes within budget',
-  'PERF-FC-004 · the non-chart JS bundle stays under the gzipped size budget',
 ]);
 
 registerBacklogSuite('§27 ERR-FC · Error resilience backlog', [
   'ERR-FC-001 · adapter network failures surface a toast and retain local cache @cloud',
   'ERR-FC-002 · schema migration failures show a recoverable error with backup link',
   'ERR-FC-003 · forceFullResync re-establishes per-entity sync sentinels @cloud',
-  'ERR-FC-004 · host time-zone changes do not shift transaction dates',
   'ERR-FC-005 · localStorage quota exhaustion shows a clear recoverable error',
 ]);
