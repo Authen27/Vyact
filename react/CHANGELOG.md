@@ -68,9 +68,12 @@ The numbering history has some non-monotonic stretches that we keep documented h
   a receipt when saved, and money only counts up when it changed. Every motion respects Reduce motion.
 
 **Lists without clutter**
-- Transactions are grouped **by day** inside each month ("Today · Wed, Dec 9", with the day's total), so a row no
+- Transactions are grouped **by day** inside each month ("Today · Wed, Dec 9"), so a row no
   longer repeats its date and never cuts off mid-word; who added it is an initial. Schedules and loan payments show
   the next date under the amount; Dashboard, Splits, Pip's cards and search use short dates ("Today", "Fri", "Nov 20").
+- Each month says **In** and **Out** instead of one net; a day shows what it spent only when it has two or more
+  spends; amounts line up on one edge; the row opens on a click (a quiet › on hover) instead of a pencil over the
+  name; and how an entry was paid stays in the entry, not the list.
 
 **From the Android review (8 Dec)**
 - Net worth is **one bar**: what you own, split into what you owe and what is yours (three bars put the labels under the

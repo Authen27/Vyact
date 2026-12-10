@@ -16,7 +16,7 @@ import SavedViewsBar from '../components/savedViews/SavedViewsBar';
 import { ALL_CATEGORIES, getCat } from '../constants';
 import { getMonthKey, monthName, formatDate, nowMonthKey, today, compareTxnRecency, fmt, fmtSigned } from '../lib/format';
 import { monthlyData } from '../lib/calculations';
-import { listNet, matchesCategory, matchesType } from '../lib/txnListTotals';
+import { daySpend, listInOut, listNet, matchesCategory, matchesType } from '../lib/txnListTotals';
 import { projectRecurringTransactionsForDate } from '../lib/recurring';
 import { transactionsCsv, downloadCsv } from '../lib/transactionsCsv';
 import type { Transaction, TxnType } from '../types';
@@ -28,16 +28,19 @@ type TransactionListItem = {
   projected?: boolean;
 };
 
-/** v10.148.0 (Part B) — a month's rows by day, in the order they come (newest first), with each day's net. */
-function byDay(items: TransactionListItem[]): { date: string; net: number; planned: boolean; items: TransactionListItem[] }[] {
-  const out: { date: string; net: number; planned: boolean; items: TransactionListItem[] }[] = [];
+/** v10.148.0 (Part B) — a month's rows by day, in the order they come (newest first). List option B: a day carries
+ *  "spent" only when it has two or more real spends, counted like every other total (`daySpend`). */
+function byDay(items: TransactionListItem[], baseCurrency: string): { date: string; spent: number | null; planned: boolean; items: TransactionListItem[] }[] {
+  const out: { date: string; spent: number | null; planned: boolean; items: TransactionListItem[] }[] = [];
   for (const item of items) {
     let day = out[out.length - 1];
-    if (!day || day.date !== item.txn.date) { day = { date: item.txn.date, net: 0, planned: true, items: [] }; out.push(day); }
+    if (!day || day.date !== item.txn.date) { day = { date: item.txn.date, spent: null, planned: true, items: [] }; out.push(day); }
     day.items.push(item);
     if (!item.projected) day.planned = false;
-    const amt = item.txn.split?.isSplit ? item.txn.split.yourShare : item.txn.amount;
-    if (!item.projected) day.net += item.txn.type === 'income' ? amt : item.txn.type === 'expense' ? -amt : 0;
+  }
+  for (const day of out) {
+    const { spent, count } = daySpend(day.items.filter(it => !it.projected).map(it => it.txn), baseCurrency);
+    day.spent = count >= 2 ? spent : null;
   }
   return out;
 }
@@ -47,6 +50,8 @@ type MonthGroup = {
   label: string;                // 'May 2026'
   items: TransactionListItem[];
   net: number;                  // income − expense for real (non-projected) rows
+  inflow: number;               // list option B — money in, real rows
+  outflow: number;              // list option B — money out, real rows (inflow − outflow = net)
 };
 
 type TxnFilter = 'all' | TxnType;
@@ -255,8 +260,10 @@ export default function Transactions() {
     const groups: MonthGroup[] = [];
     for (const [key, items] of map) {
       // W7a (FE-UIC-17): real rows only, counted like the dashboard (reportable, your share).
-      const net = listNet(items.filter(it => !it.projected).map(it => it.txn), profile.baseCurrency);
-      groups.push({ key, label: monthName(key), items, net });
+      const real = items.filter(it => !it.projected).map(it => it.txn);
+      const net = listNet(real, profile.baseCurrency);
+      const { inflow, outflow } = listInOut(real, profile.baseCurrency);
+      groups.push({ key, label: monthName(key), items, net, inflow, outflow });
     }
     // Guard against Map insertion order surprises — pin to descending month key.
     groups.sort((a, b) => b.key.localeCompare(a.key));
@@ -551,11 +558,13 @@ export default function Transactions() {
                     style={{ background: 'var(--glass)', backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', border: '1px solid var(--glass-line)' }}
                   >
                     <span className="font-display font-medium text-ink text-[0.9rem]">{group.label}</span>
-                    <span className="text-[12px] text-ink-dim">
+                    <span className="text-[12px] text-ink-dim max-sm:hidden">
                       {group.items.length} {group.items.length === 1 ? 'entry' : 'entries'}
                     </span>
-                    <span className={`ml-auto num text-[0.8rem] font-semibold ${group.net >= 0 ? 'text-sage' : 'text-terra'}`}>
-                      {fmtSigned(group.net, profile.baseCurrency)}
+                    {/* List option B (owner, 10 Dec) — the month says what came in and what went out; a single net hid both. */}
+                    <span className="ml-auto text-[12px] text-ink-dim whitespace-nowrap" data-testid="month-in-out">
+                      In <span className="num font-semibold text-sage">{fmt(group.inflow, profile.baseCurrency)}</span>
+                      <span aria-hidden> · </span>Out <span className="num font-semibold text-ink">{fmt(group.outflow, profile.baseCurrency)}</span>
                     </span>
                     <button
                       type="button"
@@ -575,9 +584,9 @@ export default function Transactions() {
                   </div>
                   {!isCollapsed && (
                     <div id={regionId} className="mt-1.5 rounded-r2 overflow-hidden" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-                      {/* v10.148.0 (Part B) — days inside the month: the date once, with the day's net. */}
-                      {byDay(group.items).map(day => (
-                        <DayGroup key={day.date} date={day.date} net={day.net} planned={day.planned}
+                      {/* v10.148.0 (Part B) — days inside the month: the date once; "spent" only for a day with two or more spends. */}
+                      {byDay(group.items, profile.baseCurrency).map(day => (
+                        <DayGroup key={day.date} date={day.date} spent={day.spent} planned={day.planned}
                           currency={profile.baseCurrency} dateFormat={profile.dateFormat}>
                           {day.items.map(item => (
                             <TxnRow

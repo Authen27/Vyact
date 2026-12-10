@@ -1,4 +1,4 @@
-import { ArrowRightLeft, TrendingUp, Users, Pencil } from 'lucide-react';
+import { ArrowRightLeft, TrendingUp, Users, ChevronRight } from 'lucide-react';
 import { motion, type PanInfo } from 'framer-motion';
 import { confirmAndDeleteTxn, swipeDeletable, wasJustSaved } from '../../lib/txnDelete';
 import { tapHaptic } from '../../lib/haptics';
@@ -118,18 +118,14 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
             {/* v10.148.0 (owner) — how it was paid (card, online, autopay) lives in the entry, not the list. */}
             <span className="max-sm:hidden">{acctLabel ? ` · ${acctLabel}` : ''}{t.note ? ' · ' + t.note : ''}</span>
           </span>
-          {/* v10.55.0 (#69) — who added it, on phones too (the badge column is sm+ only). */}
-          {member && members.length > 1 && <span className="sm:hidden flex-shrink-0"><InitialAvatar name={member.name} testId="txn-added-by" /></span>}
         </div>
       </div>
       {unconfirmed && (
         <EstimatedTag confidence={t.confidence!} source={t.source} className="flex-shrink-0" />
       )}
-      <div className={`num text-[0.86rem] font-medium whitespace-nowrap flex items-center ${amtCls}`}>
-        <span aria-hidden>{sign}</span>
-        <Money amount={amount} currency={cur} maxChars={14} />
-      </div>
 
+      {/* List option B (owner, 10 Dec) — what kind of entry it is, then who added it, then the amount LAST, so every
+          amount in a list ends on the same edge (the name badge used to sit after it, and "ALEX" is wider than "SAM"). */}
       <div className="hidden sm:flex flex-col gap-0.5 items-end flex-shrink-0">
         {/* W0 (FE-PUB-01) — "excluded" leaves totals; it never hides the row from the
             household, so it must not wear a lock or say "Private". */}
@@ -137,23 +133,18 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
         {isInv      && <Badge tone="warn"><TrendingUp size={10}/> Invest</Badge>}
         {isXfer     && <Badge tone="denim"><ArrowRightLeft size={10}/> Transfer</Badge>}
         {isSplit    && <Badge tone="plum"><Users size={10}/> Split {t.split!.participants.length}</Badge>}
-        {member     && <Badge tone="denim">{member.name}</Badge>}
+      </div>
+      {/* Who added it: the same initial on every screen size (it carries "Added by …" for screen readers). */}
+      {member && members.length > 1 && <span className="flex-shrink-0"><InitialAvatar name={member.name} testId="txn-added-by" /></span>}
+      <div className={`num text-[0.86rem] font-medium whitespace-nowrap flex items-center justify-end ${amtCls}`}>
+        <span aria-hidden>{sign}</span>
+        <Money amount={amount} currency={cur} maxChars={14} />
       </div>
 
-      {/* Edit affordance overlays the right edge on hover instead of reserving a
-          permanent column — otherwise every row showed a dead gutter (the icon
-          kept its layout width at opacity-0) in both Transactions and Dashboard. */}
-      {clickable && (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onEdit!(t); }}
-          aria-label={`Edit ${t.description}`}
-          title="Edit"
-          className="row-action absolute right-2 top-1/2 -translate-y-1/2 !bg-bg2 shadow-sm opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
-        >
-          <Pencil size={14} strokeWidth={1.6} />
-        </button>
-      )}
+      {/* List option B — the row itself opens the entry (click, Enter or Space), so it needs no pencil: a quiet ›
+          shows on hover and keyboard focus in a slot of its own, and covers nothing. Phones swipe instead. */}
+      <ChevronRight aria-hidden size={16} strokeWidth={1.8}
+        className={`hidden sm:block flex-shrink-0 text-ink-dim transition-opacity ${clickable ? 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : 'opacity-0'}`} />
     </div>
   );
 

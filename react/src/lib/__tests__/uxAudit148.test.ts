@@ -285,3 +285,27 @@ describe('Onboarding audit P1 (#1, #3, #5)', () => {
     expect(ob()).toContain("complete('dashboard')");
   });
 });
+
+describe('Transactions list option B (owner, 10 Dec)', async () => {
+  const { daySpend, listInOut, listNet } = await import('../txnListTotals');
+  const T = (o: Partial<Transaction>): Transaction => ({ id: Math.random().toString(36).slice(2), date: '2026-12-01', type: 'expense', amount: 0, category: 'food', description: 'x', currency: 'USD', ...o } as Transaction);
+  it('UXA148-LB-001 · the month splits into In and Out, and In − Out is the net', () => {
+    const rows = [T({ type: 'income', amount: 4800 }), T({ type: 'expense', amount: 2340 }), T({ type: 'expense', amount: 92 }), T({ type: 'transfer', amount: 500 })];
+    const { inflow, outflow } = listInOut(rows, 'USD');
+    expect(inflow).toBe(4800);
+    expect(outflow).toBe(2432);
+    expect(inflow - outflow).toBe(listNet(rows, 'USD'));
+  });
+  it('UXA148-LB-002 · a day counts its spends only (no income, no transfers), so the list can show it for two or more', () => {
+    expect(daySpend([T({ type: 'expense', amount: 2340 }), T({ type: 'income', amount: 4800 })], 'USD')).toEqual({ spent: 2340, count: 1 });
+    expect(daySpend([T({ amount: 214 }), T({ amount: 75 }), T({ type: 'transfer', amount: 9 })], 'USD')).toEqual({ spent: 289, count: 2 });
+  });
+  it('UXA148-LB-003 · the amount comes last (one edge), the pencil is gone, and the day never shows a net', () => {
+    const row = src('components/transactions/TxnRow.tsx');
+    expect(row).not.toContain('<Pencil');
+    expect(row).toContain('<ChevronRight aria-hidden');
+    expect(row.indexOf('testId="txn-added-by"')).toBeLessThan(row.indexOf('<Money amount={amount}'));
+    expect(src('components/ui/DayGroup.tsx')).not.toContain('fmtSigned');
+    expect(src('pages/Transactions.tsx')).toContain('day.spent = count >= 2 ? spent : null;');
+  });
+});

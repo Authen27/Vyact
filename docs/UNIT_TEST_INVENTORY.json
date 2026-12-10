@@ -3406,7 +3406,7 @@
       "availability": "conditional",
       "layer": "unit",
       "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
-      "count": 31,
+      "count": 34,
       "tests": [
         "Android UX audit (8 Dec) · adopted items UXA148-AA-001 · one stacked net-worth bar; customer copy on a local-only Households page",
         "Android UX audit (8 Dec) · adopted items UXA148-AA-002 · plain words instead of the data model",
@@ -3438,7 +3438,10 @@
         "Part B · dates once, at the day UXA148-B-003 · Transactions groups by day; rows drop the date; who added it is an initial",
         "Pip review · what Pip says UXA148-P-001 · the shop the person named is kept (\"at More\"), not dropped for the category word",
         "Pip review · what Pip says UXA148-P-002 · bills facts carry dates in words; a \"this month\" question is answered for the month",
-        "Pip review · what Pip says UXA148-P-003 · \"how am I doing\" leads with the month; affordability takes off bills still due"
+        "Pip review · what Pip says UXA148-P-003 · \"how am I doing\" leads with the month; affordability takes off bills still due",
+        "Transactions list option B (owner, 10 Dec) UXA148-LB-001 · the month splits into In and Out, and In − Out is the net",
+        "Transactions list option B (owner, 10 Dec) UXA148-LB-002 · a day counts its spends only (no income, no transfers), so the list can show it for two or more",
+        "Transactions list option B (owner, 10 Dec) UXA148-LB-003 · the amount comes last (one edge), the pencil is gone, and the day never shows a net"
       ]
     },
     {
