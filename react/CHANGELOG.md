@@ -100,6 +100,11 @@ The numbering history has some non-monotonic stretches that we keep documented h
   (12 currencies, 100+ free lessons, never sold), "three apps, or one shared home", how setup works, Pip, who it's
   for and how your data is kept; Start free, or try a sample household first. Same frame as the app, so nothing
   jumps on the way in.
+- **One search for everything**: the search box looks through entries, bills, budgets, accounts, loans, assets, Help
+  and Settings at once, grouped by tab with a count and "See all" ("car" finds the car loan, its payments, the car
+  and the card). It opens on quick actions and your recent entries instead of a list of pages.
+- Sharp video thumbnails on the landing page and every lesson (the Short's own vertical frame, not a stretched
+  landscape crop), and the landing FAQ uses the full page width in two columns like the sections around it.
 
 **A setup that gives back first**
 - The welcome asks for nothing: one promise and one button. The currency is picked beside your pay amount instead.

@@ -84,7 +84,7 @@ export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => vo
       )}
 
       {onOpenSearch && (
-        <button type="button" onClick={onOpenSearch} aria-label="Search pages, entries, or ask Pip" data-testid="mobile-search"
+        <button type="button" onClick={onOpenSearch} aria-label="Search everything in Vyact, or ask Pip" data-testid="mobile-search"
           className="flex-shrink-0 w-[38px] h-[38px] rounded-full flex items-center justify-center text-ink-mid bg-transparent border-none cursor-pointer">
           <Search size={20} aria-hidden />
         </button>

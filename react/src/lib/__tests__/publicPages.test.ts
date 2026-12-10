@@ -80,7 +80,7 @@ describe('lesson pages (#11, #12, #20)', () => {
     const html = lessonPage(card({ video_url: 'https://youtube.com/shorts/08k9NNVWsKw', video_updated_at: '2026-07-06T00:00:00Z' }), ALL);
     const video = jsonLdOf(html).find(o => o['@type'] === 'VideoObject');
     expect(video).toMatchObject({
-      thumbnailUrl: ['https://i.ytimg.com/vi/08k9NNVWsKw/hqdefault.jpg'],
+      thumbnailUrl: ['https://i.ytimg.com/vi/08k9NNVWsKw/oardefault.jpg', 'https://i.ytimg.com/vi/08k9NNVWsKw/hqdefault.jpg'],
       embedUrl: 'https://www.youtube.com/embed/08k9NNVWsKw', uploadDate: '2026-07-06T00:00:00Z',
     });
     expect(html).toContain('data-yt="08k9NNVWsKw"');
@@ -610,7 +610,7 @@ describe('video short links, Start here paths, the Shorts strip and the guest de
     for (const s of copy.SHORTS) {
       expect(strip).toContain(`https://www.youtube.com/shorts/${s.id}`);
       expect(strip).toContain(`/learn/${s.slug}"`);
-      expect(strip).toContain(`https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`);
+      expect(strip).toContain(`https://i.ytimg.com/vi/${s.id}/oardefault.jpg`);   // the vertical frame, not the blurry 480×360 crop
     }
     expect((strip.match(/loading="lazy"/g) || []).length).toBe(3);
     expect(strip).not.toContain('<iframe');               // no YouTube player on the landing page

@@ -78,12 +78,12 @@ export default function TopBar({ onOpenPalette }: { onOpenPalette: () => void })
         <div className="flex items-center gap-2.5 ml-auto">
           <button
             onClick={onOpenPalette}
-            aria-label="Search pages, entries, or ask Pip"
+            aria-label="Search everything in Vyact, or ask Pip"
             className="flex items-center gap-2 h-10 px-3.5 rounded-pill border-none cursor-pointer text-ink-dim"
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-inset)' }}
           >
             <Search size={16} />
-            <span className="hidden md:inline text-small">Search…</span>
+            <span className="hidden md:inline text-small">Search everything…</span>
             <span className="kbd-hint hidden md:inline mono-label px-1.5 py-0.5 rounded-md" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
               {IS_MAC ? '⌘K' : 'Ctrl K'}
             </span>

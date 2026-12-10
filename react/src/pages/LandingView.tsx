@@ -334,7 +334,9 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
                 <a href={`https://www.youtube.com/shorts/${s.id}`} target="_blank" rel="noopener" data-cta={`short_${s.slug.slice(3, 6)}`} onClick={cta(`short_${s.slug.slice(3, 6)}`)}
                   className="relative block rounded-xl overflow-hidden border border-line bg-black" style={{ aspectRatio: '9 / 16' }}
                   aria-label={`Watch on YouTube: ${s.title}`}>
-                  <img src={`https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`} alt="" loading="lazy" width={480} height={360}
+                  {/* v10.148.0 — the Short's own vertical frame (406×720). hqdefault is a 480×360 landscape frame with the
+                      Short ~200px wide in the middle: cropped to this 9:16 tile it was stretched ~1.5× and looked blurry. */}
+                  <img src={`https://i.ytimg.com/vi/${s.id}/oardefault.jpg`} alt="" loading="lazy" width={406} height={720}
                     className="absolute inset-0 w-full h-full object-cover opacity-85" />
                   <span className="absolute inset-x-0 bottom-0 p-2.5 text-small font-semibold text-white leading-snug"
                     style={{ background: 'linear-gradient(transparent, rgba(0,0,0,.8))' }}>▶ {s.title}</span>
@@ -358,10 +360,11 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
           </div>
         </section>
 
-        {/* FAQ — mirrored exactly by the FAQPage JSON-LD in dist/landing.html */}
-        <section className="pb-16 max-w-3xl mx-auto" aria-labelledby="faq">
+        {/* FAQ — mirrored exactly by the FAQPage JSON-LD in dist/landing.html. v10.148.0 — the full frame width like every
+            other section (it was a narrower 768px column), in two columns from 1024px so answers keep a readable length. */}
+        <section className="pb-16" aria-labelledby="faq">
           <h2 id="faq" className={`${H2} mb-6 text-center`}>Questions, answered.</h2>
-          <div className="space-y-2.5">
+          <div className="grid lg:grid-cols-2 gap-2.5 items-start">
             {FAQ.map(([q, a]) => (
               <details key={q} className={`${CARD} px-5 py-4 group`}>
                 <summary className="text-[0.95rem] font-semibold text-ink cursor-pointer">{q}</summary>

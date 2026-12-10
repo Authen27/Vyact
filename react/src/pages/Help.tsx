@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Banknote, CalendarClock, ChevronDown, ExternalLink, Search, X } from 'lucide-react';
 import Button from '../components/ui/Button';
 import { Panel } from '../components/ui/Card';
@@ -16,7 +16,9 @@ const GROUPS: HelpTopic['group'][] = ['Start here', 'Everyday money', 'Planning'
 export default function Help() {
   const hasAccounts = useStore(st => st.accounts.some(a => !a.isArchived));
   const hasSchedules = useStore(st => st.recurringSchedules.some(r => r.active));
-  const [query, setQuery] = useState('');
+  // v10.148.0 — the global search's "Help" results open this page with the same words already searched.
+  const [searchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketMessage, setTicketMessage] = useState('');
   const [emailAttempted, setEmailAttempted] = useState(false);

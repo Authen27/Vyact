@@ -357,3 +357,39 @@ describe('Desktop page shapes (owner-approved 10 Dec)', () => {
     expect(src('components/chat/ChatMonthPanel.tsx')).toContain('hidden min-[1200px]:block');
   });
 });
+
+describe('One search across every tab (owner, 10 Dec)', async () => {
+  const { searchAll } = await import('../globalSearch');
+  const T = (o: Partial<Transaction>): Transaction => ({ id: Math.random().toString(36).slice(2), date: '2026-12-01', type: 'expense', amount: 10, category: 'food', description: 'x', currency: 'USD', ...o } as Transaction);
+  const data = {
+    transactions: [T({ id: 'g1', description: 'Groceries', amount: 214, accountId: 'card' }), T({ id: 'c1', description: 'Car loan EMI', category: 'loan_emi', amount: 450, date: '2026-11-01' }),
+      T({ id: 's1', type: 'income', description: 'Salary', amount: 4800, memberId: 'sam', category: 'salary' })],
+    recurringSchedules: [{ id: 'r1', active: true, nextDueDate: '2026-12-20', transactionTemplate: { description: 'Car insurance', amount: 90, type: 'expense', category: 'insurance' } }],
+    budgets: [{ id: 'b1', scope: 'monthly', periodYear: 2026, periodMonth: 12, periodStart: '2026-12-01', periodEnd: '2026-12-31' }],
+    budgetAllocations: [{ id: 'a1', budgetId: 'b1', category: 'food', amount: 600 }],
+    accounts: [{ id: 'card', kind: 'credit_card', name: 'Sapphire Card' }],
+    debts: [{ id: 'd1', name: 'Car loan', currentBalance: 9000, lender: 'City Bank', type: 'car' }],
+    assets: [{ id: 'x1', name: 'Family car', type: 'vehicle', value: 12000 }],
+    members: [{ id: 'sam', name: 'Sam' }],
+  } as unknown as Parameters<typeof searchAll>[1] extends string ? Parameters<typeof searchAll>[0] : never;
+  it('UXA148-GS-001 · one query searches every tab, grouped by tab, with a count', () => {
+    const groups = searchAll(data, 'car');
+    expect(groups.map(g => g.key)).toEqual(['entries', 'bills', 'accounts', 'loans', 'assets', 'help']);
+    // Own words first: the car-loan entry ranks above an entry that only matched through "Sapphire Card".
+    expect(groups[0].hits[0].label).toBe('Car loan EMI');
+    expect(groups.find(g => g.key === 'loans')!.hits[0]).toMatchObject({ label: 'Car loan', to: '/debts' });
+  });
+  it('UXA148-GS-002 · a person, an amount or a setting finds what belongs to it; one letter searches nothing', () => {
+    expect(searchAll(data, 'sam salary')[0].hits.map(h => h.label)).toEqual(['Salary']);
+    expect(searchAll(data, '600').find(g => g.key === 'budgets')!.hits[0].label).toBe('Food & Dining budget');
+    expect(searchAll(data, 'date format').find(g => g.key === 'settings')!.hits[0]).toMatchObject({ label: 'Date format', to: '/settings#settings-profile' });
+    expect(searchAll(data, 'c')).toEqual([]);
+  });
+  it('UXA148-GS-003 · the palette opens on actions and recent entries, not a list of pages; a page shows only when named', () => {
+    const p = src('components/layout/CommandPalette.tsx');
+    expect(p).toContain("'Recent entries'");
+    expect(p).toContain(".filter(r => r.label.toLowerCase().includes(ql))");
+    expect(p).toContain('searchAll(');
+    expect(src('pages/Help.tsx')).toContain("useState(() => searchParams.get('q') ?? '')");
+  });
+});

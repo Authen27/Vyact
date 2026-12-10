@@ -133,7 +133,7 @@ export function lessonPage(c, all = []) {
   const video = vid ? {
     '@context': 'https://schema.org', '@type': 'VideoObject',
     name: c.title, description,
-    thumbnailUrl: [`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`],
+    thumbnailUrl: [`https://i.ytimg.com/vi/${vid}/oardefault.jpg`, `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`],
     uploadDate: c.video_updated_at || c.published_at || c.updated_at,
     contentUrl: `https://www.youtube.com/shorts/${vid}`, embedUrl: `https://www.youtube.com/embed/${vid}`,
     publisher: orgRef, inLanguage: 'en',
@@ -155,7 +155,7 @@ export function lessonPage(c, all = []) {
 <div class="meta">${seo ? `${esc(c.title)} · ` : ''}${readTime(c.reading_seconds)} read · by Vyact</div>
 ${seo ? `<section class="answer" aria-label="Quick answer"><div class="kicker">Quick answer</div><p>${esc(seo.answer)}</p></section>` : ''}
 <div class="lesson${vid ? ' has-video' : ''}">
-${vid ? `<a class="video" href="https://www.youtube.com/shorts/${vid}" data-yt="${vid}" rel="noopener"><img src="https://i.ytimg.com/vi/${vid}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><span>▶ Watch the 1-minute version</span></a>` : ''}
+${vid ? `<a class="video" href="https://www.youtube.com/shorts/${vid}" data-yt="${vid}" rel="noopener"><img src="https://i.ytimg.com/vi/${vid}/oardefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${vid}/hqdefault.jpg'" alt="" loading="lazy" width="406" height="720"><span>▶ Watch the 1-minute version</span></a>` : ''}
 <div>
 <article class="card">${renderBody(c.body_md)}${c.why_it_matters ? `<p><strong>Why it matters:</strong> ${esc(c.why_it_matters)}</p>` : ''}${tags ? `<div class="tags">${tags}</div>` : ''}
 ${sourceUrl ? `<p class="source">Source: <a href="${esc(sourceUrl)}" rel="nofollow noopener">${esc(c.source_name || new URL(sourceUrl).hostname)}</a></p>` : ''}</article>

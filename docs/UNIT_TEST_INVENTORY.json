@@ -3406,7 +3406,7 @@
       "availability": "conditional",
       "layer": "unit",
       "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
-      "count": 39,
+      "count": 42,
       "tests": [
         "Android UX audit (8 Dec) · adopted items UXA148-AA-001 · one stacked net-worth bar; customer copy on a local-only Households page",
         "Android UX audit (8 Dec) · adopted items UXA148-AA-002 · plain words instead of the data model",
@@ -3438,6 +3438,9 @@
         "Onboarding audit P1 (#1, #3, #5) UXA148-OB-001 · the welcome asks for nothing; the currency sits beside the pay amount",
         "Onboarding audit P1 (#1, #3, #5) UXA148-OB-002 · the reveal answers what matters with the person’s own figures, and never invents one",
         "Onboarding audit P1 (#1, #3, #5) UXA148-OB-003 · setup ends on a first entry, with the dashboard still one tap away",
+        "One search across every tab (owner, 10 Dec) UXA148-GS-001 · one query searches every tab, grouped by tab, with a count",
+        "One search across every tab (owner, 10 Dec) UXA148-GS-002 · a person, an amount or a setting finds what belongs to it; one letter searches nothing",
+        "One search across every tab (owner, 10 Dec) UXA148-GS-003 · the palette opens on actions and recent entries, not a list of pages; a page shows only when named",
         "Part B · dates once, at the day UXA148-B-001 · day headers: relative words, the person's format, the year only when it differs",
         "Part B · dates once, at the day UXA148-B-002 · short dates for rows without a header",
         "Part B · dates once, at the day UXA148-B-003 · Transactions groups by day; rows drop the date; who added it is an initial",
