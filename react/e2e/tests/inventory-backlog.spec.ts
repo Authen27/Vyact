@@ -73,32 +73,6 @@ registerBacklogSuite('§8 ASSET-FC · Assets backlog', [
   'ASSET-FC-005 · manual value edits create an audit trail entry',
 ]);
 
-registerBacklogSuite('§9 SPLIT-FC · Splits backlog', [
-  'SPLIT-FC-001 · creates an even split across participants',
-  'SPLIT-FC-002 · creates an uneven split with validated share totals',
-  'SPLIT-FC-003 · settling a participant removes the IOU from the Splits page',
-  'SPLIT-FC-004 · paidBy external counts only your share as expense',
-], [
-  {
-    title: 'SPLIT-FC-005 · settlement persists across reload',
-    reason: 'Blocked on Auto-Linking Phase D split-settlement persistence semantics.',
-  },
-  {
-    title: 'SPLIT-FC-006 · settlement deposit reflects in Net Worth on the selected asset',
-    reason: 'Blocked on Auto-Linking Phase A reflected asset-balance updates.',
-  },
-]);
-
-registerBacklogSuite('§10 RECUR-FC · Recurring backlog', [
-  'RECUR-FC-001 · creates a weekly recurring schedule',
-  'RECUR-FC-002 · autoConfirm generates the transaction on nextDueDate',
-  'RECUR-FC-003 · reminderLeadDays fires an upcoming_bill notification',
-  'RECUR-FC-004 · skip or defer one instance without affecting future schedule',
-  'RECUR-FC-005 · monthly day 31 handles February correctly',
-  'RECUR-FC-006 · weekly weekday schedules on the correct day',
-  'RECUR-FC-007 · recurring income appears in the goal projection timeline',
-]);
-
 registerBacklogSuite('§11 NOTIF-FC · Notifications backlog', [
   'NOTIF-FC-001 · master toggle suppresses all notifications',
   'NOTIF-FC-002 · per-type toggle is honored',

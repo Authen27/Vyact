@@ -586,27 +586,40 @@ amount unchanged.
 
 # §9 · Split Payments (SPLIT-FC)
 
-### 🟡 SPLIT-FC-001 — Create even split with N participants
-### 🟡 SPLIT-FC-002 — Create uneven split (per-participant `share` differs)
+### ✅ SPLIT-FC-001 — Create even split with N participants
+- **Spec**: `e2e/tests/splits.spec.ts` (v10.148.1)
+### ✅ SPLIT-FC-002 — Create uneven split (per-participant `share` differs)
+- **Spec**: `e2e/tests/splits.spec.ts` (v10.148.1)
 - **Expected**: Sum of shares = `totalAmount`; validator blocks otherwise.
-### 🟡 SPLIT-FC-003 — Mark participant settled; IOU disappears from Splits page
-### 🟡 SPLIT-FC-004 — `paidBy='external'` split — only your share counts as expense
-### 🟡 SPLIT-FC-005 — Settlement persists across reload 🟠 (Clar. #5)
-### 🟡 SPLIT-FC-006 — Settlement deposit reflects in NetWorth on selected asset 🟠 (Clar. #1)
+### ✅ SPLIT-FC-003 — Mark participant settled; IOU disappears from Splits page
+- **Spec**: `e2e/tests/splits.spec.ts` (v10.148.1)
+### ✅ SPLIT-FC-004 — `paidBy='external'` split — only your share counts as expense
+- **Spec**: `e2e/tests/splits.spec.ts` (v10.148.1)
+### ✅ SPLIT-FC-005 — Settlement persists across reload 🟠 (Clar. #5)
+- **Spec**: `e2e/tests/splits.spec.ts` (v10.148.1; re-scoped to account settlement)
+### ✅ SPLIT-FC-006 — Settlement deposit reflects in NetWorth on selected asset 🟠 (Clar. #1)
+- **Spec**: `e2e/tests/splits.spec.ts` (v10.148.1; reflects through the chosen account)
 
 ---
 
 # §10 · Recurring Transactions (RECUR-FC)
 
-### 🟡 RECUR-FC-001 — Create weekly recurring schedule
-### 🟡 RECUR-FC-002 — `autoConfirm=true` auto-generates on `nextDueDate`
+### ✅ RECUR-FC-001 — Create weekly recurring schedule
+- **Spec**: `e2e/tests/recurring-schedules.spec.ts` (v10.148.1)
+### ✅ RECUR-FC-002 — `autoConfirm=true` auto-generates on `nextDueDate`
+- **Spec**: `e2e/tests/recurring-schedules.spec.ts` (v10.148.1)
 - **Tooling**: `page.clock.fastForward` to advance virtual time.
-### 🟡 RECUR-FC-003 — `reminderLeadDays=3` fires `upcoming_bill` notification
-### 🟡 RECUR-FC-004 — Skip / defer one instance; future schedule unaffected
-### 🟡 RECUR-FC-005 — Monthly with `dayOfMonth=31` handles February correctly
+### ✅ RECUR-FC-003 — `reminderLeadDays=3` fires `upcoming_bill` notification
+- **Spec**: `e2e/tests/recurring-schedules.spec.ts` (v10.148.1)
+### ✅ RECUR-FC-004 — Skip / defer one instance; future schedule unaffected
+- **Spec**: `e2e/tests/recurring-schedules.spec.ts` (v10.148.1)
+### ✅ RECUR-FC-005 — Monthly with `dayOfMonth=31` handles February correctly
+- **Spec**: `e2e/tests/recurring-schedules.spec.ts` (v10.148.1)
 - **Expected**: Falls back to last day of month; no exception.
-### 🟡 RECUR-FC-006 — Weekly `weekday` field schedules on correct day
-### 🟡 RECUR-FC-007 — Recurring income visible in goal projection timeline
+### ✅ RECUR-FC-006 — Weekly `weekday` field schedules on correct day
+- **Spec**: `e2e/tests/recurring-schedules.spec.ts` (v10.148.1)
+### ✅ RECUR-FC-007 — Recurring income visible in the bill calendar as money coming in (re-scoped 10 Dec 2026: no goal projection timeline exists)
+- **Spec**: `e2e/tests/recurring-schedules.spec.ts` (v10.148.1)
 
 ---
 
