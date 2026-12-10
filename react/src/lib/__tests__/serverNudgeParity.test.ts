@@ -68,7 +68,7 @@ describe('WhatsApp\'s scheduled nudges say what the bell says (T5c)', () => {
       .map(n => [n.title, n.dedupe_key]);
     expect(bell).toEqual([
       ['Food & Dining at 86% of the September budget', `budget_threshold:${B1}:food_dining:2026-09-01:80`],
-      ['Groceries at 106% of the September budget', `budget_threshold:${B1}:groceries:2026-09-01:100`],
+      ['Groceries is over the September budget', `budget_threshold:${B1}:groceries:2026-09-01:100`],   // v10.148.1 wording
       ['Utilities at 92% of the September budget', `budget_threshold:${B2}:utilities:2026-09-01:80`],
     ]);
 

@@ -3456,6 +3456,24 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/uxAudit1481.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 7,
+      "tests": [
+        "Insights reel · the hint points the way to swipe UXA1481-RL-001 · the \"Swipe up\" arrow points up and reads in sentence case",
+        "Notifications · a budget card says what the line means UXA1481-NT-001 · budgetLineKind tells over, paid in full, used up and nearing apart",
+        "Notifications · a budget card says what the line means UXA1481-NT-002 · a fixed bill paid in full is done: not \"Needs you\", not red, no buttons",
+        "Notifications · a budget card says what the line means UXA1481-NT-003 · only an overspend needs the person; nearing or using up is a heads-up",
+        "Notifications · a budget card says what the line means UXA1481-NT-004 · every card says when it arrived, in a few characters",
+        "Notifications · a budget card says what the line means UXA1481-NT-005 · on phones the notification sheet rises from the bottom like every other sheet",
+        "Onboarding · the household invite step UXA1481-OB-001 · a household setup in cloud mode offers Invite, which lands on the invite form"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/v91.test.ts",
       "feature": "Recurring and budgets",
       "availability": "available",

@@ -7319,6 +7319,20 @@ function budgetThresholdLines(budgets, allocations, txns, ctx, now) {
 	}
 	return out;
 }
+/**
+* v10.148.1 — what a budget line past 80% means for the person:
+* - 'over': spent more than the limit (the only case that needs them);
+* - 'paid_in_full': at the limit, and every entry behind it was posted by a recurring schedule (rent, a
+*   mortgage, a subscription): the bill is paid, nothing to do;
+* - 'used_up': at the limit through everyday spending;
+* - 'nearing': 80% or more, still under.
+*/
+function budgetLineKind(line, txns) {
+	if (line.spent > line.limit * 1.005) return "over";
+	if (line.spent < line.limit * .995) return "nearing";
+	const behind = txns.filter((t) => t.type === "expense" && t.category === line.category && t.date >= line.start && t.date <= line.end);
+	return behind.length > 0 && behind.every((t) => !!t.recurringScheduleId) ? "paid_in_full" : "used_up";
+}
 function budgetThresholdNotifs(budgets, allocations, txns, prefs, existing, ctx, now = today(ctx.tz)) {
 	if (!typeEnabled(prefs, "budget_threshold")) return [];
 	const out = [];
@@ -7327,14 +7341,32 @@ function budgetThresholdNotifs(budgets, allocations, txns, prefs, existing, ctx,
 		const key = `budget_threshold:${line.budgetId}:${line.category}:${line.start}:${line.threshold}`;
 		if (existing.some((n) => n.dedupeKey === key)) continue;
 		const remaining = Math.max(0, line.limit - line.spent);
+		const label = getCat(line.category).label;
+		const deepLink = `/budgets?budgetId=${line.budgetId}`;
+		const kind = budgetLineKind(line, txns);
+		if (kind === "paid_in_full") {
+			out.push({
+				...base("budget_threshold", key, ctx),
+				priority: "P2",
+				tint: "var(--good)",
+				title: `${label} paid for ${line.period}`,
+				body: `${fmt(line.spent, cur)} of ${fmt(line.limit, cur)} · nothing left to do`,
+				budgetId: line.budgetId,
+				amountRef: 0,
+				deepLink
+			});
+			continue;
+		}
+		const over = kind === "over";
 		out.push({
 			...base("budget_threshold", key, ctx),
-			tint: line.threshold === 100 ? "var(--crit)" : "var(--warn)",
-			title: `${getCat(line.category).label} at ${Math.round(line.share * 100)}% of the ${line.period} budget`,
-			body: line.spent > line.limit ? `${fmt(line.spent - line.limit, cur)} over` : `${fmt(remaining, cur)} left`,
+			priority: over ? "P1" : "P2",
+			tint: over ? "var(--crit)" : "var(--warn)",
+			title: over ? `${label} is over the ${line.period} budget` : kind === "used_up" ? `${label} budget used up for ${line.period}` : `${label} at ${Math.round(line.share * 100)}% of the ${line.period} budget`,
+			body: over ? `${fmt(line.spent - line.limit, cur)} over` : kind === "used_up" ? "Nothing left in it this period" : `${fmt(remaining, cur)} left`,
 			budgetId: line.budgetId,
 			amountRef: remaining,
-			deepLink: `/budgets?budgetId=${line.budgetId}`,
+			deepLink,
 			actions: [A("review", "Review budget", "primary"), A("see_txns", "See transactions", "ghost")]
 		});
 	}

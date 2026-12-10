@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.148.0`** (consumer)
+> **Current production version: `v10.148.1`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,26 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.148 — Honest month figures, one way to fill in a form, one search, and an app that moves like one
+
+### v10.148.1 — Notifications that say what they mean, and 45 more tests that run *(2026-12-10)*
+
+**Notifications**
+- A fixed bill paid in full is shown as done ("Rent / Mortgage paid for December · nothing left to do"), in green and
+  with no buttons, instead of "Needs you" in red. Only spending **over** a budget needs you; nearing or using up a
+  budget is a heads-up.
+- Every notification says when it arrived ("12m", "3h", "Yesterday", "5 Oct").
+- On phones the notification sheet comes up from the bottom, like every other sheet.
+
+**Smaller fixes**
+- The Insights reel's arrow under "Swipe up" points up.
+- Setup offers to invite the people you share money with (households, signed in), without getting in the way of
+  logging the first spend.
+- Printing a page prints the page: no top bar, tabs or floating buttons.
+
+**Tests**
+- Lane A now runs locally (Playwright's own browser installed), and 45 of its 77 placeholder tests became real ones:
+  recurring schedules, splits, notification switches, debt payoff order, investments, net worth, reports, money
+  precision, time zones and scale (5,000 entries). Household tests that need an account are marked as cloud tests.
 
 ### v10.148.0 — The design audit and the Pip / search / motion review, done *(2026-12-09)*
 

@@ -259,8 +259,9 @@ describe('notifications raised on the server', () => {
     const server = notificationsOnServer(r, [], HID);
     const byType = (t: string) => server.filter(n => n.type === t);
     expect(byType('budget_threshold').map(n => [n.title, n.dedupe_key, n.priority])).toEqual([
-      ['Groceries at 85% of the September budget', `budget_threshold:${BUDGET}:groceries:2026-09-01:80`, 'P1'],
-      [expect.stringMatching(/ at 130% of the September budget$/), `budget_threshold:${BUDGET}:food_dining:2026-09-01:100`, 'P1'],
+      // v10.148.1 — nearing the limit is a heads-up (P2); only the overspend needs the person (P1).
+      ['Groceries at 85% of the September budget', `budget_threshold:${BUDGET}:groceries:2026-09-01:80`, 'P2'],
+      [expect.stringMatching(/ is over the September budget$/), `budget_threshold:${BUDGET}:food_dining:2026-09-01:100`, 'P1'],
     ]);
     expect(byType('stale_balance')).toHaveLength(1);
     expect(server.every(n => n.household_id === HID && n.status === 'unread')).toBe(true);
