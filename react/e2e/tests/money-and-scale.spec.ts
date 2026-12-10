@@ -68,8 +68,9 @@ test.describe('§26 PERF-FC · 5,000 entries', () => {
   test('PERF-FC-001 · 5,000 entries open and scroll without stalling', async ({ page }) => {
     const started = Date.now();
     await page.goto('/transactions');
-    await expect(page.getByTestId('day-group').first()).toBeVisible();
-    expect(Date.now() - started).toBeLessThan(10000);
+    // CI runners are slower than a laptop: the budget catches a list that renders everything (minutes), not noise.
+    await expect(page.getByTestId('day-group').first()).toBeVisible({ timeout: 25_000 });
+    expect(Date.now() - started).toBeLessThan(25_000);
     // The list pages by month: the latest three months first, older ones on request.
     await expect(page.getByText('Showing 3 of 5 months')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Load previous 3 months' })).toBeVisible();

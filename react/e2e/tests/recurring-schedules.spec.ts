@@ -61,6 +61,7 @@ test.describe('§10 RECUR-FC · Recurring schedules', () => {
       await form.getByRole('button', { name: 'Add schedule', exact: true }).click();
 
       await expect(page.getByTestId('schedule-row').filter({ hasText: 'E2E Cleaner' })).toHaveCount(1);
+      await expect.poll(async () => (await schedules(page)).some(s => s.frequency === 'weekly')).toBe(true);   // the save lands asynchronously
       const saved = (await schedules(page)).find(s => s.frequency === 'weekly')!;
       expect(saved.nextDueDate).toBe('2026-05-27');   // the next Wednesday
       expect(saved.rrule).toMatch(/FREQ=WEEKLY/);
@@ -76,6 +77,7 @@ test.describe('§10 RECUR-FC · Recurring schedules', () => {
       await form.getByRole('button', { name: 'Fr', exact: true }).click();
       await form.getByRole('button', { name: 'Add schedule', exact: true }).click();
 
+      await expect.poll(async () => (await schedules(page)).some(s => s.frequency === 'weekly')).toBe(true);   // the save lands asynchronously
       const saved = (await schedules(page)).find(s => s.frequency === 'weekly')!;
       expect(saved.nextDueDate).toBe('2026-05-25');                  // Monday, the first chosen day after Friday
       expect(new Date(`${saved.nextDueDate}T12:00:00Z`).getUTCDay()).toBe(1);
