@@ -8,7 +8,6 @@ import { getCat } from '../../constants';
 import { formatDate, formatTime } from '../../lib/format';
 import { txnAccountLabel } from '../../lib/accounts';
 import { isLoanPrincipalRow } from '../../lib/calculations';
-import { paymentModeLabel } from '../../lib/accountsView';
 import Badge from '../ui/Badge';
 import Money from '../ui/Money';
 import EstimatedTag from '../ui/EstimatedTag';
@@ -116,7 +115,8 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
             {loanSpend ? <span title="Counted in Loan / EMI spending">Loan principal</span> : (isXfer || isInv) ? (isXfer ? 'Transfer' : 'Investment') : cat.label}
             {dateShown ? ` · ${formatDate(t.date, dateFormat)}` : ''}
             {t.time ? ` · ${formatTime(t.time)}` : ''}
-            <span className="max-sm:hidden">{acctLabel ? ` · ${acctLabel}` : ''}{t.paymentMode ? ` · ${paymentModeLabel(t.paymentMode, cur)}` : ''}{t.note ? ' · ' + t.note : ''}</span>
+            {/* v10.148.0 (owner) — how it was paid (card, online, autopay) lives in the entry, not the list. */}
+            <span className="max-sm:hidden">{acctLabel ? ` · ${acctLabel}` : ''}{t.note ? ' · ' + t.note : ''}</span>
           </span>
           {/* v10.55.0 (#69) — who added it, on phones too (the badge column is sm+ only). */}
           {member && members.length > 1 && <span className="sm:hidden flex-shrink-0"><InitialAvatar name={member.name} testId="txn-added-by" /></span>}
