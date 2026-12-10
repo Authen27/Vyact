@@ -137,7 +137,7 @@ describe('one budget-progress basis (Track E, E5; owner E-6)', () => {
     expect(scoped).toMatchObject({ spent: 9_000, notPlanned: [], lines: [expect.objectContaining({ category: 'food_dining', limit: 5_000 })] });
     // Bell alerts read allocations with a limit only: Travel (a 0 row) and Shopping (no row) raise nothing.
     const alerts = budgetThresholdNotifs([OCT], ALLOCS, LEDGER, DEFAULT_PREFS, [], { householdId: 'h', baseCurrency: 'INR', rates: { INR: 1 } }, NOW);
-    expect(alerts.map(a => a.title)).toEqual(expect.arrayContaining([expect.stringMatching(/ at 100% /), expect.stringMatching(/ at 90% /)]));
+    expect(alerts.map(a => a.title)).toEqual(expect.arrayContaining([expect.stringMatching(/ budget used up for | paid for /), expect.stringMatching(/ at 90% /)]));
     expect(alerts).toHaveLength(2);                                              // Rent at 100%, Food at 90%
     expect(alerts.some(a => /Travel|Shopping/.test(a.title))).toBe(false);
     // Pulse's budget score reads the allocated lines only: unplanned Shopping does not move it.
