@@ -575,7 +575,8 @@ amount unchanged.
 
 ### ✅ ASSET-FC-001 — Create asset of each liquidity tier (liquid/short/long)
 ### ✅ ASSET-FC-002 — Edit asset value and `lastUpdated` stamp updates
-### 🟡 ASSET-FC-003 — Delete asset removes from NetWorth + relinks transactions
+### ✅ ASSET-FC-003 — Deleting an asset names the effect, takes it off net worth and keeps history (re-scoped: entries move accounts since v10.121)
+- **Spec**: `e2e/tests/backlog-misc.spec.ts` (v10.148.1)
 - **Expected**: Transactions previously holding the asset's id show "Account
   removed" placeholder; aggregates exclude the asset.
 
@@ -883,7 +884,8 @@ amount unchanged.
 
 # §20 · Onboarding & Templates (ONB-FC)
 
-### 🟡 ONB-FC-001 — Explicit `/onboarding` visit opens the template-first wizard
+### ✅ ONB-FC-001 — Explicit `/onboarding` visit opens the template-first wizard
+- **Spec**: `e2e/tests/backlog-misc.spec.ts` (v10.148.1)
 ### ✅ ONB-FC-002 — Template `family` seeds expected categories + budgets
 ### ✅ ONB-FC-003 — Chosen `primaryConcern` persists in onboarding profile metadata
 ### ✅ ONB-FC-004 — Fresh local users land on dashboard with empty state (onboarding remains opt-in)
@@ -900,7 +902,8 @@ amount unchanged.
 - **Note**: NetWorth is computed from `Asset.value` + `Debt.balance` today
   (no transaction summation), so it is **not** asserted here. Re-include
   NetWorth in this row once Auto-Linking Phase A lands.
-### 🟡 PRIV-FC-003 — Settings → Account Stats keeps raw transaction counters visible with excluded rows present
+### ✅ PRIV-FC-003 — Settings → Account Stats keeps raw transaction counters visible with excluded rows present
+- **Spec**: `e2e/tests/backlog-misc.spec.ts` (v10.148.1)
 
 ---
 
@@ -948,7 +951,8 @@ amount unchanged.
 
 ### ✅ RESP-FC-001 — ≥1100 px renders the full desktop layout
 ### ✅ RESP-FC-002 — ≤820 px collapses sidebar into hamburger menu
-### 🟡 RESP-FC-003 — Below the desktop breakpoint, dashboard sections stack into a single column while the KPI cards remain readable two-up
+### ✅ RESP-FC-003 — On a 360px screen the dashboard is one column with no sideways scroll (re-scoped: KPIs became a card row in v10.148)
+- **Spec**: `e2e/tests/backlog-misc.spec.ts` (v10.148.1)
 ### ✅ RESP-FC-004 — Floating action buttons (Planner / Chat) are reachable on mobile
 ### ✅ RESP-FC-005 — Drawer labels for Accounts / Insights stay title-cased and readable *(v7.3.1)*
 - **Scenario**: Open the navigation drawer on a narrow viewport with English

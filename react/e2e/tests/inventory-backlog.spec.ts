@@ -63,7 +63,6 @@ registerBacklogSuite('§5 BDGT-FC · Budgets backlog', [], [
 
 
 registerBacklogSuite('§8 ASSET-FC · Assets backlog', [
-  'ASSET-FC-003 · deleting an asset removes it from Net Worth and relinks transactions',
   'ASSET-FC-005 · manual value edits create an audit trail entry',
 ]);
 
@@ -117,14 +116,6 @@ registerBacklogSuite('§17 SYNC-FC · Sync backlog', [
 
 
 
-registerBacklogSuite('§20 ONB-FC · Onboarding backlog', [
-  'ONB-FC-001 · first run shows onboarding and template selection',
-]);
-
-registerBacklogSuite('§21 PRIV-FC · Privacy backlog', [
-  'PRIV-FC-003 · excluded counts appear in Settings account stats',
-]);
-
 registerBacklogSuite('§22 INV-FC · Investment backlog', [
   'INV-FC-001 · investment auto-update increments linked asset value',
   'INV-FC-002 · disabling auto-update keeps the asset value flat',
@@ -137,10 +128,6 @@ registerBacklogSuite('§23 FX-FC · FX backlog', [
   'FX-FC-004 · cloud numeric strings parse through parseMoneyFromCloud @cloud',
 ]);
 
-
-registerBacklogSuite('§25 RESP-FC · Responsive backlog', [
-  'RESP-FC-003 · very small screens stack dashboard cards into a single column',
-]);
 
 registerBacklogSuite('§26 PERF-FC · Performance backlog', [
   'PERF-FC-001 · 5000 transactions render and scroll smoothly',
