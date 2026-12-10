@@ -185,3 +185,12 @@ describe('Finding 8 · a shared household feels shared', () => {
     expect(othersActivity(txns, [members[0]], me, now)).toEqual([]);     // one person: nothing to show
   });
 });
+
+describe('Finding 9 · notifications that learn', () => {
+  it('UXA149-NT-001 · every card but the locked kinds offers Dismiss and "Turn off" for its kind, with Undo', () => {
+    const sheet = src('components/layout/NotificationSheet.tsx');
+    expect(sheet).toMatch(/\{!NOTIF_LOCKED\.includes\(n\.type as NotifType\) && \(/);
+    expect(sheet).toMatch(/\{ label: `Turn off “\$\{NOTIF_TYPE_LABEL\[n\.type as NotifType\]\}”`, onSelect: \(\) => muteKind\(n\) \}/);
+    expect(sheet).toMatch(/offerUndo\(toastNow, `No more “\$\{NOTIF_TYPE_LABEL\[n\.type as NotifType\]\}” notifications`, \(\) => updatePrefs\(\{ perType: before \}\)\)/);
+  });
+});

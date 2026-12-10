@@ -97,3 +97,27 @@ test.describe('Finding 5 · Select mode on Transactions', () => {
     await expect(page.getByTestId('txn-row').filter({ hasText: 'E2E Rent' })).toHaveCount(1);
   });
 });
+
+test.describe('Finding 9 · a notification can say "fewer like this"', () => {
+  const water = { id: 'water', frequency: 'monthly', active: true, autoConfirm: true, startDate: '2026-04-24', nextDueDate: '2026-05-24',
+    dayOfMonth: 24, rrule: 'FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=24', reminderLeadDays: 3,
+    transactionTemplate: { type: 'expense', currency: 'USD', accountId: '00000000-0000-4000-8000-0000000000a0', amount: 60, description: 'Water bill', category: 'utilities' } };
+  test.use({ seed: seedWith({ recurringSchedules: [water] }), contextOptions: { reducedMotion: 'reduce' } });
+
+  test('UXA149-E2E-006 · ⋯ on a card turns that kind off, the card goes, and Undo turns it back on', async ({ page }) => {
+    await page.goto('/dashboard');
+    await page.getByRole('button', { name: /^Notifications/ }).first().click();
+    const sheet = page.getByRole('dialog', { name: 'Notifications' });
+    await expect(sheet.getByText(/^Water bill · /)).toBeVisible();
+    await sheet.getByRole('button', { name: /^Options for Water bill/ }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeInViewport();
+    await menu.getByRole('menuitem', { name: 'Turn off “Recurring reminder”' }).click();
+    await expect(sheet.getByText(/^Water bill · /)).toHaveCount(0);
+    await expect(page.getByText('No more “Recurring reminder” notifications')).toBeVisible();
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    const reminderOn = await page.evaluate(() => (window as unknown as { __ff_store: { getState(): { notificationPrefs: { perType: Record<string, boolean> } } } })
+      .__ff_store.getState().notificationPrefs.perType.recurring_reminder);
+    expect(reminderOn).not.toBe(false);
+  });
+});
