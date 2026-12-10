@@ -2,6 +2,7 @@
 // to change to "Offline", so nobody saw it. The strip names how many changes are waiting on this
 // device and clears itself once they have synced. Local-only households never sync, so they never
 // see it.
+import { WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useStore } from '../../store';
 import { useSyncHealth } from './useSyncHealth';
@@ -44,7 +45,7 @@ export default function OfflineStrip() {
         boxShadow: 'inset 0 0 0 1px color-mix(in srgb, hsl(var(--honey)) 28%, transparent)',
       }}
     >
-      <span aria-hidden style={{ color: 'var(--warn-text)' }}>⚡</span>
+      <WifiOff aria-hidden size={15} strokeWidth={2} className="shrink-0" style={{ color: 'var(--warn-text)' }} />
       <span className="flex-1"><b className="font-semibold">{message.lead}</b> {message.rest}</span>
     </div>
   );

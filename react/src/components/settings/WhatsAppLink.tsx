@@ -9,6 +9,7 @@
 // user's JWT automatically.
 
 import { useEffect, useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import { Panel } from '../ui/Card';
 import Button from '../ui/Button';
 import { Input, Select, Field } from '../ui/Input';
@@ -179,8 +180,8 @@ export default function WhatsAppLink({ embedded = false }: { embedded?: boolean 
 
         {phase === 'linked' && (
           <div className="flex items-center justify-between gap-3 rounded-md border border-sage/30 bg-sage/[0.06] px-3 py-2.5">
-            <span className="text-[0.86rem] text-ink">
-              ✅ Linked <strong>+{linkedPhone}</strong> → {householdName(linkedHouseholdId)}
+            <span className="text-[0.86rem] text-ink inline-flex items-center gap-1.5 flex-wrap">
+              <CheckCircle2 aria-hidden size={15} strokeWidth={2} className="text-sage shrink-0" /> Linked <strong>+{linkedPhone}</strong> → {householdName(linkedHouseholdId)}
             </span>
             <button onClick={unlink} disabled={busy}
               className="text-[12.5px] font-medium text-terra hover:underline disabled:opacity-50 min-h-[44px] px-1">

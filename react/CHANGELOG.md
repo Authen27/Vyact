@@ -86,6 +86,14 @@ The numbering history has some non-monotonic stretches that we keep documented h
   monospaced, so columns still line up).
 - **Ask** no longer looks selected when it isn't: the word is neutral like the other tabs and only its ✦ stays coral; it
   takes the selected look while Pip is open (phone tab bar and the desktop Ask button).
+- One icon style for the app itself: Settings rows, the date field, warnings, status marks and empty screens use line
+  icons; emoji stay for your own things (categories, accounts, bills, household type).
+
+**A setup that gives back first**
+- The welcome asks for nothing: one promise and one button. The currency is picked beside your pay amount instead.
+- The last screen answers what you said matters, with your own figures ("Put $640 aside on payday", "About $144 a
+  day for the rest of the month", "Add the loan or card you want to clear").
+- Setup ends on **Log today's first spend**; Go to my dashboard is still one tap away.
 
 ## v10.147 — One answer about your month, the same words everywhere, and easier to read
 

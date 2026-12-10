@@ -1,6 +1,6 @@
 import { useStore } from '../store';
 import { useMemo } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, Home } from 'lucide-react';
 import { useTranslation } from '../hooks';
 import { Panel } from '../components/ui/Card';
 import { fmt, fmtNet, nowMonthKey } from '../lib/format';
@@ -278,7 +278,7 @@ export default function NetWorth() {
           <p className="text-[0.8rem] text-ink-dim mb-3">What you own: cash, savings, investments and property</p>
           {liveRows.length === 0 ? (
             <Panel>
-              <EmptyState icon="🏠" title="No assets added yet"
+              <EmptyState icon={<Home size={22} strokeWidth={1.8} />} title="No assets added yet"
                 message="Add what you own outside your accounts (property, gold, investments) and it counts toward your net worth."
                 action={{ label: 'Add an asset', onClick: openAdd }} />
             </Panel>

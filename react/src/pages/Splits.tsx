@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import { useTranslation } from '../hooks';
 import { Panel } from '../components/ui/Card';
 import { fmt, convert, uid, today, formatDate, shortDate } from '../lib/format';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Handshake } from 'lucide-react';
 import OverflowMenu from '../components/ui/OverflowMenu';
 import Money from '../components/ui/Money';
 import { splitsOutstanding, type SplitOutstanding } from '../lib/calculations';
@@ -489,7 +489,7 @@ export default function Splits() {
       {/* Split list */}
       {splitTxns.length === 0 ? (
         <Panel>
-          <EmptyState icon="🤝" title="No splits yet"
+          <EmptyState icon={<Handshake size={22} strokeWidth={1.8} />} title="No splits yet"
             message="Split a shared bill or payout: only your share counts toward your money, and the others' shares are tracked here as IOUs."
             action={{ label: 'Add a split', onClick: () => openAddSplit() }} />
         </Panel>

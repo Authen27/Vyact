@@ -5,7 +5,7 @@
 
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Sparkles } from 'lucide-react';
+import { Pencil, Sparkles, Target } from 'lucide-react';
 import OverflowMenu from '../components/ui/OverflowMenu';
 import { useStore } from '../store';
 import { can } from '../lib/permissions';
@@ -188,7 +188,7 @@ export default function Budgets() {
 
       {rows.length === 0 ? (
         <Panel>
-          <EmptyState icon="🎯" title="No budgets yet"
+          <EmptyState icon={<Target size={22} strokeWidth={1.8} />} title="No budgets yet"
             message={canManage ? 'Set one for this month and each category shows what is left as you spend.' : 'The household owner or an admin can set one; it shows here when they do.'}
             action={canManage ? { label: 'Set a budget', onClick: openAddBudget } : undefined}
             hint={canManage ? 'or ask Pip: "suggest a budget from last month"' : undefined} />

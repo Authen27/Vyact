@@ -1,6 +1,6 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Download, FileText, Clipboard, ShieldAlert, Cloud, Trash2, PauseCircle, XOctagon } from 'lucide-react';
+import { Download, FileText, Clipboard, ShieldAlert, Cloud, Trash2, PauseCircle, XOctagon, User, Mail, CalendarDays, Compass, Contrast, Bell, Globe, MessageCircle, KeyRound, BarChart3, Activity } from 'lucide-react';
 import { useStore } from '../store';
 import { useTranslation, useFollowedField } from '../hooks';
 import { fmt, today } from '../lib/format';
@@ -63,7 +63,7 @@ function SettingRow({ icon, label, value, open, onToggle, children, id }: {
         className="w-full flex items-center gap-3 px-3.5 py-3 text-left border-none cursor-pointer bg-transparent"
       >
         <span
-          className="w-7 h-7 rounded-full flex items-center justify-center text-[13px] flex-shrink-0"
+          className="w-7 h-7 rounded-full flex items-center justify-center text-[13px] flex-shrink-0 text-ink-mid"
           style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         >
           {icon}
@@ -87,7 +87,7 @@ function SettingRow({ icon, label, value, open, onToggle, children, id }: {
 function SettingLinkRow({ icon, label, value, to }: { icon: ReactNode; label: string; value?: string; to: string }) {
   return (
     <Link to={to} className="w-full flex items-center gap-3 px-3.5 py-3 text-left">
-      <span className="w-7 h-7 rounded-full flex items-center justify-center text-[13px] flex-shrink-0"
+      <span className="w-7 h-7 rounded-full flex items-center justify-center text-[13px] flex-shrink-0 text-ink-mid"
         style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>{icon}</span>
       <span className="flex-1 text-[0.86rem] text-ink font-medium truncate">{label}</span>
       {value && <span className="text-[12px] text-ink-dim whitespace-nowrap">{value}</span>}
@@ -362,7 +362,7 @@ export default function Settings() {
 
         {/* ── Profile (Aurora 4.0 ST1): a group of rows like the rest of the page, each with its editor ── */}
         <SettingsGroup caption="Profile">
-          <SettingRow icon="👤" label="Display name" value={profile.name || undefined}
+          <SettingRow icon={<User size={14} strokeWidth={2} aria-hidden />} label="Display name" value={profile.name || undefined}
             open={openRow === 'name'} onToggle={() => toggleRow('name')}>
             <div className="px-3.5 pb-3">
               <label htmlFor="settings-display-name" className="mono-label mb-1.5 block">Display Name</label>
@@ -376,7 +376,7 @@ export default function Settings() {
             </div>
           </SettingRow>
 
-          <SettingRow icon="✉️" label="Email"
+          <SettingRow icon={<Mail size={14} strokeWidth={2} aria-hidden />} label="Email"
             value={userEmail ? (cloudEnabled && session ? `${userEmail} · ${emailVerified ? 'verified' : 'not verified'}` : userEmail) : '—'}
             open={openRow === 'email'} onToggle={() => toggleRow('email')}>
             <div className="px-3.5 pb-3 space-y-2">
@@ -407,7 +407,7 @@ export default function Settings() {
             </div>
           </SettingRow>
 
-          <SettingRow icon="📅" label="Date format" value={DATE_FORMATS.find(df => df.key === profile.dateFormat)?.example}
+          <SettingRow icon={<CalendarDays size={14} strokeWidth={2} aria-hidden />} label="Date format" value={DATE_FORMATS.find(df => df.key === profile.dateFormat)?.example}
             open={openRow === 'date'} onToggle={() => toggleRow('date')}>
             <div className="px-3.5 pb-3">
               <label htmlFor="settings-date-format" className="mono-label mb-1.5 block">Date Format</label>
@@ -420,7 +420,7 @@ export default function Settings() {
             </div>
           </SettingRow>
 
-          <SettingLinkRow icon="🧭" label={profile.onboardedAt ? 'Re-run the setup wizard' : 'Run the setup wizard'} to="/onboarding" />
+          <SettingLinkRow icon={<Compass size={14} strokeWidth={2} aria-hidden />} label={profile.onboardedAt ? 'Re-run the setup wizard' : 'Run the setup wizard'} to="/onboarding" />
         </SettingsGroup>
 
         {/* ── Connections (Aurora 4.0 ST2): WhatsApp is a row, not a standalone panel. Cloud only. ── */}
@@ -435,7 +435,7 @@ export default function Settings() {
 
         {/* ── Preferences (board E · .set-group grouped list) ── */}
         <SettingsGroup caption="Preferences">
-          <SettingRow icon="◐" label="Appearance" value={THEMES.find(th => th.key === theme)?.label}
+          <SettingRow icon={<Contrast size={14} strokeWidth={2} aria-hidden />} label="Appearance" value={THEMES.find(th => th.key === theme)?.label}
             open={openRow === 'appearance'} onToggle={() => toggleRow('appearance')}>
             <div className="px-3.5 pb-3 grid sm:grid-cols-3 gap-3">
               {THEMES.map(th => {
@@ -458,7 +458,7 @@ export default function Settings() {
             </div>
           </SettingRow>
 
-          <SettingRow icon="🔔" label="Notifications" id="notifications"
+          <SettingRow icon={<Bell size={14} strokeWidth={2} aria-hidden />} label="Notifications" id="notifications"
             open={openRow === 'notifications'} onToggle={() => toggleRow('notifications')}>
             <div className="px-3.5 pb-3 space-y-5">
               <label className="flex items-center justify-between gap-3 cursor-pointer">
@@ -539,7 +539,7 @@ export default function Settings() {
             </div>
           </SettingRow>
 
-          <SettingRow icon="🌐" label="Language & currency" value={`${profile.language.toUpperCase()} · ${profile.baseCurrency}`}
+          <SettingRow icon={<Globe size={14} strokeWidth={2} aria-hidden />} label="Language & currency" value={`${profile.language.toUpperCase()} · ${profile.baseCurrency}`}
             open={openRow === 'language'} onToggle={() => toggleRow('language')}>
             <div className="px-3.5 pb-3 grid sm:grid-cols-2 gap-4">
               <div>
@@ -587,7 +587,7 @@ export default function Settings() {
 
           {/* v10.135.0 (Track Q7; owner, 20 Oct 2026: "remembered preferences"): yours, on every device. */}
           {isCloudEnabled() && (
-            <SettingRow icon="💬" label="Pip's answers" value={profile.pipAnswerLength === 'detailed' ? 'Detailed' : 'Short'}
+            <SettingRow icon={<MessageCircle size={14} strokeWidth={2} aria-hidden />} label="Pip's answers" value={profile.pipAnswerLength === 'detailed' ? 'Detailed' : 'Short'}
               open={openRow === 'pip'} onToggle={() => toggleRow('pip')}>
               <div className="px-3.5 pb-3">
                 <label htmlFor="settings-pip-length" className="mono-label mb-1.5 block">Answer length</label>
@@ -604,7 +604,7 @@ export default function Settings() {
             </SettingRow>
           )}
 
-          <SettingRow icon="⬇️" label="Debt preferences" value={profile.payoffStrategy === 'avalanche' ? 'Highest interest first' : 'Smallest balance first'}
+          <SettingRow icon={<Download size={14} strokeWidth={2} aria-hidden />} label="Debt preferences" value={profile.payoffStrategy === 'avalanche' ? 'Highest interest first' : 'Smallest balance first'}
             open={openRow === 'debt'} onToggle={() => toggleRow('debt')}>
             <div className="px-3.5 pb-3 grid sm:grid-cols-2 gap-4">
               <div>
@@ -632,7 +632,7 @@ export default function Settings() {
 
         {/* ── Data & security (board E · .set-group grouped list) ── */}
         <SettingsGroup caption="Data & security">
-          <SettingRow icon="☁️" label="Backup & export" value="Files you keep"
+          <SettingRow icon={<Cloud size={14} strokeWidth={2} aria-hidden />} label="Backup & export" value="Files you keep"
             open={openRow === 'sync'} onToggle={() => toggleRow('sync')}>
             <div className="px-3.5 pb-3 space-y-4">
               {!cloudEnabled && (
@@ -671,7 +671,7 @@ export default function Settings() {
             </div>
           </SettingRow>
 
-          <SettingRow icon="🔑" label="Password"
+          <SettingRow icon={<KeyRound size={14} strokeWidth={2} aria-hidden />} label="Password"
             open={openRow === 'password'} onToggle={() => toggleRow('password')}>
             <div className="px-3.5 pb-3">
               {!cloudEnabled || !session ? (
@@ -728,7 +728,7 @@ export default function Settings() {
             </div>
           </SettingRow>
 
-          <SettingRow icon="📊" label="Account stats"
+          <SettingRow icon={<BarChart3 size={14} strokeWidth={2} aria-hidden />} label="Account stats"
             open={openRow === 'stats'} onToggle={() => toggleRow('stats')}>
             <div className="px-3.5 pb-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
@@ -752,7 +752,7 @@ export default function Settings() {
         {/* ── About (board E · .set-group) ─────────────────── */}
         <SettingsGroup caption="About">
           {/* T4b (v10.125.0, XC-PRV-03) — the analytics choice the banner asked, changeable here. */}
-          <SettingRow icon="📊" label="Usage analytics"
+          <SettingRow icon={<Activity size={14} strokeWidth={2} aria-hidden />} label="Usage analytics"
             open={openRow === 'analytics'} onToggle={() => toggleRow('analytics')}>
             <div className="px-3.5 pb-3 space-y-2">
               {analytics === 'unavailable' ? (
@@ -784,7 +784,7 @@ export default function Settings() {
               </p>
             </div>
           </SettingRow>
-          <SettingRow icon="📄" label="Legal & policies"
+          <SettingRow icon={<FileText size={14} strokeWidth={2} aria-hidden />} label="Legal & policies"
             open={openRow === 'legal'} onToggle={() => toggleRow('legal')}>
             <div className="px-3.5 pb-3 grid sm:grid-cols-3 gap-3">
               <Link to="/privacy" className="tile px-4 py-4 hover:shadow-neu-hover transition-shadow">

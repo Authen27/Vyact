@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, AlertTriangle, CircleDashed } from 'lucide-react';
 import FormPage from '../ui/FormPage';
 import FormFooter from '../ui/FormFooter';
 import { focusFirstInvalid, type FieldErrors } from '../../lib/formErrors';
@@ -406,7 +406,9 @@ export default function BudgetFormModal(props: Props) {
         {/* W4h (owner decision D27) — what the total leaves unallocated, as a line of its own. */}
         <div className="flex items-center gap-2.5 px-3 py-2 mt-1.5 rounded-r2" data-testid="budget-unallocated"
           style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>
-          <span className="text-base leading-none flex-shrink-0" aria-hidden>{remaining < -0.001 ? '⚠️' : '◌'}</span>
+          {remaining < -0.001
+            ? <AlertTriangle aria-hidden size={16} strokeWidth={2} className="flex-shrink-0 text-terra" />
+            : <CircleDashed aria-hidden size={16} strokeWidth={1.8} className="flex-shrink-0 text-ink-dim" />}
           <span className={`flex-1 text-[14px] ${remaining < -0.001 ? 'text-terra font-medium' : 'text-ink-mid'}`}>
             {remaining < -0.001 ? 'Over the total by' : 'Unallocated'}
           </span>

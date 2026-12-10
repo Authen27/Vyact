@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { X, ArrowRight, BookOpen, ChevronUp } from 'lucide-react';
+import { X, ArrowRight, BookOpen, ChevronUp, Sparkles } from 'lucide-react';
 import type { FeedCard } from '../../lib/insightsFeed';
 import EstimatedTag from '../ui/EstimatedTag';
 import { useFocusTrap } from '../../lib/focusTrap';
@@ -131,7 +131,7 @@ export default function ForYouReel({ cards, startIndex = 0, onClose, onOpenLearn
 
         {/* End panel — finite, no infinite scroll */}
         <section className="h-full w-full snap-start flex flex-col items-center justify-center px-7 text-center">
-          <div className="text-4xl mb-4" aria-hidden>✨</div>
+          <span aria-hidden className="well w-[52px] h-[52px] !rounded-r3 inline-flex items-center justify-center text-ink-mid mb-4"><Sparkles size={22} strokeWidth={1.8} /></span>
           <div className="display-italic text-2xl text-ink mb-2">That's your read for now</div>
           <p className="text-[0.9rem] text-ink-mid max-w-xs mb-6">A short, finite look — not an endless scroll. Come back tomorrow for fresh insights.</p>
           <button onClick={onClose} className="btn-secondary">Done</button>

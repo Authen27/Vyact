@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { BarChart3 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { useTranslation } from '../hooks';
@@ -346,7 +347,7 @@ export default function Reports() {
 
       <Panel title="Income vs Expenses Trend" sub={PERIOD_TITLE[period]} className="mb-3.5 min-w-0">
         {data.length === 0 || data.every(d => d.income === 0 && d.expense === 0)
-          ? <EmptyState icon="📊" title="No data for this period" message="Pick a longer range, or add entries for these dates." />
+          ? <EmptyState icon={<BarChart3 size={22} strokeWidth={1.8} />} title="No data for this period" message="Pick a longer range, or add entries for these dates." />
           : <IncomeExpenseArea data={data} currency={baseCur} />
         }
       </Panel>
@@ -354,7 +355,7 @@ export default function Reports() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 mb-3.5 min-w-0">
         <Panel title="Cash Flow Surplus / Shortfall" sub={`Income minus spending per ${period}; not a bank balance`} className="min-w-0">
           {data.length === 0
-            ? <EmptyState icon="📊" message="No data" />
+            ? <EmptyState icon={<BarChart3 size={22} strokeWidth={1.8} />} message="No data" />
             : <NetBarChart data={data} currency={baseCur} />
           }
         </Panel>
@@ -404,7 +405,7 @@ export default function Reports() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 min-w-0">
         <Panel title="Period summary">
           {data.length === 0
-            ? <EmptyState icon="📊" message="No data" />
+            ? <EmptyState icon={<BarChart3 size={22} strokeWidth={1.8} />} message="No data" />
             : (
               <div>
                 <div className="grid grid-cols-4 gap-2 px-4 py-2.5 bg-bg3 border-b border-line2 text-[11.5px] font-medium text-ink-dim">

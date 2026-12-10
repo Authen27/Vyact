@@ -1,8 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  CalendarDays, X, Search, SlidersHorizontal, RotateCcw, ChevronDown, Download,
-} from 'lucide-react';
+import { CalendarDays, X, Search, SlidersHorizontal, RotateCcw, ChevronDown, Download, ReceiptText, SearchX } from 'lucide-react';
 import { useStore } from '../store';
 import { useTranslation, useShortcuts } from '../hooks';
 import { Panel } from '../components/ui/Card';
@@ -525,14 +523,14 @@ export default function Transactions() {
         {filtered.length === 0 ? (
           hasFilters ? (
             <div className="py-12 px-4 text-center">
-              <div className="text-3xl mb-2">🔍</div>
+              <span aria-hidden className="well w-[52px] h-[52px] !rounded-r3 inline-flex items-center justify-center text-ink-mid mb-3"><SearchX size={22} strokeWidth={1.8} /></span>
               <div className="text-ink-mid mb-3">No transactions match your filters.</div>
               <button onClick={resetAllFilters} className="btn-secondary text-[0.74rem] py-1.5 px-3 inline-flex items-center gap-1.5">
                 <RotateCcw size={13} /> Clear filters
               </button>
             </div>
           ) : (
-            <EmptyState icon="🧾" title="No entries yet"
+            <EmptyState icon={<ReceiptText size={22} strokeWidth={1.8} />} title="No entries yet"
               message="Add what you spend and earn, and this becomes your household's history."
               action={{ label: '+ Add your first expense', onClick: () => openAddTxn({ type: 'expense' }) }}
               hint={<>or tell Pip: &ldquo;spent 450 on auto&rdquo;</>} />

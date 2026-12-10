@@ -19,13 +19,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ArrowRight, Check, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { useStore } from '../store';
 import { CURRENCIES } from '../constants';
 import { fmt } from '../lib/format';
 import Button from '../components/ui/Button';
 import Chip from '../components/ui/Chip';
-import { Field, Select } from '../components/ui/Input';
 import { Pip } from '../components/layout/Brand';
 import { isOnboardingEnabled } from '../config/features';
 import { SEGMENTS, SEGMENT_ORDER } from '../lib/onboardingTemplates';
@@ -61,9 +60,6 @@ const CHIP_EMOJI: Record<string, string> = {
 
 // Step-2 "what matters" — salaried-person wording; `concern` maps to the
 // profile.primaryConcern space (spending / debt / savings).
-// Aurora 4.0 OB1 — the common currencies as chips on phones (the chosen one always among them),
-// with More… for the full list.
-const COMMON_CURRENCIES = ['INR', 'USD', 'GBP', 'EUR'];
 
 const CONCERNS: { key: string; concern: 'spending' | 'debt' | 'savings'; emoji: string; label: string }[] = [
   { key: 'see',       concern: 'spending', emoji: '🔍', label: 'See where my money actually goes' },
@@ -78,6 +74,7 @@ export default function Onboarding() {
   const updateProfile = useStore(s => s.updateProfile);
   const refresh = useStore(s => s.refresh);
   const toast = useStore(s => s.toast);
+  const openAddTxn = useStore(s => s.openAddTxn);
   const profileName = useStore(s => s.profile.name);
   // W3b (audit FE-UIS-03): a household that has been through onboarding already has a currency the
   // owner chose; a re-run starts from it instead of guessing again from the browser language, which
@@ -98,7 +95,6 @@ export default function Onboarding() {
   const [currency, setCurrency] = useState<string>(() => onboardedCurrency
     ?? (navigator.language?.includes('IN') ? 'INR' : navigator.language?.includes('GB') ? 'GBP' : 'USD'));
   const [submitting, setSubmitting] = useState(false);
-  const [moreCurrencies, setMoreCurrencies] = useState(false);
 
   useEffect(() => {
     if (!isOnboardingEnabled()) {
@@ -126,6 +122,37 @@ export default function Onboarding() {
   const roomLeft = incomeAmt - fixedTotal;
   const biggestBill = bills.filter(b => b.amount > 0).sort((a, b) => b.amount - a.amount)[0] ?? null;
 
+  // v10.148.0 (onboarding audit P1 #3) — the reveal answers "what matters most" with the person's own figures.
+  // In the order they were picked, at most two. Only figures the flow actually has are used; when bills were
+  // skipped there is no "left after bills", so the card says what would unlock it instead of inventing one.
+  const concernCards = useMemo(() => {
+    const now = new Date();
+    const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+    const known = !billsLater && roomLeft > 0;
+    const nice = (n: number) => (n >= 1000 ? Math.round(n / 50) * 50 : Math.round(n / 10) * 10);
+    const card = (key: string) => {
+      const emoji = CONCERNS.find(c => c.key === key)?.emoji ?? '✦';
+      switch (key) {
+        case 'save': {
+          if (!known) return { key, emoji, title: 'Saving more starts with what’s left', body: 'Add your fixed bills and I’ll suggest an amount to set aside on payday.' };
+          const a = nice(roomLeft * 0.2);
+          return { key, emoji, title: `Put ${fmt(a, currency)} aside on payday`, body: `A fifth of what’s left after bills. Kept up, that’s ${fmt(a * 12, currency)} a year from now.` };
+        }
+        case 'payoff':
+          return { key, emoji, title: 'Add the loan or card you want to clear', body: 'Once it’s in, I’ll show what each extra payment saves you in interest and in months.' };
+        case 'overspend': {
+          if (!known) return { key, emoji, title: 'A daily amount keeps payday in reach', body: 'Add your fixed bills and I’ll work out what you can spend each day.' };
+          return { key, emoji, title: `About ${fmt(Math.floor(roomLeft / daysLeft), currency)} a day for the rest of the month`, body: `What’s left after bills, spread over the ${daysLeft} days left this month.` };
+        }
+        case 'see':
+          return { key, emoji, title: 'Your first week tells the story', body: 'Log what you spend for a week and I’ll show where it goes, by category and by person.' };
+        default:
+          return null;
+      }
+    };
+    return concerns.map(card).filter((c): c is NonNullable<ReturnType<typeof card>> => !!c).slice(0, 2);
+  }, [concerns, billsLater, roomLeft, currency]);
+
   function advance(next: Step) {
     track('onboarding_step_completed', { segment: segment ?? 'none', step_index: step, duration_ms: Date.now() - startedAt });
     setStep(next);
@@ -138,7 +165,7 @@ export default function Onboarding() {
     });
   }
 
-  async function complete() {
+  async function complete(next: 'log' | 'dashboard' = 'dashboard') {
     if (!segment) return;
     setSubmitting(true);
     try {
@@ -199,7 +226,9 @@ export default function Onboarding() {
       // W6 (audit FE-UIS-11): no "percent confirmed" property — it was a hard-coded number, not a measurement.
       track('onboarding_completed', { segment, total_ms: Date.now() - startedAt });
       toast(`You're all set${name.trim() ? `, ${name.trim()}` : ''} — welcome to Vyact`, 'success');
-      navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
+      // P1 #5 — the entry form opens over the dashboard, so closing it lands where "Go to my dashboard" would.
+      if (next === 'log') openAddTxn({ type: 'expense' });
     } finally {
       setSubmitting(false);
     }
@@ -236,42 +265,12 @@ export default function Onboarding() {
             <h1 className="display-italic text-[2rem] leading-tight text-ink mb-3">
               A clear money picture,<br />in two minutes.
             </h1>
-            <p className="text-ink-mid mb-7 max-w-sm leading-relaxed">
-              Hi, I'm Pip. Tell me a little about your money and I'll set up your dashboard — everything stays editable.
+            {/* v10.148.0 (onboarding audit P1 #1) — one promise and one button. The two text cards and the currency
+                picker asked for work before anything was given back; the currency now sits beside the pay amount
+                (step 3), guessed from the device and changeable there. */}
+            <p className="text-ink-mid mb-8 max-w-sm leading-relaxed">
+              Hi, I'm Pip. Tell me a little about your money and I'll set up your household's month. Nothing is locked in: every number stays editable.
             </p>
-            <div className="w-full space-y-3 mb-7 text-left">
-              <div className="flex items-start gap-3 rounded-r3 p-3.5" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-                <Users size={16} className="text-sage mt-0.5 shrink-0" />
-                <div className="text-[0.85rem] text-ink-mid"><span className="font-semibold text-ink">Built for your whole household.</span> Invite your partner or family any time — everyone works from the same numbers.</div>
-              </div>
-              <div className="flex items-start gap-3 rounded-r3 p-3.5" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-                <ShieldCheck size={16} className="text-denim mt-0.5 shrink-0" />
-                <div className="text-[0.85rem] text-ink-mid"><span className="font-semibold text-ink">Nothing is locked in.</span> Every number here is a starting point you refine later.</div>
-              </div>
-            </div>
-            <div className="w-full mb-3 text-left">
-              {/* OB1 — phones: four chips and More…; the select is the desktop control and the More… list. */}
-              {!moreCurrencies && (
-                <div className="sm:hidden">
-                  <div id="ob-currency" className="ui-label mb-related">Currency</div>
-                  <div role="group" aria-labelledby="ob-currency" className="flex flex-wrap gap-1.5">
-                    {(COMMON_CURRENCIES.includes(currency) ? COMMON_CURRENCIES : [currency, ...COMMON_CURRENCIES.slice(0, 3)]).map(code => (
-                      <Chip key={code} on={currency === code} onClick={() => setCurrency(code)}>
-                        {CURRENCIES[code]?.symbol} {code}
-                      </Chip>
-                    ))}
-                    <Chip onClick={() => setMoreCurrencies(true)}>More…</Chip>
-                  </div>
-                </div>
-              )}
-              <div className={moreCurrencies ? '' : 'hidden sm:block'}>
-                <Field label="Currency">
-                <Select value={currency} onChange={e => setCurrency(e.target.value)}>
-                  {Object.entries(CURRENCIES).map(([code, c]) => <option key={code} value={code}>{c.symbol} {code} — {c.name}</option>)}
-                </Select>
-                </Field>
-              </div>
-            </div>
             <Button onClick={() => advance(1)} full>Let's go <ArrowRight size={15} /></Button>
             <Link to="/auth/sign-in" className="mono-label mt-4 hover:text-ink">
               Already have an account? <span style={{ color: 'var(--accent-text)' }}>Sign in</span>
@@ -336,8 +335,14 @@ export default function Onboarding() {
         {step === 3 && (
           <div>
             <label htmlFor="ob-income" className="mono-label mb-1.5 block">Monthly take-home pay</label>
-            <div className="flex items-baseline gap-2 rounded-r2 px-4 min-h-[64px] mb-2" style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>
-              <span className="num text-ink-dim text-[1.1rem]">{curSym}</span>
+            <div className="flex items-center gap-2 rounded-r2 pl-2 pr-4 min-h-[64px] mb-2" style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>
+              {/* v10.148.0 (P1 #1) — the currency is chosen where it matters: beside the amount. A native select, so
+                  phones get their own picker and screen readers hear "Currency". */}
+              <select aria-label="Currency" data-testid="ob-currency" value={currency} onChange={e => setCurrency(e.target.value)}
+                className="num shrink-0 min-h-[44px] rounded-lg pl-2 pr-1 text-[0.95rem] text-ink-mid bg-transparent border-none cursor-pointer"
+                style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
+                {Object.entries(CURRENCIES).map(([code, c]) => <option key={code} value={code}>{c.symbol} {code}</option>)}
+              </select>
               <input id="ob-income" autoFocus inputMode="decimal" type="text" value={income}
                 onChange={e => setIncome(groupDigits(e.target.value, currency))} placeholder="0"
                 className="flex-1 bg-transparent border-none num font-bold text-[1.7rem] text-ink outline-none min-w-0" />
@@ -430,15 +435,38 @@ export default function Onboarding() {
                 </div>
               </div>
             )}
+            {/* v10.148.0 (onboarding audit P1 #3) — what they said matters changes what they see: one card per
+                chosen concern (at most two), worked out from their own figures. */}
+            {concernCards.length > 0 && (
+              <div className="space-y-3 mb-4" data-testid="ob-concern-cards">
+                {concernCards.map(c => (
+                  <div key={c.key} className="flex items-start gap-3 rounded-r3 p-4" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
+                    <span className="w-10 h-10 rounded-r2 flex items-center justify-center text-[17px] shrink-0" aria-hidden style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>{c.emoji}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[0.86rem] font-semibold text-ink">{c.title}</div>
+                      <div className="text-[0.76rem] text-ink-mid leading-snug">{c.body}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             {/* W6 (audit FE-UIS-11): this showed a fixed "picture confirmed" percentage that measured
                 nothing. What is true: these are estimates until real money confirms them. */}
             <div className="rounded-r3 p-4 mb-7" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
               <div className="text-[0.8rem] text-ink-mid mb-1">These figures are estimates for now</div>
               <div className="text-[0.72rem] text-ink-dim">Log a week of real spending and reconcile your cash, and they become real numbers — that's when the forecast gets sharp. Your paycheck and bills are waiting in <strong>Recurring</strong> for you to review.</div>
             </div>
-            <Button onClick={complete} disabled={submitting} full>
-              {submitting ? 'Setting up…' : 'Go to my dashboard'} <ArrowRight size={15} />
+            {/* v10.148.0 (onboarding audit P1 #5) — end on the first real action, not on a dashboard to look at: the
+                first entry is what starts turning these estimates into real numbers. */}
+            <Button onClick={() => complete('log')} disabled={submitting} full>
+              {submitting ? 'Setting up…' : "Log today's first spend"} <ArrowRight size={15} />
             </Button>
+            <div className="text-center mt-1">
+              <button type="button" onClick={() => complete('dashboard')} disabled={submitting}
+                className="min-h-[44px] px-2 text-[0.84rem] font-medium" style={{ color: 'var(--accent-text)' }}>
+                Go to my dashboard
+              </button>
+            </div>
           </div>
         )}
       </div>

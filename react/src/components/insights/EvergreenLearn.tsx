@@ -122,7 +122,7 @@ export default function EvergreenLearn({ openId, onConsumedOpen, suggested = [],
           )}
 
           {cards.length === 0 ? (
-            <EmptyState icon="🔍" message={favOnly ? 'No saved lessons yet — tap ♡ on a card.' : `No lessons match "${query}"`} />
+            <EmptyState icon={<Search size={22} strokeWidth={1.8} />} message={favOnly ? 'No saved lessons yet — tap ♡ on a card.' : `No lessons match "${query}"`} />
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {cards.map((c, i) => (

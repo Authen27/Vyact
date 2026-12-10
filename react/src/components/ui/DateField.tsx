@@ -5,6 +5,7 @@
 // The native date input is still the control (it carries the label, the value and the platform picker), laid
 // transparently over the formatted face so a tap or click opens the picker. Keyboard focus lands on it, and the
 // face shows the focus ring (.date-field:focus-within in index.css).
+import { CalendarDays } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useStore } from '../../store';
 import { formatDate } from '../../lib/format';
@@ -38,7 +39,7 @@ export default function DateField({
         <div aria-hidden
           className={`input h-[44px] py-0 px-3 w-full min-w-0 flex items-center gap-2 num ${value ? 'text-ink' : 'text-ink-dim'}`}
           style={error ? { borderColor: 'hsl(var(--terra))' } : undefined}>
-          <span aria-hidden className="text-[14px]">📅</span>
+          <CalendarDays aria-hidden size={15} strokeWidth={1.9} className="text-ink-dim shrink-0" />
           <span className="truncate">{value ? formatDate(value, dateFormat) : placeholder}</span>
         </div>
         <input

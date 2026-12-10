@@ -5,7 +5,7 @@
 // chosen via two minimal controls. Share/Save live on the grid tile, not here.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, ChevronUp } from 'lucide-react';
+import { X, ChevronUp, Sparkles } from 'lucide-react';
 import CardVisual from './CardVisual';
 import FlippableCardDetail from './FlippableCardDetail';
 import { readingChip, type EvergreenCard } from '../../lib/evergreen';
@@ -120,7 +120,7 @@ export default function EvergreenReel({ cards, startIndex = 0, onClose }: Props)
         ))}
 
         <section className="h-full w-full snap-start flex flex-col items-center justify-center px-7 text-center">
-          <div className="text-4xl mb-4" aria-hidden>✨</div>
+          <span aria-hidden className="well w-[52px] h-[52px] !rounded-r3 inline-flex items-center justify-center text-ink-mid mb-4"><Sparkles size={22} strokeWidth={1.8} /></span>
           <div className="display-italic text-2xl text-ink mb-2">That's the set</div>
           <p className="text-[0.9rem] text-ink-mid max-w-xs mb-6">A finite stack of money ideas — search the library for more.</p>
           <button onClick={onClose} className="btn-secondary">Done</button>

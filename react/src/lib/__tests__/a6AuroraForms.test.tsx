@@ -166,10 +166,11 @@ describe('A6 · forms and onboarding', () => {
     expect(ob).toMatch(/const incomeAmt = groupedValue\(income\);/);
   });
 
-  it('A6-OB-ON2-001 · currency chips on phones, Pip on neu, the step buttons pinned', () => {
+  it('A6-OB-ON2-001 · the currency beside the pay amount, Pip on neu, the step buttons pinned', () => {
     const ob = read('pages/Onboarding.tsx');
-    expect(ob).toMatch(/const COMMON_CURRENCIES = \['INR', 'USD', 'GBP', 'EUR'\];/);
-    expect(ob).toMatch(/<Chip onClick=\{\(\) => setMoreCurrencies\(true\)\}>More…<\/Chip>/);
+    // v10.148.0 (onboarding audit P1 #1) — the welcome's currency chips moved to a select beside the pay amount.
+    expect(ob).not.toMatch(/COMMON_CURRENCIES/);
+    expect(ob).toMatch(/<select aria-label="Currency" data-testid="ob-currency"/);
     expect(ob).not.toMatch(/glass-panel/);
     expect(ob).toMatch(/data-testid="pip-bubble"\n\s*style=\{\{ background: 'var\(--canvas\)', boxShadow: 'var\(--neu-sm\)' \}\}/);
     expect(ob).toMatch(/className="sticky bottom-0 z-\[1\][^"]*" data-testid="onboarding-footnav"/);

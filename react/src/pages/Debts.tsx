@@ -10,7 +10,7 @@
 // the summary is loans + card dues, read from the card accounts.
 import { useState, useMemo, useEffect, type CSSProperties } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Pencil, Trash2, ChevronDown, ChevronUp, CreditCard, Undo2, CheckCircle2 } from 'lucide-react';
+import { Pencil, Trash2, ChevronDown, ChevronUp, CreditCard, Undo2, CheckCircle2, Landmark, Zap, Target } from 'lucide-react';
 import { useStore } from '../store';
 import { useTranslation } from '../hooks';
 import { Panel } from '../components/ui/Card';
@@ -199,7 +199,7 @@ export default function Debts() {
 
       {active.length === 0 ? (
         <Panel>
-          <EmptyState icon="🏦" title="No loans being repaid"
+          <EmptyState icon={<Landmark size={22} strokeWidth={1.8} />} title="No loans being repaid"
             message="Add a loan with its EMI and you see what is left, the interest still to pay and when it clears."
             action={{ label: 'Add a loan', onClick: openAddDebt }} />
         </Panel>
@@ -323,8 +323,10 @@ function LoanCard({ view: v, priority, strategy, money, currency, expanded, show
       style={{ background: 'var(--canvas)', boxShadow: priority ? 'var(--neu), 0 0 0 1.5px color-mix(in srgb, var(--accent) 40%, transparent)' : 'var(--neu-sm)' }}>
       {priority && (
         <div className="px-4 py-1.5" style={{ background: 'var(--accent)' }}>
-          <span className="text-[13px] font-medium" style={{ color: 'var(--accent-ink)' }}>
-            {strategy === 'avalanche' ? '⚡ Highest interest rate: pay this first' : '🎯 Smallest balance — pay this first'}
+          <span className="text-[13px] font-medium inline-flex items-center gap-1.5" style={{ color: 'var(--accent-ink)' }}>
+            {strategy === 'avalanche'
+              ? <><Zap aria-hidden size={14} strokeWidth={2.2} /> Highest interest rate: pay this first</>
+              : <><Target aria-hidden size={14} strokeWidth={2.2} /> Smallest balance — pay this first</>}
           </span>
         </div>
       )}

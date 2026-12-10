@@ -18,6 +18,7 @@
 //   • "Dismiss" discards (the previous behaviour), kept for genuine give-ups.
 //   • Cloud-mode-only — guarded by typeof checks; local-mode never sees it.
 
+import { AlertTriangle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useStore } from '../../store';
 
@@ -96,7 +97,7 @@ export default function SyncConflictBanner() {
       data-testid="sync-conflict-banner"
     >
       <div className="flex items-start gap-3">
-        <span aria-hidden="true">⚠️</span>
+        <AlertTriangle aria-hidden size={17} strokeWidth={2} className="shrink-0 mt-0.5" style={{ color: 'var(--warn-text)' }} />
         <div className="flex-1">
           <div className="font-medium">{parts.join(' · ')} — not saved to the cloud</div>
           <div className="mt-0.5 text-ink-mid">

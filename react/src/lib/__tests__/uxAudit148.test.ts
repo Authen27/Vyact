@@ -248,3 +248,40 @@ describe('Android UX audit (8 Dec) · adopted items', () => {
     expect(src('pages/Budgets.tsx')).not.toContain('keeps you green');
   });
 });
+
+describe('Icons (owner, 10 Dec) · emoji for your things, line icons for the app', () => {
+  const PICT = /\p{Extended_Pictographic}/u;
+  it('UXA148-IC-001 · Settings rows, the date field, warnings and status marks are line icons', () => {
+    const settings = src('pages/Settings.tsx');
+    expect(settings).not.toMatch(/icon="[^"]*"/);
+    for (const f of ['components/ui/DateField.tsx', 'components/layout/OfflineStrip.tsx', 'components/layout/SyncConflictBanner.tsx', 'components/settings/WhatsAppLink.tsx']) {
+      const code = src(f).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+      expect(code, f).not.toMatch(PICT);
+    }
+    expect(src('pages/Debts.tsx')).toContain('<Zap aria-hidden size={14} strokeWidth={2.2} /> Highest interest rate: pay this first');
+  });
+  it('UXA148-IC-002 · empty screens use a line icon in the tile', () => {
+    for (const f of ['pages/Budgets.tsx', 'pages/Debts.tsx', 'pages/NetWorth.tsx', 'pages/Reports.tsx', 'pages/Splits.tsx', 'pages/Transactions.tsx', 'components/insights/EvergreenLearn.tsx']) {
+      expect(src(f), f).not.toMatch(/<EmptyState icon="/);
+    }
+  });
+});
+
+describe('Onboarding audit P1 (#1, #3, #5)', () => {
+  const ob = () => src('pages/Onboarding.tsx');
+  it('UXA148-OB-001 · the welcome asks for nothing; the currency sits beside the pay amount', () => {
+    const welcome = ob().slice(ob().indexOf('Step 0 — Welcome'), ob().indexOf('Step 1 — Who + name'));
+    expect(welcome).not.toContain('Currency');
+    expect(ob()).toContain('<select aria-label="Currency" data-testid="ob-currency"');
+  });
+  it('UXA148-OB-002 · the reveal answers what matters with the person’s own figures, and never invents one', () => {
+    expect(ob()).toContain('data-testid="ob-concern-cards"');
+    expect(ob()).toContain('const known = !billsLater && roomLeft > 0;');
+    expect(ob()).toContain('.slice(0, 2)');
+  });
+  it('UXA148-OB-003 · setup ends on a first entry, with the dashboard still one tap away', () => {
+    expect(ob()).toContain("complete('log')");
+    expect(ob()).toContain("if (next === 'log') openAddTxn({ type: 'expense' });");
+    expect(ob()).toContain("complete('dashboard')");
+  });
+});
