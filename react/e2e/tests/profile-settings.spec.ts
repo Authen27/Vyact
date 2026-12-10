@@ -343,7 +343,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
       await page.waitForURL('**/debts');
       // v10.59.0 — the strategy caption under the title was removed (owner); the selected tab says it.
       await expect(page.getByRole('tab', { name: 'avalanche', selected: true })).toBeVisible();
-      await expect(debtCard(page, 'PROFILE-FC-005 High APR')).toContainText('Highest APR');
+      await expect(debtCard(page, 'PROFILE-FC-005 High APR')).toContainText('Highest interest rate');
       await expect(debtCard(page, 'PROFILE-FC-005 Small Balance')).not.toContainText('Smallest balance');
 
       await page.goto('/settings');
@@ -356,7 +356,7 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
       await page.waitForURL('**/debts');
       await expect(page.getByRole('tab', { name: 'snowball', selected: true })).toBeVisible();
       await expect(debtCard(page, 'PROFILE-FC-005 Small Balance')).toContainText('Smallest balance');
-      await expect(debtCard(page, 'PROFILE-FC-005 High APR')).not.toContainText('Highest APR');
+      await expect(debtCard(page, 'PROFILE-FC-005 High APR')).not.toContainText('Highest interest rate');
     });
 
     // W4f: a loan's months are the bank's own schedule (its EMI on a reducing balance), so the Settings
