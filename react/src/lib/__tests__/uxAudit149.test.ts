@@ -214,3 +214,12 @@ describe('Finding 7 · a designed ending for every month', () => {
     expect(monthClosed(txns, new Date(2026, 9, 3), 'USD', { USD: 1 })).toBeNull();      // September had nothing
   });
 });
+
+describe('Finding 6 · capture from a notification', () => {
+  it('UXA149-CAP-001 · budget alerts and bill reminders carry "Add expense", which opens a new entry', () => {
+    const sw = readFileSync(resolve(__dirname, '..', '..', '..', 'public', 'push-sw.js'), 'utf8').replace(/\r\n/g, '\n');
+    expect(sw).toMatch(/var ADD_EXPENSE_TYPES = \['budget_threshold', 'recurring_reminder'\];/);
+    expect(sw).toMatch(/actions: ADD_EXPENSE_TYPES\.indexOf\(d\.type\) >= 0 \? \[\{ action: 'add-expense', title: 'Add expense' \}\] : \[\]/);
+    expect(sw).toMatch(/event\.action === 'add-expense' \? '\/transactions\/new'/);
+  });
+});
