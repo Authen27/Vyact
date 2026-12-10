@@ -162,9 +162,11 @@ test('HELP-FC-002 - search, task links and support fields work on desktop and mo
       if (width === 1440) {
         expect(await page.getByRole('heading', { name: 'Help & Guide', exact: true }).evaluate(typeOf)).toBe(householdsTitle);
       }
-      // No caption and no "Contact support" link under the title (owner, 4 Oct).
+      // No caption and no "Contact support" link under the title (owner, 4 Oct). v10.148.0: the desktop section
+      // list beside the page names every section, Contact support included; that list is navigation, not a link
+      // under the title, so it is left out of this check.
       await expect(page.getByText('Get your first entry right', { exact: false })).toHaveCount(0);
-      await expect(page.getByRole('link', { name: 'Contact support' })).toHaveCount(0);
+      await expect(page.locator('a:not(nav a)').filter({ hasText: 'Contact support' })).toHaveCount(0);
       const titleFont = await page.getByRole('heading', { name: 'Help & Guide', exact: true }).evaluate(el => getComputedStyle(el).fontFamily);
       await expect(page.getByRole('heading', { name: 'Your next step', exact: true })).toHaveCSS('font-family', titleFont);
       await expect(page.locator('summary')).toHaveCount(HELP_TOPICS.length);
