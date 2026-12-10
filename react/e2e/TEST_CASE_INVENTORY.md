@@ -657,9 +657,11 @@ amount unchanged.
 ### ✅ RPT-FC-003 — Donut breakdown matches sum of expense category totals
 - **Property**: Sum of all donut slice values = total expense for the period
   (assert exactly via dinero arithmetic; no penny drift).
-### 🟡 RPT-FC-004 — Filter by member narrows all charts consistently
+### ✅ RPT-FC-004 — By member breakdown splits the range by who spent (re-scoped: Reports has no member filter)
+- **Spec**: `e2e/tests/reports-networth.spec.ts` (v10.148.1)
 ### 🟡 RPT-FC-005 — CSV export contains the rows the chart is built from
-### 🟡 RPT-FC-006 — Print-friendly Reports page renders without sidebar
+### ✅ RPT-FC-006 — Printing a page prints the content without the app chrome (v10.148.1 print stylesheet)
+- **Spec**: `e2e/tests/reports-networth.spec.ts` (v10.148.1)
 
 ---
 
@@ -974,7 +976,8 @@ amount unchanged.
 ### ✅ PERF-FC-001 — 5,000 transactions render and scroll smoothly
 - **Spec**: `e2e/tests/money-and-scale.spec.ts` (v10.148.1)
 - **Method**: Seed 5k rows; assert first paint < 2 s; scroll at 60 fps median.
-### 🟡 PERF-FC-002 — Reports period switch on 5k dataset re-renders < 800 ms
+### ✅ PERF-FC-002 — Reports period switch on 5k dataset re-renders < 800 ms
+- **Spec**: `e2e/tests/reports-networth.spec.ts` (v10.148.1)
 ### ✅ PERF-FC-003 — Amortisation schedule of 360 rows computes < 250 ms
 - **Spec**: `e2e/tests/money-and-scale.spec.ts` (v10.148.1)
 ### ✅ PERF-FC-004 — Initial JS bundle (excluding charts) under 250 KB gzipped

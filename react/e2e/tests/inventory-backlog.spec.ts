@@ -38,22 +38,6 @@ registerBacklogSuite('§1 TXN-FC · Transaction Creation backlog', [
 
 
 
-registerBacklogSuite('§4 NWRT-FC · Net Worth backlog', [
-], [
-  {
-    title: 'NWRT-FC-001 · expense reduces asset balance',
-    reason: 'Blocked on Auto-Linking Phase A transaction-to-asset reflection.',
-  },
-  {
-    title: 'NWRT-FC-005 · multi-currency assets convert to base currency with reflected balance updates',
-    reason: 'Blocked on Auto-Linking Phase A for the transaction-reflection half of the assertion.',
-  },
-  {
-    title: 'NWRT-FC-006 · financial ratios update when reflected balances change',
-    reason: 'Blocked on Auto-Linking Phase A transaction-to-asset reflection.',
-  },
-]);
-
 registerBacklogSuite('§5 BDGT-FC · Budgets backlog', [], [
   {
     title: 'BDGT-FC-008 · budget surplus follows the Phase C allocation rule',
@@ -71,9 +55,7 @@ registerBacklogSuite('§11 NOTIF-FC · Notifications backlog', [
 ]);
 
 registerBacklogSuite('§12 RPT-FC · Reports backlog', [
-  'RPT-FC-004 · member filter narrows every chart consistently',
   'RPT-FC-005 · CSV export contains the same rows used to build the charts',
-  'RPT-FC-006 · print-friendly Reports render without the sidebar',
 ]);
 
 // §13 PULSE-FC retired in v10.109.0: the Pulse Score is archived (owner, 16 Oct 2026).
@@ -120,10 +102,6 @@ registerBacklogSuite('§23 FX-FC · FX backlog', [
   'FX-FC-004 · cloud numeric strings parse through parseMoneyFromCloud @cloud',
 ]);
 
-
-registerBacklogSuite('§26 PERF-FC · Performance backlog', [
-  'PERF-FC-002 · period switching on a 5000-row report stays within budget',
-]);
 
 registerBacklogSuite('§27 ERR-FC · Error resilience backlog', [
   'ERR-FC-001 · adapter network failures surface a toast and retain local cache @cloud',

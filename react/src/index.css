@@ -866,3 +866,12 @@ body[data-consent-open] [data-install-banner] { display: none; }
 [data-theme="warm"] .text-coral { color: var(--accent-text); }
 [data-theme="warm"] .text-denim { color: var(--info-text); }
 [data-theme="warm"] .text-terra { color: var(--crit-text); }
+
+/* v10.148.1 (RPT-FC-006) — printing a page prints the page: no top bar, tabs, bottom bar, floating buttons or
+   skip link; the content uses the paper's full width and keeps its colours so charts and amounts stay legible. */
+@media print {
+  .app-shell > :not(main) { display: none !important; }
+  .app-shell main > div { max-width: none !important; padding: 0 !important; }
+  .app-shell main [data-print="hide"] { display: none !important; }
+  .app-shell { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
