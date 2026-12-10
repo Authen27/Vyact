@@ -33,6 +33,7 @@ import { FEATURES } from '../config/features';
 import type { Transaction } from '../types';
 import PageHead from '../components/ui/PageHead';
 import HouseholdActivity from '../components/dashboard/HouseholdActivity';
+import MonthClosedCard from '../components/dashboard/MonthClosedCard';
 
 // The "Learn in a minute" shelf carries the lesson library (a large JSON): loaded after the Dashboard
 // renders, never in its first paint.
@@ -225,6 +226,9 @@ export default function Dashboard() {
           <span key={i} className="h-1.5 rounded-full transition-all" style={{ width: heroIdx === i ? 14 : 6, background: heroIdx === i ? 'var(--accent)' : 'var(--ff-line-2)' }} />
         ))}
       </div>
+
+      {/* v10.149.0 (interaction audit #7) — the month just closed, summed up once in the first week. */}
+      <MonthClosedCard />
 
       {/* Aurora 4.0 FR1 — "Finish setting up", after a real onboarding only. */}
       <SetupChecklist />

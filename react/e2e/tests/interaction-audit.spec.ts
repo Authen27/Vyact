@@ -121,3 +121,22 @@ test.describe('Finding 9 · a notification can say "fewer like this"', () => {
     expect(reminderOn).not.toBe(false);
   });
 });
+
+test.describe('Finding 7 · the month-closed card', () => {
+  test.use({ seed: defaultSeed, contextOptions: { reducedMotion: 'reduce' } });
+
+  test('UXA149-E2E-007 · on 3 June, May is summed up once, ending on June\'s budget; dismissed, it stays gone', async ({ page, advanceClock }) => {
+    await advanceClock('2026-06-03T09:00:00');
+    await page.goto('/dashboard');
+    const card = page.getByTestId('month-closed');
+    await expect(card.getByRole('heading', { name: 'May is closed' })).toBeVisible();
+    await expect(card).toContainText('In');
+    await expect(card).toContainText('$5,000');
+    await expect(card).toContainText(/You kept \d+% of what came in\./);
+    await expect(card.getByRole('button', { name: /Set June's budget|See June's budget/ }).or(card.getByRole('link', { name: /See June's budget/ }))).toBeVisible();
+    await card.getByRole('button', { name: 'Dismiss the May summary' }).click();
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('month-closed')).toHaveCount(0);
+  });
+});

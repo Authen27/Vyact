@@ -194,3 +194,23 @@ describe('Finding 9 · notifications that learn', () => {
     expect(sheet).toMatch(/offerUndo\(toastNow, `No more “\$\{NOTIF_TYPE_LABEL\[n\.type as NotifType\]\}” notifications`, \(\) => updatePrefs\(\{ perType: before \}\)\)/);
   });
 });
+
+describe('Finding 7 · a designed ending for every month', () => {
+  it('UXA149-MC-001 · the first week of a month sums up the one that closed; never later, never an empty month', async () => {
+    const { monthClosed, previousMonthKey } = await import('../monthClosed');
+    const t = (o: Record<string, unknown>) => ({ id: Math.random().toString(36), currency: 'USD', description: '', ...o }) as never;
+    const txns = [
+      t({ type: 'income', amount: 5000, date: '2026-11-01', category: 'salary' }),
+      t({ type: 'expense', amount: 1200, date: '2026-11-05', category: 'housing' }),
+      t({ type: 'expense', amount: 300, date: '2026-11-12', category: 'food' }),
+      t({ type: 'expense', amount: 99, date: '2026-12-02', category: 'food' }),         // the new month: not counted
+    ];
+    expect(previousMonthKey(new Date(2026, 11, 3))).toBe('2026-11');
+    expect(previousMonthKey(new Date(2027, 0, 2))).toBe('2026-12');
+    const recap = monthClosed(txns, new Date(2026, 11, 3), 'USD', { USD: 1 })!;
+    expect(recap).toMatchObject({ monthKey: '2026-11', income: 5000, spent: 1500, kept: 3500, keptPct: 70, entries: 3 });
+    expect(recap.topCategory).toEqual({ id: 'housing', amount: 1200 });
+    expect(monthClosed(txns, new Date(2026, 11, 8), 'USD', { USD: 1 })).toBeNull();     // past the first week
+    expect(monthClosed(txns, new Date(2026, 9, 3), 'USD', { USD: 1 })).toBeNull();      // September had nothing
+  });
+});
