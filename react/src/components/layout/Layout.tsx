@@ -1,10 +1,12 @@
 // Aurora shell (v10) — top app bar + contextual subnav + ⌘K palette on
 // desktop/tablet; bottom tab bar below sm. Replaces the v6–v9 left sidebar.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
 import TopBar from './TopBar';
 import MobileHeader from './MobileHeader';
 import SubNav from './SubNav';
-import CommandPalette from './CommandPalette';
+// v10.148.0 — loaded on first open: the one search carries every tab's matcher and the Help library, which pushed
+// the entry chunk past its 350 KB budget (GATE-06) when it was part of every page.
+const CommandPalette = lazy(() => import('./CommandPalette'));
 import RouteTransition from './RouteTransition';
 import MobileTabBar from './MobileTabBar';
 import FloatingTools from './FloatingTools';
@@ -60,7 +62,11 @@ export default function Layout({ children }: { children: ReactNode }) {
       <MobileTabBar />
       <FloatingTools />
       <AddFab />
-      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+      {palette && (
+        <Suspense fallback={null}>
+          <CommandPalette open onClose={() => setPalette(false)} />
+        </Suspense>
+      )}
     </div>
     </PageActionContext.Provider>
   );

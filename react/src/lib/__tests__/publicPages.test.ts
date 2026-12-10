@@ -709,7 +709,7 @@ describe('video short links, Start here paths, the Shorts strip and the guest de
 describe('one site frame (#layout-audit-1-5)', () => {
   it('CON-UNIT-PUB-030 · server pages and the landing page share the frame, header, CTA label, tagline and footer links', async () => {
     const { page } = await import('../../../api/_page.js');
-    const server = page({ title: 'T', description: 'D', canonical: 'https://vyact.app/x', jsonld: [], body: '<p>x</p>', sticky: { text: 't', href: '/auth/sign-up', label: 'Start free' } });
+    const server = page({ title: 'T', description: 'D', canonical: 'https://vyact.app/x', jsonld: [], body: '<p>x</p>', robots: undefined, sticky: { text: 't', href: '/auth/sign-up', label: 'Start free' } });
     const landing = await renderedLanding();
     const part = (html: string, tag: string) => new RegExp(`<${tag}[\\s\\S]*?</${tag}>`).exec(html)?.[0] ?? '';
     for (const html of [server, landing]) {
