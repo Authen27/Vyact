@@ -796,22 +796,24 @@ export default function Transactions() {
       {selecting && (
         <div role="toolbar" aria-label="Selected entries" data-testid="bulk-bar"
           className="fixed left-0 right-0 z-[70] flex justify-center px-3 bottom-[calc(76px+env(safe-area-inset-bottom))] sm:bottom-6">
-          <div className="w-full max-w-[640px] flex items-center gap-2 flex-wrap rounded-r3 px-3.5 py-2.5"
+          {/* v10.149.0 (owner critique, open item 2) — two rows on a phone (it was three, ~190px): what is ticked and a
+              way out, then what to do with it. The category label stays for screen readers only. */}
+          <div className="w-full max-w-[640px] grid grid-cols-[1fr_auto] sm:flex sm:items-center gap-x-2 gap-y-1.5 rounded-r3 px-3.5 py-2.5"
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
-            <span className="text-body font-semibold text-ink mr-auto" aria-live="polite">
+            <span className="self-center text-body font-semibold text-ink sm:mr-auto sm:order-1" aria-live="polite">
               {picked.size ? `${picked.size} selected` : 'Tap entries to select'}
             </span>
-            <div className="min-w-[180px]">
+            <button type="button" onClick={stopSelecting} className="btn-ghost min-h-[40px] sm:order-4">Cancel</button>
+            <div className="min-w-0 sm:min-w-[200px] sm:order-2 [&_label]:sr-only [&_.ui-field]:mb-0">
               <CategoryPicker type={pickedType ?? 'expense'} value="" label="Change category to"
                 disabled={!pickedType} testId="bulk-category"
                 hint={picked.size && !pickedType ? 'Pick only expenses, or only income' : undefined}
                 onChange={v => { void recategorise(v); }} />
             </div>
             <button type="button" onClick={deletePicked} disabled={!picked.size}
-              className="btn-ghost min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-40" style={{ color: 'var(--crit-text)' }}>
+              className="btn-ghost min-h-[40px] inline-flex items-center gap-1.5 disabled:opacity-40 sm:order-3" style={{ color: 'var(--crit-text)' }}>
               <Trash2 size={16} aria-hidden /> Delete
             </button>
-            <button type="button" onClick={stopSelecting} className="btn-ghost min-h-[44px]">Cancel</button>
           </div>
         </div>
       )}

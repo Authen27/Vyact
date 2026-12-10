@@ -318,7 +318,7 @@ test.describe('§1 TXN-FC · Transaction Creation', () => {
       await transactions.openAdd();
       await txnModal.waitOpen();
       const timeButton = txnModal.dialog.getByRole('button', { name: 'Pick a time' });
-      await expect(timeButton).toHaveText(/\d{2}:\d{2}/);
+      await expect(timeButton).toHaveText(/\d{1,2}:\d{2}( [AP]M)?/);   // v10.149.0: 12-hour for US-format households
       await timeButton.click();
       await expect(timeButton).toHaveAttribute('aria-expanded', 'true');
     });

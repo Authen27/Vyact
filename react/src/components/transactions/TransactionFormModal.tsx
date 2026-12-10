@@ -12,7 +12,7 @@ import CategoryPicker from '../ui/CategoryPicker';
 import { AmountField } from '../ui/NumericKeypad';
 import { parseAmount } from '../../lib/amountInput';
 import { useStore } from '../../store';
-import { nowTime, uid, today, addDaysISO, fmt } from '../../lib/format';
+import { nowTime, uid, today, addDaysISO, fmt, displayTime } from '../../lib/format';
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -510,7 +510,8 @@ export default function TransactionFormModal(props: Props) {
 
   return (
     <FormPage open={open} onClose={onClose} title={modalTitle} footer={footer} className="ui-pilot" helpTopicId={helpTopicId}>
-      <div className="ui-form-stack">
+      {/* v10.149.0 (owner critique, open item 1) — no extra padding above the amount: FormPage already pads. */}
+      <div className="ui-form-stack !pt-0">
       {/* Aurora 4.0 F1 — the amount first: most entries never change the type. */}
       <div className="py-1 mb-1">
         <AmountField value={form.amount} currencySymbol={currencySymbol} error={fieldErr.amount}
@@ -582,12 +583,15 @@ export default function TransactionFormModal(props: Props) {
           slot (bound to `paymentMethodTo`); every other track puts the
           bank/cash source here (bound to `paymentMethod`, investment walled). */}
       <div className="mt-4">
-        <div className="mono-label mb-related">Date and time</div>
-        {/* Aurora 4.0 FRM1 — the shortcuts on their own row, then date and time as two equal 44px fields
-            (they shared one wrapping row, and the time dropped to its own line on phones). */}
-        <div className="flex gap-1.5 items-center mb-2">
-          <Chip on={form.date === todayStr} onClick={() => setForm(f => ({ ...f, date: todayStr }))}>Today</Chip>
-          <Chip on={form.date === yStr} onClick={() => setForm(f => ({ ...f, date: yStr }))}>Yesterday</Chip>
+        {/* v10.149.0 (owner critique, open item 1) — the Today/Yesterday chip row repeated what the date field shows.
+            The field now says "Today · Dec 11"; the one shortcut left is the next most common date, beside the label. */}
+        <div className="flex items-center justify-between mb-related">
+          <span className="ui-label">Date and time</span>
+          {form.date !== yStr
+            ? <button type="button" className="text-small font-medium min-h-[32px]" style={{ color: 'var(--accent-text)' }}
+                onClick={() => setForm(f => ({ ...f, date: yStr }))}>Yesterday</button>
+            : <button type="button" className="text-small font-medium min-h-[32px]" style={{ color: 'var(--accent-text)' }}
+                onClick={() => setForm(f => ({ ...f, date: todayStr }))}>Today</button>}
         </div>
         <div className="grid grid-cols-2 gap-2">
           {/* v10.148.0 (design audit H6) — shown in the household's date format, not the browser's mm/dd/yyyy. */}
@@ -595,7 +599,7 @@ export default function TransactionFormModal(props: Props) {
           <button type="button" onClick={() => setShowTimeDial(v => !v)}
             className="input h-[44px] py-0 px-3 w-full min-w-0 flex items-center justify-center gap-1.5 num"
             aria-label="Pick a time" aria-expanded={showTimeDial}>
-            <span aria-hidden>🕑</span>{form.time || '--:--'}
+            <span aria-hidden>🕑</span>{form.time ? displayTime(form.time, profile.dateFormat) : '--:--'}
           </button>
         </div>
         {showTimeDial && (
