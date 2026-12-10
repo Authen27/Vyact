@@ -10,7 +10,7 @@ import { useStore } from '../../store';
 import PullDownSheet from '../ui/PullDownSheet';
 import PhonePushPrompt from './PhonePushPrompt';
 import { Pip } from './Brand';
-import { NOTIF_META, needsYou, notificationOccurrence } from '../../lib/notifications';
+import { NOTIF_META, needsYou, notificationOccurrence, notifTime } from '../../lib/notifications';
 import { useInvitationNotifs } from './useInvitationNotifs';
 import { confirmSheet } from '../../lib/confirmSheet';
 import { declineInvitationRequest, joinInvitationRequest, revokeInvitationRequest } from '../../lib/confirmCopy';
@@ -204,7 +204,10 @@ export default function NotificationSheet({ open, onClose }: { open: boolean; on
               {meta.icon}
             </span>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-body text-ink leading-snug">{n.title}</div>
+              <div className="flex items-baseline gap-2">
+                <div className="flex-1 min-w-0 font-semibold text-body text-ink leading-snug">{n.title}</div>
+                <time dateTime={n.createdAt} data-testid="notif-time" className="flex-shrink-0 text-meta text-ink-dim tabular-nums">{notifTime(n.createdAt)}</time>
+              </div>
               {n.body && <div className="text-small text-ink-mid mt-0.5">{n.body}</div>}
               {n.status === 'unread' && n.actions?.length ? (
                 <div className="flex flex-wrap gap-2 mt-2">
@@ -223,6 +226,7 @@ export default function NotificationSheet({ open, onClose }: { open: boolean; on
       open={open}
       onClose={onClose}
       ariaLabel="Notifications"
+      bottomOnPhone
       header={
         <div className="flex items-center justify-between pt-6 pb-1">
           <div>

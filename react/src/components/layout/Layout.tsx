@@ -40,7 +40,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   return (
     <PageActionContext.Provider value={pageActionCtx}>
-    <div className="relative min-h-screen" style={{ background: 'var(--canvas)' }}>
+    <div className="app-shell relative min-h-screen" style={{ background: 'var(--canvas)' }}>
       {/* v10.147.0 (UX audit E, WCAG 2.4.1) — the first Tab stop skips the header and tabs. */}
       <a href="#main-content" className="skip-link">Skip to content</a>
       <TopBar onOpenPalette={() => setPalette(true)} />

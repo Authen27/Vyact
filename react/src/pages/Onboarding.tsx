@@ -36,6 +36,7 @@ import type { TemplateKey } from '../lib/templates';
 import { track } from '../lib/analytics';
 import { wireOnboardingToMoney } from '../lib/onboardingWiring';
 import { groupDigits, groupedValue } from '../lib/groupDigits';
+import { isCloudEnabled } from '../lib/supabase';
 
 type Step = 0 | 1 | 2 | 3 | 4 | 5;
 
@@ -165,7 +166,7 @@ export default function Onboarding() {
     });
   }
 
-  async function complete(next: 'log' | 'dashboard' = 'dashboard') {
+  async function complete(next: 'log' | 'dashboard' | 'invite' = 'dashboard') {
     if (!segment) return;
     setSubmitting(true);
     try {
@@ -226,6 +227,7 @@ export default function Onboarding() {
       // W6 (audit FE-UIS-11): no "percent confirmed" property — it was a hard-coded number, not a measurement.
       track('onboarding_completed', { segment, total_ms: Date.now() - startedAt });
       toast(`You're all set${name.trim() ? `, ${name.trim()}` : ''} — welcome to Vyact`, 'success');
+      if (next === 'invite') { navigate('/households?invite=1', { replace: true }); return; }
       navigate('/dashboard', { replace: true });
       // P1 #5 — the entry form opens over the dashboard, so closing it lands where "Go to my dashboard" would.
       if (next === 'log') openAddTxn({ type: 'expense' });
@@ -448,6 +450,19 @@ export default function Onboarding() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+            {/* v10.148.1 (onboarding decision pack, step 2 of the chosen flow) — the household invite, offered once and
+                optional: a shared household is the point of Vyact, but the first spend stays the primary action. Cloud
+                only (a local-only household has no one to invite). */}
+            {segment === 'household' && isCloudEnabled() && (
+              <div className="flex items-center gap-3 rounded-r3 p-4 mb-4" data-testid="ob-invite-card" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
+                <span className="w-10 h-10 rounded-r2 flex items-center justify-center text-lead shrink-0" aria-hidden style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>👥</span>
+                <div className="flex-1 min-w-0">
+                  <div className="text-body font-semibold text-ink">Who shares this money with you?</div>
+                  <div className="text-meta text-ink-mid leading-snug">Invite them and they see the same month and add their own spending. You can do it later from Households.</div>
+                </div>
+                <Button variant="ghost" onClick={() => complete('invite')} disabled={submitting}>Invite</Button>
               </div>
             )}
             {/* W6 (audit FE-UIS-11): this showed a fixed "picture confirmed" percentage that measured

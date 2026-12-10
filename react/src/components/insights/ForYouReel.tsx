@@ -122,8 +122,10 @@ export default function ForYouReel({ cards, startIndex = 0, onClose, onOpenLearn
 
             {i === 0 && cards.length > 1 && (
               <div className="absolute bottom-7 flex flex-col items-center text-ink-dim animate-bounce">
-                <ChevronUp size={20} className="rotate-180" />
-                <span className="font-mono text-caption tracking-widest uppercase">Swipe up</span>
+                {/* v10.148.1 — the arrow points the way to swipe (it was rotated to point down), and the label reads in
+                    the body face, sentence case, like every other label since v10.148.0. */}
+                <ChevronUp size={20} aria-hidden data-testid="reel-swipe-hint-arrow" />
+                <span className="text-caption font-medium">Swipe up</span>
               </div>
             )}
           </section>
