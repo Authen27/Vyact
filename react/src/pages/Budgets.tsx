@@ -21,8 +21,7 @@ import BudgetPaceChart from '../components/budgets/BudgetPaceChart';
 import { sortBudgetsForDisplay } from '../lib/budgetOrdering';
 import PageHead from '../components/ui/PageHead';
 import EmptyState from '../components/ui/EmptyState';
-import { confirmSheet } from '../lib/confirmSheet';
-import { deleteBudgetRequest } from '../lib/confirmCopy';
+import { useHeldRemovals } from '../lib/useHeldRemovals';
 import { budgetTitle } from '../lib/budgetForm';
 import { ListDetail } from '../components/layout/PageShapes';
 
@@ -87,18 +86,13 @@ export default function Budgets() {
     && r.b.periodYear === now.getFullYear() && r.b.periodMonth === now.getMonth() + 1);
 
   // Aurora 4.0 CF6 — names the budget, its allocations, and that the spending stays.
-  async function del(id: string) {
+  // v10.149.0 (interaction audit #1) — no question first: the card goes at once with Undo, and the budget is
+  // deleted when Undo's time is up (lib/useHeldRemovals). Spending is never touched, as before.
+  const { hidden, hold } = useHeldRemovals();
+  function del(id: string) {
     const row = rows.find(r => r.b.id === id);
     if (!row) return;
-    const ok = await confirmSheet(deleteBudgetRequest({
-      label: budgetTitle(row.b),
-      allocations: row.allocationCount,
-      spent: row.p.spent > 0 ? fmt(row.p.spent, cur) : undefined,
-      period: row.b.scope === 'annual' ? `${row.b.periodYear} spending` : `${budgetTitle(row.b)} spending`,
-    }));
-    if (!ok) return;
-    await removeBudget(id);
-    toast('Budget removed', 'info');
+    hold(id, `${budgetTitle(row.b)} budget deleted · its spending stays`, () => removeBudget(id));
   }
 
   return (
@@ -200,7 +194,7 @@ export default function Budgets() {
         </Panel>
       ) : (
         <div className="grid sm:grid-cols-2 gap-3 mt-3">
-          {rows.map(({ b, p }) => {
+          {rows.filter(r => !hidden.has(r.b.id)).map(({ b, p }) => {
             const { limit: totalBase, spent, lines: allocs, notPlanned } = p;
             const overall = p.pct;
             return (

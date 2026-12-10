@@ -15,8 +15,7 @@ import { Bookmark, BookmarkPlus, Trash2, Users, ChevronDown, Check } from 'lucid
 import type { SavedView, SavedViewPage } from '../../types';
 import { useStore } from '../../store';
 import { FEATURES } from '../../config/features';
-import { confirmSheet } from '../../lib/confirmSheet';
-import { deleteSavedViewRequest } from '../../lib/confirmCopy';
+import { useHeldRemovals } from '../../lib/useHeldRemovals';
 
 const PRIVATE_FILTER_KEYS = new Set(['search', 'q', 'description', 'memberId', 'memberIds', 'txnId', 'transactionId']);
 
@@ -60,7 +59,9 @@ function SavedViewsBarInner({ page, filters, onApply }: SavedViewsBarProps) {
   const [name, setName]     = useState('');
   const [shared, setShared] = useState(false);
 
-  const views = savedViews.filter(v => v.page === page);
+  // v10.149.0 (interaction audit #1) — deleting a view: gone at once, Undo for 8 s, deleted after.
+  const { hidden, hold } = useHeldRemovals();
+  const views = savedViews.filter(v => v.page === page && !hidden.has(v.id));
 
   if (!cloudEnabled) {
     // Saved views are cloud-only (require RLS-enforced ownership). In
@@ -88,11 +89,7 @@ function SavedViewsBarInner({ page, filters, onApply }: SavedViewsBarProps) {
     }
   };
 
-  const del = async (v: SavedView) => {
-    if (!(await confirmSheet(deleteSavedViewRequest({ name: v.name })))) return;
-    try { await removeView(v.id); toast('View deleted', 'success'); }
-    catch (err) { toast(`Delete failed: ${(err as Error).message}`, 'error'); }
-  };
+  const del = (v: SavedView) => { hold(v.id, `View “${v.name}” deleted`, () => removeView(v.id)); };
 
   return (
     <div className="relative inline-flex items-center gap-1.5">

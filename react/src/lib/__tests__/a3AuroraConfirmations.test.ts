@@ -100,9 +100,9 @@ describe('A3 · confirmations and undo', () => {
       ['components/transactions/TransactionFormModal.tsx', /confirmAndDeleteTxn\(/],
       ['pages/Splits.tsx', /deleteSplitRequest\([^]*closeSplitRequest\(/],
       ['components/splits/SplitFormModal.tsx', /deleteSplitRequest\(/],
-      ['pages/Budgets.tsx', /deleteBudgetRequest\(/],
+      // v10.149.0 (interaction audit #1): the Budgets card and a Recurring row delete with Undo instead of asking
+      // (lib/useHeldRemovals; uxAudit149.test.ts). Their forms still ask.
       ['components/budgets/BudgetFormModal.tsx', /deleteBudgetRequest\(/],
-      ['pages/Recurring.tsx', /deleteScheduleRequest\(/],
       ['pages/Debts.tsx', /undoLoanPaymentRequest\([^]*markPaidOffRequest\([^]*deleteLoanRequest\(/],
       ['components/debts/DebtFormModal.tsx', /deleteLoanRequest\(/],
       ['pages/NetWorth.tsx', /deleteAssetRequest\(/],

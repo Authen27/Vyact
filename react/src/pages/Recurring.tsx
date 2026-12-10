@@ -31,8 +31,7 @@ import { loanEmiRows, type LoanEmiRow } from '../lib/loanRecurring';
 import { clearsLabel } from '../lib/loanSchedule';
 import PageHead from '../components/ui/PageHead';
 import { writeSetupFlag } from '../lib/setupChecklist';
-import { confirmSheet } from '../lib/confirmSheet';
-import { deleteScheduleRequest } from '../lib/confirmCopy';
+import { useHeldRemovals } from '../lib/useHeldRemovals';
 import { METRIC } from '../lib/glossary';
 import { ListDetail } from '../components/layout/PageShapes';
 
@@ -77,17 +76,13 @@ export default function Recurring() {
   const upsert = useStore(s => s.upsertRecurring);
   const remove = useStore(s => s.removeRecurring);
   // CF7 — one delete for the row (desktop) and the editor (FIT2: on phones the editor holds it).
+  // v10.149.0 (interaction audit #1) — no question first: the schedule goes at once with Undo and is deleted
+  // when Undo's time is up. Entries it already made stay; future ones stop (as the old sheet said).
+  const { hidden: heldSchedules, hold } = useHeldRemovals();
   async function deleteSchedule(s: RecurringSchedule): Promise<boolean> {
-    const made = useStore.getState().transactions.filter(t => t.recurringScheduleId === s.id).length;
-    if (!(await confirmSheet(deleteScheduleRequest({ name: s.transactionTemplate.description || getCat(s.transactionTemplate.category).label, made })))) return false;
-    try {
-      await remove(s.id);
-      toast('Schedule deleted', 'info');
-      return true;
-    } catch (e) {
-      toast(`Could not delete: ${(e as Error).message}`, 'error');
-      return false;
-    }
+    const name = s.transactionTemplate.description || getCat(s.transactionTemplate.category).label;
+    hold(s.id, `${name} schedule deleted · past entries stay`, () => remove(s.id));
+    return true;
   }
   const baseCur = useStore(s => s.profile.baseCurrency);
   const dateFormat = useStore(s => s.profile.dateFormat);
@@ -103,7 +98,7 @@ export default function Recurring() {
   const openAddDebt = useStore(s => s.openAddDebt);
   const loanRows = useMemo(() => loanEmiRows(debts, accounts, transactions, baseCur), [debts, accounts, transactions, baseCur]);
   // E-3: the leftover EMI schedules are retired — never listed beside the loan's own EMI.
-  const listed = useMemo(() => schedules.filter(s => !isLoanEmiSchedule(s)), [schedules]);
+  const listed = useMemo(() => schedules.filter(s => !isLoanEmiSchedule(s) && !heldSchedules.has(s.id)), [schedules, heldSchedules]);
   const switchSlot = useRef(false);
 
   /** "Record automatically" is the LOAN's switch; turning it on needs the paying account and the next EMI date. */
