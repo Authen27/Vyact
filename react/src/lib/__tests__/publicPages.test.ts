@@ -702,3 +702,28 @@ describe('video short links, Start here paths, the Shorts strip and the guest de
     expect(app).toMatch(/if \(IS_DEMO && location\.pathname === '\/'\) return <Navigate to="\/dashboard" replace \/>;/);
   });
 });
+
+// v10.148.0 (owner, 10 Dec — layout audit items 1–5) — the server-rendered pages and the landing page share one
+// frame, header and footer: same 1320px edges, the same readable logo caption, one CTA label, one tagline, the same
+// footer links. Written twice (TSX and a server template), so this keeps them from drifting apart.
+describe('one site frame (#layout-audit-1-5)', () => {
+  it('CON-UNIT-PUB-030 · server pages and the landing page share the frame, header, CTA label, tagline and footer links', async () => {
+    const { page } = await import('../../../api/_page.js');
+    const server = page({ title: 'T', description: 'D', canonical: 'https://vyact.app/x', jsonld: [], body: '<p>x</p>', sticky: { text: 't', href: '/auth/sign-up', label: 'Start free' } });
+    const landing = await renderedLanding();
+    const part = (html: string, tag: string) => new RegExp(`<${tag}[\\s\\S]*?</${tag}>`).exec(html)?.[0] ?? '';
+    for (const html of [server, landing]) {
+      const header = part(html, 'header'); const footer = part(html, 'footer');
+      expect(header).toContain('max-w-[1320px] mx-auto px-4 lg:px-7');
+      expect(footer).toContain('max-w-[1320px] mx-auto px-4 lg:px-7');
+      expect(header).toMatch(/class="text-caption font-medium text-coral">Family budget app</);
+      expect(header).toMatch(/data-cta="nav"[^>]*>Start free</);
+      expect(footer).toContain('Run your home’s money together.');
+      expect(footer).toMatch(/Start free(<!-- -->)? →/);
+      for (const l of ['About', 'Learn', 'For couples', 'For families', 'From Splitwise', 'Money owed', 'Private by design', 'Privacy', 'Terms', 'Cookies']) expect(footer, l).toContain(`>${l}</a>`);
+      expect(header + footer).not.toMatch(/uppercase|font-mono|text-\[0\.5/);
+    }
+    expect(server).toContain('<div class="lx-body max-w-[1320px] mx-auto px-4 lg:px-7');
+    expect(server).not.toMatch(/Open app|Get started|Open Vyact →/);
+  });
+});

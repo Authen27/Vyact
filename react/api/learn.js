@@ -172,7 +172,7 @@ var v=document.querySelector('a[data-yt]');if(v)v.addEventListener('click',funct
   return page({
     title: `${headline} · Vyact Learn`, description, canonical: url, ogType: 'article',
     jsonld: [article, breadcrumb, video, faq], body, script,
-    sticky: { text: 'Track your money free with Vyact', label: 'Get started', href: signUpUrl(`learn_${c.slug}_sticky`, feature.next) },
+    sticky: { text: 'Track your money free with Vyact', label: 'Start free', href: signUpUrl(`learn_${c.slug}_sticky`, feature.next) },
   });
 }
 
@@ -202,7 +202,7 @@ ${listItems(cards)}
 </main>`;
   return page({
     title: `${topic} lessons · Vyact Learn`, description, canonical: url, jsonld, body,
-    sticky: { text: 'Free money lessons + a family tracker', label: 'Get started', href: signUpUrl(`topic_${topicSlug(topic)}_sticky`, feature.next) },
+    sticky: { text: 'Free money lessons + a family tracker', label: 'Start free', href: signUpUrl(`topic_${topicSlug(topic)}_sticky`, feature.next) },
   });
 }
 
@@ -241,7 +241,7 @@ ${sections}
     title: 'Free money lessons in plain English · Vyact Learn',
     description: 'Free, plain-English money lessons for households: emergency funds, budgets, debt payoff, investing, net worth and money habits. One-minute reads, no sign-up.',
     canonical: url, jsonld, body,
-    sticky: { text: 'Lessons + a free family money tracker', label: 'Get started', href: signUpUrl('learn_index_sticky') },
+    sticky: { text: 'Lessons + a free family money tracker', label: 'Start free', href: signUpUrl('learn_index_sticky') },
   });
 }
 

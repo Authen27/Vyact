@@ -404,8 +404,13 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
             <Link to={primary('landing_footer_link')} onClick={cta('footer_link')} data-cta="footer_link" className="text-body font-medium text-coral hover:underline">{primaryLabel} →</Link>
             <p className="text-small text-ink-dim mt-1">Budgets, bills, splits and net worth — shared with the people you share money with.</p>
             <div className="flex flex-wrap gap-x-4 gap-y-2 justify-end mt-3 text-meta text-ink-dim">
+              {/* v10.148.0 (layout audit item 2) — the same links as the server pages' footer (api/_page.js). */}
               <a href="/about" className="hover:text-ink">About</a>
               <a href="/learn" className="hover:text-ink">Learn</a>
+              <a href="/for/couples" className="hover:text-ink">For couples</a>
+              <a href="/for/families" className="hover:text-ink">For families</a>
+              <a href="/for/splitwise-users" className="hover:text-ink">From Splitwise</a>
+              <a href="/for/money-owed" className="hover:text-ink">Money owed</a>
               <a href="/private" className="hover:text-ink">Private by design</a>
               <Link to="/privacy" className="hover:text-ink">Privacy</Link>
               <Link to="/terms" className="hover:text-ink">Terms</Link>

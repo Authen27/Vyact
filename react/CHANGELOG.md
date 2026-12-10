@@ -105,6 +105,9 @@ The numbering history has some non-monotonic stretches that we keep documented h
   and the card). It opens on quick actions and your recent entries instead of a list of pages.
 - Sharp video thumbnails on the landing page and every lesson (the Short's own vertical frame, not a stretched
   landscape crop), and the landing FAQ uses the full page width in two columns like the sections around it.
+- Learn, the For pages, About and Private now share the landing page's frame, header and footer: the same width and
+  edges (nothing jumps between pages), a readable "Family budget app" under the logo, labels in sentence case, one
+  button label (Start free) and one tagline.
 
 **A setup that gives back first**
 - The welcome asks for nothing: one promise and one button. The currency is picked beside your pay amount instead.
