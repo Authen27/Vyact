@@ -116,12 +116,6 @@ registerBacklogSuite('§17 SYNC-FC · Sync backlog', [
 
 
 
-registerBacklogSuite('§22 INV-FC · Investment backlog', [
-  'INV-FC-001 · investment auto-update increments linked asset value',
-  'INV-FC-002 · disabling auto-update keeps the asset value flat',
-  'INV-FC-003 · editing an investment transaction adjusts the asset by delta only',
-]);
-
 registerBacklogSuite('§23 FX-FC · FX backlog', [
   'FX-FC-002 · rounding uses the target exponent without schedule drift',
   'FX-FC-003 · dinero-space sums match currency-formatted row values',

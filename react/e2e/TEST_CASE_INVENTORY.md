@@ -909,9 +909,12 @@ amount unchanged.
 
 # §22 · Investment Auto-Update (INV-FC)
 
-### 🟡 INV-FC-001 — Investment transaction with auto-update increments asset value
-### 🟡 INV-FC-002 — Disabling auto-update keeps asset value flat
-### 🟡 INV-FC-003 — Editing the investment transaction adjusts asset by the delta only
+### ✅ INV-FC-001 — A buy raises the investment it goes into (re-scoped: no auto-update switch since v10.26 R4)
+- **Spec**: `e2e/tests/investments.spec.ts` (v10.148.1)
+### ✅ INV-FC-002 — A withdrawal lowers the investment (re-scoped from the removed auto-update switch)
+- **Spec**: `e2e/tests/investments.spec.ts` (v10.148.1)
+### ✅ INV-FC-003 — Editing the investment transaction adjusts asset by the delta only
+- **Spec**: `e2e/tests/investments.spec.ts` (v10.148.1)
 
 ---
 
