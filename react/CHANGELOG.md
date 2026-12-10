@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.148.1`** (consumer)
+> **Current production version: `v10.149.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -22,6 +22,49 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.149 — Faster, kinder to use, and it feels shared
+
+### v10.149.0 — The interaction audit and the owner's critique, done *(2026-12-11)*
+
+**Your critique, fixed (and the same problems elsewhere)**
+- On a phone, search always has a way back: Cancel (or Esc, or leaving it empty) folds Transactions search back to
+  its icon, and the search-everything sheet has a Cancel too.
+- Reports does what the period tab says: Day over a long range picks Day and narrows the range to the last 60 days,
+  saying so; a range too long for a period explains why and offers the way back.
+- Search fields are the size of a field: Help search is one box at the top; placeholders fit and are global.
+- The entry form shows its fields without "More details": Who appears when there is more than one person, and
+  leaving an entry out of the totals is one switch. The date says Today or Yesterday, times follow your format
+  (2:38 PM), and the form starts higher.
+- Lists say a thing once: ⋯ menus are the icon alone (no "⋯ More" on every row), spending outside a budget is
+  one calm group with its total and "Add them to the budget" (it was a red "over · not planned" row and bar per
+  category, on Budgets and the Dashboard), and the pace chart's limit is a dim reference line. Red now means past
+  a limit, nothing else.
+
+**Quicker**
+- Select on Transactions (or hold an entry on a phone): change the category of many entries, or delete them, at once.
+- A new entry starts with the account you usually use for it.
+- Pull down at the top of a list on a phone to fetch the latest.
+- Share a receipt or a bank message to Vyact from another app and it waits in Pip's box; budget alerts and bill
+  reminders carry an Add expense button.
+
+**Kinder**
+- Deleting a budget, a schedule, a saved view or entries from a list happens at once with Undo, instead of a question.
+- A light vibration when you save or miss something (Settings → Vibration turns it off).
+- A slow first load says so after 10 seconds, with Try again.
+- Any notification can turn its kind off from its ⋯ menu, with Undo.
+
+**Shared, and with an ending**
+- "In your household" on the Dashboard: what the others added this week.
+- In the first week of a month, the month just closed is summed up once: in, out, kept and where most went, ending
+  on next month's budget.
+
+**For everyone**
+- At 200% text, pages reflow instead of scrolling sideways; entry names take two lines; focus returns to whatever
+  opened a sheet.
+- Lessons speak your currency (rupee examples read in yours), and India-only lessons stay with rupee households.
+- One set of corners and three tint strengths across the app; the phone header names the section in full.
+- Help explains the shortcuts and the faster ways.
 
 ## v10.148 — Honest month figures, one way to fill in a form, one search, and an app that moves like one
 

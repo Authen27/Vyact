@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { setLessonCurrency } from './lib/evergreen';
+import { setLessonCurrency } from './lib/lessonCurrency';
 import { MotionConfig } from 'framer-motion';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from './store';

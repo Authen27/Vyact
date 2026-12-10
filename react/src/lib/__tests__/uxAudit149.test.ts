@@ -269,3 +269,25 @@ describe('Design system pair 2 · corners and tints (guards)', () => {
     }
   });
 });
+
+describe('Owner critique (copy sweep) · lists say a thing once, and red means past a limit', () => {
+  it('UXA149-CW-001 · an overflow trigger is the ⋯ icon alone by default, never "⋯ More" on every row', () => {
+    const m = src('components/ui/OverflowMenu.tsx');
+    expect(m).toMatch(/label = ''/);
+    for (const f of ['pages/Debts.tsx', 'pages/Insights.tsx', 'pages/Splits.tsx', 'pages/Budgets.tsx', 'components/layout/NotificationSheet.tsx']) {
+      expect(src(f), f).not.toMatch(/<OverflowMenu[^>]*label="(More|⋯|…|\.\.\.)"/);
+    }
+  });
+  it('UXA149-CW-002 · spending outside the budget is one calm group, not a red "over · not planned" row each', () => {
+    const b = src('pages/Budgets.tsx');
+    expect(b).toContain('data-testid="budget-outside"');
+    expect(b).toMatch(/Outside this budget/);
+    expect(b).not.toMatch(/over · not planned/);
+    const d = src('pages/Dashboard.tsx');
+    expect(d).toMatch(/Outside the budget/);
+    expect(d).not.toMatch(/not planned/);
+  });
+  it('UXA149-CW-003 · the pace chart\'s limit is a reference line in dim ink, not an alarm', () => {
+    expect(src('components/budgets/BudgetPaceChart.tsx')).not.toMatch(/text-caption text-terra/);
+  });
+});

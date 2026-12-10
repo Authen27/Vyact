@@ -20,7 +20,8 @@ describe('A5 · Plan and Track pages', () => {
     expect(out).toMatch(/aria-haspopup="menu"/);
     expect(out).toMatch(/aria-expanded="false"/);
     expect(out).toMatch(/aria-label="More actions for Car loan"/);
-    expect(out).toMatch(/> More<\/button>/);
+    // v10.149.0 (owner critique): the trigger is the ⋯ icon alone; the accessible name carries the words.
+    expect(out).not.toMatch(/> More<\/button>/);
     expect(out).not.toMatch(/role="menu"/);
     expect(renderToStaticMarkup(<OverflowMenu items={[]} />)).toBe('');
     const menu = read('components/ui/OverflowMenu.tsx');
@@ -54,7 +55,8 @@ describe('A5 · Plan and Track pages', () => {
   it('A5-BG1-BG2-001 · Budgets: every bar is the inset trough; the hero has Edit and Delete like the cards', () => {
     const s = read('pages/Budgets.tsx');
     expect(s).not.toMatch(/bg-bg3 rounded-full/);
-    expect(s.match(/className="trough h-/g)?.length).toBeGreaterThanOrEqual(4);
+    // v10.149.0: spending outside the budget lost its red full bar, so one trough fewer.
+    expect(s.match(/className="trough h-/g)?.length).toBeGreaterThanOrEqual(3);
     expect(s).not.toMatch(/edit ▸/);
     // v10.148.0 (Android UX audit #12) — the hero carries no Edit / Delete beside its figure; each card keeps Edit
     // and puts Delete behind its ⋯ menu.

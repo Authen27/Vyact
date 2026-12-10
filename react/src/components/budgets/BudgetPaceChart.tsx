@@ -69,7 +69,7 @@ export default function BudgetPaceChart({ series, limit, daysInMonth, currency, 
           <circle cx={todayX} cy={todayY} r="4" fill="var(--accent)" stroke="var(--canvas)" strokeWidth="2" />
         )}
       </svg>
-      <span className="absolute top-0 right-0.5 text-caption text-terra">
+      <span className="absolute top-0 right-0.5 text-caption text-ink-dim">
         limit {fmtShort(limit, currency)}
       </span>
     </div>

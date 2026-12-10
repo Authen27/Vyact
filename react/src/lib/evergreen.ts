@@ -7,6 +7,7 @@
 // authoring path (content_items format='card') is a later additive step.
 
 import library from '../data/evergreenCards.json';
+import { lessonCurrency, setLessonCurrency as setCurrency } from './lessonCurrency';
 
 export type CardTone = 'neutral' | 'positive' | 'constructive';
 export type VisualKind = 'stat' | 'icon' | 'diagram' | 'arc' | 'arrow' | 'compare2';
@@ -77,22 +78,27 @@ export function localiseCard(card: EvergreenCard, currency: string): EvergreenCa
     visual_ref: localiseRef(card.visual_ref, currency) };
 }
 
-let lessonCurrency = 'INR';
-let LOCAL: EvergreenCard[] = ALL;
-/** The household's currency for lessons: set by the app when the household (or its currency) changes. */
-export function setLessonCurrency(currency: string): void {
-  if (!currency || currency === lessonCurrency) return;
-  lessonCurrency = currency;
-  LOCAL = currency === 'INR' ? ALL : ALL.filter(c => !c.tags.includes('india')).map(c => localiseCard(c, currency));
+// The currency is set by the app shell in lib/lessonCurrency (a tiny module); the lessons follow it lazily here.
+let builtFor = 'INR';
+let LOCAL_CACHE: EvergreenCard[] = ALL;
+function local(): EvergreenCard[] {
+  const currency = lessonCurrency();
+  if (currency !== builtFor) {
+    builtFor = currency;
+    LOCAL_CACHE = currency === 'INR' ? ALL : ALL.filter(c => !c.tags.includes('india')).map(c => localiseCard(c, currency));
+  }
+  return LOCAL_CACHE;
 }
+/** Kept for callers and tests: sets the household currency for lessons. */
+export function setLessonCurrency(currency: string): void { setCurrency(currency); }
 
 /** Every published evergreen card for this household, in authored order. */
-export function allEvergreenCards(): EvergreenCard[] { return LOCAL; }
+export function allEvergreenCards(): EvergreenCard[] { return local(); }
 
 /** Distinct categories in authored order (Saving, Debt, …). */
 export const EVERGREEN_CATEGORIES: string[] = [...new Set(ALL.map(c => c.category))];
 /** The categories this household has lessons in (no empty "India" chip outside rupee households). */
-export function evergreenCategories(): string[] { return [...new Set(LOCAL.map(c => c.category))]; }
+export function evergreenCategories(): string[] { return [...new Set(local().map(c => c.category))]; }
 
 /** Reading-time chip label, e.g. "30s read". */
 export function readingChip(seconds: number): string {
@@ -102,7 +108,7 @@ export function readingChip(seconds: number): string {
 /** Search + category filter over the library. Empty query/`all` returns the set. */
 export function filterEvergreen(query: string, category: string | 'all'): EvergreenCard[] {
   const q = query.trim().toLowerCase();
-  return LOCAL.filter(c => {
+  return local().filter(c => {
     if (category !== 'all' && c.category !== category) return false;
     if (!q) return true;
     return c.title.toLowerCase().includes(q)
@@ -115,7 +121,7 @@ export function filterEvergreen(query: string, category: string | 'all'): Evergr
 /** Contextual surfacing (spec §4): first published card matching any of the tags.
  *  Used by the For You feed's nudge_to_learn cards to deep-link a relevant lesson. */
 export function evergreenByTag(tags: string[]): EvergreenCard | undefined {
-  return LOCAL.find(c => c.tags.some(t => tags.includes(t)));
+  return local().find(c => c.tags.some(t => tags.includes(t)));
 }
 
 // ── Local favorites ─────────────────────────────────────────────────────────

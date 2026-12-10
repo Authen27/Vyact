@@ -338,24 +338,14 @@ export default function Dashboard() {
                   </div>
                 );
               })}
-              {budgetNow.notPlanned.slice(0, 3).map(line => {
-                const cat = getCat(line.category);
-                return (
-                  <div key={`np:${line.category}`} data-testid="dashboard-not-planned" className="mb-3 last:mb-1.5">
-                    <div className="flex justify-between items-center mb-1.5 text-small gap-2">
-                      <span className="text-ink truncate">{cat.icon} {cat.label}</span>
-                      <span className="num text-terra flex-shrink-0">{fmtShort(line.spent, baseCur)} over · not planned</span>
-                    </div>
-                    <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}>
-                      <div className="h-full rounded-full chart-grow" style={{ width: '100%', background: 'hsl(var(--terra))' }} />
-                    </div>
-                  </div>
-                );
-              })}
-              {budgetNow.notPlanned.length > 3 && (
-                <p className="text-meta text-ink-dim mb-1.5">
-                  +{budgetNow.notPlanned.length - 3} more not planned · <Link to="/budgets" className="text-coral">see Budgets</Link>
-                </p>
+              {/* v10.149.0 (owner critique, copy sweep) — spending outside the budget, ONE calm line (it was a red
+                  over-the-plan row and a red bar per category, then a "+N more" line). */}
+              {budgetNow.notPlanned.length > 0 && (
+                <Link to="/budgets" data-testid="dashboard-not-planned"
+                  className="flex justify-between items-center gap-2 text-small text-ink-mid hover:text-coral mb-1.5">
+                  <span>Outside the budget · {budgetNow.notPlanned.length} {budgetNow.notPlanned.length === 1 ? 'category' : 'categories'}</span>
+                  <span className="num text-ink flex-shrink-0">{fmtShort(budgetNow.notPlanned.reduce((t, l) => t + l.spent, 0), baseCur)}</span>
+                </Link>
               )}
             </div>
           )}

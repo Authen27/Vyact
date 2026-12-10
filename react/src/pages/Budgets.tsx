@@ -249,25 +249,34 @@ export default function Budgets() {
                         </button>
                       );
                     })}
-                    {/* E5 (owner): spending in a category with nothing allocated — always over, after the plan. */}
-                    {notPlanned.map(a => {
-                      const c = getCat(a.category);
-                      return (
-                        <button key={`np-${a.category}`} data-testid="budget-not-planned"
-                          onClick={() => navigate(`/transactions?budgetId=${b.id}&cat=${a.category}`)}
-                          className="w-full text-left group">
-                          <div className="flex justify-between items-center text-meta mb-0.5 gap-2">
-                            <span className="text-ink-mid group-hover:text-coral truncate">{c.icon} {c.label}</span>
-                            <span className="text-terra flex-shrink-0">
-                              <Money amount={a.spent} currency={cur} maxChars={7} /> over · not planned
-                            </span>
-                          </div>
-                          <div className="trough h-1.5">
-                            <div className="h-full rounded-full chart-grow bg-terra" style={{ width: '100%' }} />
-                          </div>
-                        </button>
-                      );
-                    })}
+                    {/* E5 (owner): spending in a category with nothing allocated. v10.149.0 (owner critique, copy sweep):
+                        said ONCE, calmly — it is not "over" anything, nothing was planned for it. One group with its total,
+                        plain rows (no red, no bars), and the next step. Red stays for lines past their limit. */}
+                    {notPlanned.length > 0 && (
+                      <div data-testid="budget-outside" className="mt-3 pt-2.5 border-t border-line">
+                        <div className="flex justify-between items-center text-meta text-ink-mid mb-1">
+                          <span>Outside this budget · {notPlanned.length} {notPlanned.length === 1 ? 'category' : 'categories'}</span>
+                          <Money amount={notPlanned.reduce((t, a) => t + a.spent, 0)} currency={cur} maxChars={8} className="text-ink" />
+                        </div>
+                        {notPlanned.map(a => {
+                          const c = getCat(a.category);
+                          return (
+                            <button key={`np-${a.category}`} data-testid="budget-not-planned"
+                              onClick={() => navigate(`/transactions?budgetId=${b.id}&cat=${a.category}`)}
+                              className="w-full text-left flex justify-between items-center text-meta py-0.5 gap-2 group">
+                              <span className="text-ink-dim group-hover:text-coral truncate">{c.icon} {c.label}</span>
+                              <span className="text-ink-dim flex-shrink-0"><Money amount={a.spent} currency={cur} maxChars={7} /></span>
+                            </button>
+                          );
+                        })}
+                        {canManage && (
+                          <button type="button" onClick={() => openEditBudget(b)} className="text-meta font-medium mt-1 min-h-[32px]"
+                            style={{ color: 'var(--accent-text)' }}>
+                            Add {notPlanned.length === 1 ? 'it' : 'them'} to the budget
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
