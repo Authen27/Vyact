@@ -161,7 +161,7 @@ export function CategoryBars({ data, currency }: CategoryChartProps) {
                 style={{ width: `${width}%`, background: category.color, animationDelay: `${i * 60}ms` }}
               />
             </div>
-            <div className="font-mono text-xs text-ink-mid text-right" title={fmt(entry.amount, currency)}>{fmtShort(entry.amount, currency)}</div>
+            <div className="num text-xs text-ink-mid text-right" title={fmt(entry.amount, currency)}>{fmtShort(entry.amount, currency)}</div>
           </div>
         );
       })}

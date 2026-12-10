@@ -72,7 +72,7 @@ export function CategoryDonut({ data, currency, monthKey, animate = true }: Donu
             <div className="grid grid-cols-[10px_minmax(0,1fr)_auto_auto] gap-2 items-center py-1 border-b border-line text-[0.74rem] text-ink-mid min-w-0">
               <div className="w-2 h-2 rounded-full" style={{ background: entry.color }} />
               <div className="font-medium text-ink min-w-0 [overflow-wrap:anywhere]">{entry.name}</div>
-              <div className="font-mono text-[0.68rem] text-ink">{fmtShort(entry.amount, currency)}</div>
+              <div className="num text-[0.68rem] text-ink">{fmtShort(entry.amount, currency)}</div>
               <div className="font-mono text-[0.6875rem] text-ink-dim w-8 text-right">{pct}%</div>
             </div>
           );

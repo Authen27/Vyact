@@ -82,6 +82,10 @@ The numbering history has some non-monotonic stretches that we keep documented h
   "Default" beside the ★, no "0% invested" card for a household that already invests, the reel's arrow points up,
   "No one" instead of "0 people", a clearer bell, a real New chat button, page dots on the dashboard cards, and the
   household badge no longer covers your initials.
+- Money reads as one figure: "+$6,961" and "−$214" no longer show a gap after the comma or the minus (digits stay
+  monospaced, so columns still line up).
+- **Ask** no longer looks selected when it isn't: the word is neutral like the other tabs and only its ✦ stays coral; it
+  takes the selected look while Pip is open (phone tab bar and the desktop Ask button).
 
 ## v10.147 — One answer about your month, the same words everywhere, and easier to read
 

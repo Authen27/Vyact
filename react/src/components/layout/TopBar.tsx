@@ -56,6 +56,7 @@ export function SectionTabs() {
 
 export default function TopBar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const openAsk = useStore(s => s.openAsk);
+  const askOpen = useStore(s => s.askOpen);
 
   return (
     /* Board M1 — phones have no fixed top bar; MobileHeader (in Layout) owns
@@ -89,15 +90,19 @@ export default function TopBar({ onOpenPalette }: { onOpenPalette: () => void })
           </button>
           {/* ✦ Ask chip (handoff §6.1 / Batch A board D1) — opens the Ask Vyact
               drawer. Desktop only; on phones Ask is the far-right tab-bar slot.
-              Coral (--accent) — matches the household/account avatar identity
-              color rather than a semantic status color. */}
+              v10.148.0 (Android UX audit #13, option B) — the word is ink like the other controls and only the ✦
+              keeps Pip's coral; while Pip is open the chip takes the accent-tinted "selected" look. */}
           <button
             onClick={openAsk}
             aria-label="Ask Pip"
+            aria-pressed={askOpen}
+            data-testid="ask-chip"
             className="hidden sm:flex items-center gap-1.5 h-10 px-3.5 rounded-pill border-none cursor-pointer"
-            style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)', color: 'var(--accent-text)' }}
+            style={askOpen
+              ? { background: 'color-mix(in srgb, var(--accent) 14%, var(--canvas))', boxShadow: 'var(--neu-sm)', color: 'var(--accent-text)' }
+              : { background: 'var(--canvas)', boxShadow: 'var(--neu-sm)', color: 'var(--ff-ink-2)' }}
           >
-            <Sparkles size={15} />
+            <Sparkles size={15} style={{ color: 'var(--accent-text)' }} />
             <span className="font-display font-semibold text-[13px]">Ask</span>
           </button>
           <NotificationCenter />

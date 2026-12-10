@@ -35,6 +35,10 @@ export default function MobileTabBar() {
   // v10.148.0 (Pip review) — on Pip the + sits level with the bar: lifted, it covered the composer's disclaimer
   // beside Send, and Pip's own composer is where an entry starts there.
   const onPip = location.pathname.startsWith('/chat');
+  // v10.148.0 (Ask, option B) — Ask is "selected" only while Pip is open (the drawer or the Pip page); then it takes
+  // the same pill as any selected tab and the section tab under it steps back.
+  const askOpen = useStore(s => s.askOpen);
+  const askOn = askOpen || onPip;
 
   const tabCls = 'flex flex-col items-center justify-center gap-0.5 min-w-[52px] min-h-[48px] px-1.5 py-1 rounded-r2 border-none bg-transparent cursor-pointer transition-colors';
 
@@ -51,9 +55,9 @@ export default function MobileTabBar() {
     >
       <div className="flex items-end justify-around px-1 py-1.5">
         {/* Track */}
-        <TabButton tab={SECTION_TABS[0]} on={section === 'track'} onClick={() => navigate(SECTION_TABS[0].to)} className={tabCls} />
+        <TabButton tab={SECTION_TABS[0]} on={!askOn && section === 'track'} onClick={() => navigate(SECTION_TABS[0].to)} className={tabCls} />
         {/* Plan */}
-        <TabButton tab={SECTION_TABS[1]} on={section === 'plan'} onClick={() => navigate(SECTION_TABS[1].to)} className={tabCls} />
+        <TabButton tab={SECTION_TABS[1]} on={!askOn && section === 'plan'} onClick={() => navigate(SECTION_TABS[1].to)} className={tabCls} />
 
         {/* + Add (dead center, primary — board M1 .add-circle: 54px, lifted,
             coral glow) */}
@@ -73,11 +77,15 @@ export default function MobileTabBar() {
         </button>
 
         {/* Analyze */}
-        <TabButton tab={SECTION_TABS[2]} on={section === 'analyze'} onClick={() => navigate(SECTION_TABS[2].to)} className={tabCls} />
+        <TabButton tab={SECTION_TABS[2]} on={!askOn && section === 'analyze'} onClick={() => navigate(SECTION_TABS[2].to)} className={tabCls} />
 
-        {/* ✦ Ask — coral, matching the desktop Ask chip. */}
-        <button type="button" onClick={openAsk} aria-label="Ask Pip" className={tabCls} style={{ color: 'var(--accent-text)' }}>
-          <Sparkles size={19} strokeWidth={1.9} />
+        {/* ✦ Ask — v10.148.0 (Android UX audit #13, option B): at rest the word is neutral like every tab and only the
+            ✦ keeps Pip's coral, so Ask stands out without looking selected; open, it takes the selected pill. */}
+        <button type="button" onClick={openAsk} aria-label="Ask Pip" aria-current={askOn ? 'page' : undefined} className={tabCls} data-testid="tab-ask"
+          style={askOn
+            ? { color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)' }
+            : { color: 'var(--ff-ink-3)' }}>
+          <Sparkles size={19} strokeWidth={askOn ? 2.2 : 1.9} style={{ color: 'var(--accent-text)' }} />
           <span className="font-display text-[11px] font-semibold">Ask</span>
         </button>
       </div>

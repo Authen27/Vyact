@@ -176,11 +176,26 @@
   --ff-denim: #2C93A8; --ff-denim-tint: rgba(44,147,168,.12); --ff-plum: #7C55C4; --ff-plum-tint: rgba(124,85,196,.12);
 }
 
+/* v10.148.0 (Android UX audit #5) — JetBrains Mono gives every character a full digit cell, so "$6,961" read as
+   "$6, 961" and "−$214" as "− $214". Only the marks inside a figure (+ , - . −) are drawn from Inter, which
+   index.html already loads from this same file (the browser reuses it; nothing extra downloads). Digits stay mono and
+   tabular, so columns still line up. If the file is unreachable the marks fall back to JetBrains Mono, as before. */
+@font-face {
+  font-family: 'Vyact Money Marks';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: local('Inter'), url(https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2) format('woff2');
+  unicode-range: U+002B-002E, U+2212;
+}
+
 :root {
   /* Theme-independent tokens */
   --ff-serif: 'Outfit','Inter Tight',-apple-system,system-ui,sans-serif; /* display slot — Aurora headings (name kept for call sites) */
   --ff-sans:  'Inter',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   --ff-mono:  'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  /* v10.148.0 (Android UX audit #5): money keeps mono digits, but its marks come from Inter (see @font-face below). */
+  --ff-money: 'Vyact Money Marks',var(--ff-mono);
   --ff-r-1: 6px; --ff-r-2: 12px; /* Aurora 4.0 X12: 12 / 18 / 26 only */ --ff-r-3: 12px; --ff-r-4: 18px; --ff-r-5: 26px; --ff-r-pill: 9999px;
   --ff-shadow-1: var(--neu-sm);
   --ff-shadow-2: var(--neu);
@@ -319,13 +334,13 @@ body[data-consent-open] [data-install-banner] { display: none; }
   }
   /* Canonical money / numeric treatment — JetBrains Mono, tabular. */
   .num {
-    font-family: var(--ff-mono);
+    font-family: var(--ff-money);
     font-style: normal;
     font-variant-numeric: tabular-nums lining-nums;
     font-feature-settings: 'tnum' 1, 'lnum' 1, 'zero' 1;
     letter-spacing: 0;
   }
-  .num-display { font-family: var(--ff-mono); letter-spacing: -0.01em; }
+  .num-display { font-family: var(--ff-money); letter-spacing: -0.01em; }
   .mono-label {
     font-family: var(--ff-mono);
     font-size: 11px;   /* v10.147.0: 11px is the smallest text (was 10px) */

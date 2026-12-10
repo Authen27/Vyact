@@ -125,7 +125,7 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
       {unconfirmed && (
         <EstimatedTag confidence={t.confidence!} source={t.source} className="flex-shrink-0" />
       )}
-      <div className={`font-mono text-[0.86rem] font-medium whitespace-nowrap flex items-center gap-0.5 ${amtCls}`}>
+      <div className={`num text-[0.86rem] font-medium whitespace-nowrap flex items-center ${amtCls}`}>
         <span aria-hidden>{sign}</span>
         <Money amount={amount} currency={cur} maxChars={14} />
       </div>
