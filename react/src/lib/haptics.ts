@@ -35,7 +35,7 @@ export function haptic(kind: HapticKind = 'tap'): void {
   try {
     const h = plugin();
     if (h) {
-      void (kind === 'tap' ? h.impact({ style: 'LIGHT' }) : h.notification({ type: kind === 'success' ? 'SUCCESS' : 'WARNING' })).catch(() => {});
+      void (kind === 'tap' ? h.impact({ style: 'LIGHT' }) : h.notification({ type: kind === 'success' ? 'SUCCESS' : 'WARNING' })).catch(() => { /* fault-ok: the plugin refused (no motor, or turned off in the OS); vibration is a nicety */ });
       return;
     }
     (navigator as Navigator & { vibrate?: (p: number | number[]) => boolean }).vibrate?.(PATTERN[kind]);
