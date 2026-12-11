@@ -135,6 +135,8 @@ export type ProposedAction =
   | { kind: 'debt'; direction: 'owed_by_me' | 'owed_to_me'; name: string; amount: number; rate?: number; emi?: number;
       /** v10.143.0 — a DEBT_TYPES key Pip read from the words (an overdraft is a line_of_credit). */
       debtType?: string;
+      /** v10.150.1 — the rate was worked out from the monthly interest the person said they pay. */
+      rateFromInterest?: boolean;
       /** v10.143.0 — the next payment date, from a stated day ("interest on the 5th"). */
       nextDue?: string }
   /** v10.143.0 — "I paid the Jio bill": that scheduled bill's due payment, recorded paid on the card. */

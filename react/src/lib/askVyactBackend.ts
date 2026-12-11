@@ -41,6 +41,7 @@ import {
 } from './askVyactLlm';
 import type { EarlierTurn } from './askVyactLlm';
 import { resolveEntryChange, entryAcknowledgement, entryDay, wantsEntryList, entryListReply } from './pipEntry';
+import { FIXED_COMMITMENTS, loanPaymentsReply, missingDebtReply, payingLoans, payoffPlanReply, wantsPayoffPlan } from './pipLoans';
 import { resolveConfiguredModelCall } from './askVyactModelCall';
 import { isAskVyactBucketEnabled, FEATURES } from '../config/features';
 
@@ -598,6 +599,11 @@ export function quickReply(utterance: string, ctx?: AssistantContext): QuickRepl
   if (/^(help|what can you do|what else can you do|what do you do|how can you help( me)?|what can i ask( you)?|what can you help (me )?with)$/.test(t)) {
     return { reply: capabilitySummary(), chips: QUICK_CHIPS };
   }
+  // v10.150.1 (owner's Pip review) — "what date is today.." was answered with a spending line.
+  if (/^(what('?s| is) (the )?(date|day)( today)?|what (date|day) is (it|today)( today)?|what('?s| is) today'?s date|today'?s date|which (date|day) is (it|today))$/.test(t)) {
+    const now = wallClock(ctx?.tz);
+    return { reply: `Today is ${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.` };
+  }
   if (/^(log|add|record) (an |a )?(expense|spend)$/.test(t)) {
     return { reply: "Tell me like you'd tell a friend. For example:\n450 lunch\n1200 groceries on hdfc\nspent 800 on fuel yesterday\nI'll fill in the form. Nothing is saved until you check it." };
   }
@@ -846,13 +852,15 @@ function categoryBreakdown(ctx: AssistantContext, monthKey = nowMonthKey(ctx.tz)
       const usual = categoryRollingAvg(ctx, c, 3, monthKey);
       const gap = amt - usual;
       const nw = NEEDS_WANTS_MAP[c];
+      // v10.150.1 (owner's Pip review) — a loan payment is a commitment, not a habit: never "above usual".
+      const fixed = FIXED_COMMITMENTS.has(c);
       return {
         category: getCat(c).label,
         spent: money(amt, ctx),
         entries: String(entries.get(c)?.size ?? 0),
         share_of_period: total > 0 ? `${Math.round((amt / total) * 100)}%` : '0%',
-        usual_month: usual > 0 ? money(usual, ctx) : 'no history yet',
-        compared_with_usual: usual > 0
+        usual_month: fixed ? 'not compared: loan payments are fixed commitments' : usual > 0 ? money(usual, ctx) : 'no history yet',
+        compared_with_usual: fixed ? 'not compared: loan payments are fixed commitments' : usual > 0
           ? (gap >= 0 ? `${money(gap, ctx)} above` : `${money(-gap, ctx)} below`)
           : 'no history yet',
         kind: nw === 'want' ? 'discretionary' : nw === 'need' ? 'essential' : 'unclassified',
@@ -1023,6 +1031,7 @@ function monthReview(ctx: AssistantContext, monthKey: string) {
   const usual = before.partialMonthOnly ? null : Math.round(before.averageMonthly);
   // The three categories that moved most against their own usual month, either way.
   const changes = Object.entries(spend)
+    .filter(([c]) => !FIXED_COMMITMENTS.has(c))   // v10.150.1: a loan payment never "moved against its usual"
     .map(([c, amt]) => ({ c, amt, usual: categoryRollingAvg(ctx, c, 3, monthKey) }))
     .filter(x => x.usual > 0)
     .map(x => ({ ...x, gap: Math.round(x.amt) - Math.round(x.usual) }))
@@ -1305,7 +1314,9 @@ function proposalAcknowledgement(action: ProposedAction, ctx: AssistantContext):
       return action.direction === 'owed_to_me'
         ? `Here's ${money(action.amount, ctx)} owed to you by ${action.name}.${tail}`
         : action.debtType === 'line_of_credit'
-          ? `Here's ${action.name}, with ${money(action.amount, ctx)} used. Add the rate if you know it.${tail}`
+          ? action.rateFromInterest && action.rate != null
+            ? `Here's ${action.name}, with ${money(action.amount, ctx)} used. From the interest you pay, the rate works out to about ${action.rate}% a year; change it if your lender's differs.${tail}`
+            : `Here's ${action.name}, with ${money(action.amount, ctx)} used. Add the rate if you know it.${tail}`
           : `Here's a debt of ${money(action.amount, ctx)}${action.name !== 'Loan' ? ` to ${action.name}` : ''}.${tail}`;
     case 'entry': return entryAcknowledgement(action, ctx);
     case 'bill_paid':
@@ -1424,6 +1435,15 @@ function spendingCategoryInWords(text: string): string | undefined {
  * advice goes on without a savings target.
  */
 export function resolve(intent: IntentResult, ctx: AssistantContext): ResolveResult {
+  // v10.150.1 (owner's Pip review, 11 Dec) — "advise a payback plan… can I do daily 1k payments?" was read as a
+  // spending question. A payoff plan is worked out in code (lib/pipLoans), whatever the model called it, unless the
+  // message records something.
+  const words = String(intent.entities.text ?? '');
+  if (!intent.id.startsWith('capture.') && !intent.id.startsWith('act.') && wantsPayoffPlan(words) && payingLoans(ctx).length) {
+    const plan = payoffPlanReply(ctx, words);
+    if (plan) return { kind: 'forecast', outcome: 'payoff_plan', facts: {}, analysis: ['Worked out a payoff plan from your loans'],
+      vars: { message: plan.reply }, chips: plan.chips };
+  }
   // v10.145.0: a lookup whose category the model left out, when the words name one.
   if (intent.id === 'interpret.lookup' && !intent.entities.category) {
     const named = spendingCategoryInWords(String(intent.entities.text ?? ''));
@@ -1634,12 +1654,23 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
     case 'capture.debt': {
       if (e.amount == null) return { kind: 'capture', outcome: 'missing_amount', vars: {} };
       const direction = debtDirectionOf(e);
-      const who = titleCase(String(e.counterparty ?? '').trim()).slice(0, 40);
+      // v10.150.1 (owner's Pip review) — "At Bajaj Finance, I have an overdraft…" was named just "Overdraft loan":
+      // the lender the words name ("at/with/from <Name>") names the debt when the model gave no counterparty.
+      const lender = /\b(?:[Aa]t|[Ww]ith|[Ff]rom)\s+([A-Z][A-Za-z&.]+(?:\s+[A-Z][A-Za-z&.]+){0,2})/.exec(String(e.text ?? ''))?.[1];
+      const who = titleCase(String(e.counterparty ?? lender ?? '').trim()).slice(0, 40);
       const name = who || (direction === 'owed_to_me' ? 'Owed to me' : loanNameFrom(e.text, e.merchant));
       const rateText = /(\d+(?:\.\d+)?)\s*%/.exec(e.text);
-      const rate = Number(e.rate ?? (rateText ? rateText[1] : NaN));
+      let rate = Number(e.rate ?? (rateText ? rateText[1] : NaN));
       const emi = Number(e.emi);
       const debtType = debtTypeOf(normalise(e.text), who);
+      // v10.150.1 — an overdraft's rate, when not given, is worked out from the interest the person says they pay:
+      // "I pay about 12,450 interest every month" on 9,00,000 used is about 16.6% a year (they can change it).
+      let rateFromInterest = false;
+      if (!Number.isFinite(rate) && debtType === 'line_of_credit' && Number.isFinite(emi) && emi > 0 && e.amount > 0
+        && /\binterest\b/i.test(String(e.text ?? ''))) {
+        rate = Math.round(((emi * 12) / e.amount) * 10000) / 100;
+        rateFromInterest = rate > 0 && rate < 100;
+      }
       const dayText = /\bon (?:the )?([1-9]|[12]\d|3[01])(?:st|nd|rd|th)?\b/.exec(normalise(e.text));
       const day = typeof e.dayOfMonth === 'number' ? Math.trunc(e.dayOfMonth) : dayText ? Number(dayText[1]) : undefined;
       const nextDue = direction === 'owed_by_me' && day && day >= 1 && day <= 31 ? nextOnDay(wallClock(ctx.tz), day) : undefined;
@@ -1649,6 +1680,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         ...(nextDue ? { nextDue } : {}),
         ...(direction === 'owed_by_me' && Number.isFinite(rate) && rate >= 0 && rate < 100 ? { rate } : {}),
         ...(direction === 'owed_by_me' && Number.isFinite(emi) && emi > 0 ? { emi } : {}),
+        ...(rateFromInterest ? { rateFromInterest: true } : {}),
       };
       return { kind: 'capture', outcome: 'proposed', action, vars: { amount: money(e.amount, ctx) } };
     }
@@ -1718,6 +1750,12 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
           analysis: [`Could not place the category "${String(e.category)}"`],
           vars: { category: String(e.category) },
         };
+      }
+      // v10.150.1 (owner's Pip review) — loan payments: per loan, never "₹X more than usual".
+      if (FIXED_COMMITMENTS.has(category)) {
+        const loans = loanPaymentsReply(ctx, mk, period.isCurrent ? 'this month' : `in ${period.label}`);
+        if (loans) return { kind: 'interpret', outcome: 'loan_payments', facts: {}, analysis: ["Listed each loan's payments"],
+          vars: { message: loans.reply }, chips: loans.chips };
       }
       const amount = spend[category] || 0;
       // W5 (P1): only a MONTH's budget is compared with a month's spending; an annual one is named
@@ -1869,6 +1907,13 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       // answered about Travel. A named category with no entries at all is said plainly, with no model call.
       const askedCat = (typeof e.category === 'string' && e.category ? resolveCategoryId(e.category) : undefined)
         ?? spendingCategoryInWords(String(e.text ?? ''));
+      // v10.150.1 (owner's Pip review) — "why is my loan payment spending so high" was answered "because it has risen by
+      // 114%", against months that predated a loan. Each loan's payments, and why the month differs, said in code.
+      if (askedCat && FIXED_COMMITMENTS.has(askedCat)) {
+        const loans = loanPaymentsReply(ctx, mk, when);
+        if (loans) return { kind: 'interpret', outcome: 'loan_payments', facts: {}, analysis: ["Listed each loan's payments"],
+          vars: { message: loans.reply }, chips: loans.chips };
+      }
       if (askedCat && !ctx.transactions.some(t => t.category === askedCat && t.type === 'expense')) {
         const label = getCat(askedCat).label;
         return { kind: 'interpret', outcome: 'no_category_entries', facts: {}, analysis: [`No ${label} entries found`],
@@ -1878,6 +1923,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       // Biggest category vs its rolling average — the deterministic "why".
       let worst: { cat: string; now: number; avg: number; delta: number } | null = null;
       for (const [c, amt] of Object.entries(spend)) {
+        if (FIXED_COMMITMENTS.has(c)) continue;   // v10.150.1: a loan payment is never "the main pull"
         const avg = categoryRollingAvg(ctx, c, 3, mk);
         const delta = amt - avg;
         if (avg > 0 && delta > 0 && (!worst || delta > worst.delta)) worst = { cat: c, now: amt, avg, delta };
@@ -1905,7 +1951,8 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
             headline: `${getCat(worst.cat).label} is ${pct}% above your usual.`,
             detail: `It's at ${money(worst.now, ctx)} ${when} vs about ${money(worst.avg, ctx)} normally — that's the main pull on your cash.`,
           }, chips: [
-            { label: `See ${getCat(worst.cat).label}`, prompt: `how much on ${worst.cat} ${when}` },
+            // v10.150.1: the category's name, never its id (the owner's chat showed "how much on loan_emi this month").
+            { label: `See ${getCat(worst.cat).label}`, prompt: `how much on ${getCat(worst.cat).label.toLowerCase()} ${when}` },
             { label: 'Where can I cut back?', prompt: 'where can I cut back' },
           ] };
       }
@@ -2042,8 +2089,16 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       // what is still due between today and month-end (was: this week, then next month's rent).
       const monthEnd = isoDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
       const stated = statedPeriod(e);
-      const monthScope = !!stated && /\bmonth\b/i.test(stated) && asksAboutNow(e, ctx);
+      // v10.150.1 (owner's Pip review) — "what bills do I still have to pay this month?" was answered for this week
+      // when the model left the period out: the person's own words decide it too.
+      const monthScope = ((!!stated && /\bmonth\b/i.test(stated)) || /\b(this|current|rest of (the|this)) month\b|\bbefore (the )?month[- ]end\b/.test(normalise(String(e.text ?? ''))))
+        && asksAboutNow(e, ctx);
       const restOfMonth = upcoming.filter(r => r.nextDueDate <= monthEnd);
+      // v10.150.1 — a loan payment due is money still to pay: listed with the bills (it was left out entirely).
+      const loanFact = (d: Debt) => ({ category: 'Loan payment', amount: money(d.minimumPayment, ctx), due: dayMonth(d.dueDate!), posts: 'from the loan' });
+      const loansDue = (until: string) => payingLoans(ctx).filter(d => d.minimumPayment > 0 && !!d.dueDate && d.dueDate >= today && d.dueDate <= until);
+      const loansThisMonth = loansDue(monthEnd);
+      const loansThisWeek = loansDue(weekEnd);
       // Waiting on the user: due, not self-posting, not so old it is corrupt data.
       const awaiting = bills.filter(r => r.nextDueDate < today && r.nextDueDate >= monthAgo && !r.autoConfirm);
       const billFact = (r: RecurringSchedule) => ({
@@ -2055,36 +2110,41 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         due: dayMonth(r.nextDueDate),
         posts: r.autoConfirm ? 'automatically' : 'after you approve it',
       });
-      if (!upcoming.length && !awaiting.length) return { kind: 'interpret', outcome: 'ok',
+      if (!upcoming.length && !awaiting.length && !(monthScope ? loansThisMonth : loansThisWeek).length) return { kind: 'interpret', outcome: 'ok',
         facts: { upcoming_soonest_first: [], due_this_week: [] }, analysis: ['Looked for upcoming bills — none tracked'],
         vars: { headline: 'No upcoming bills tracked.', detail: 'Add a recurring schedule to see what is due.' } };
       // W3b (D14): one currency per household — every bill counts at face value.
-      const weekTotal = thisWeek.reduce((s, r) => s + (r.transactionTemplate.amount || 0), 0);
-      const monthTotal = restOfMonth.reduce((s, r) => s + (r.transactionTemplate.amount || 0), 0);
+      const loanSum = (ds: Debt[]) => ds.reduce((s, d) => s + d.minimumPayment, 0);
+      const weekTotal = thisWeek.reduce((s, r) => s + (r.transactionTemplate.amount || 0), 0) + loanSum(loansThisWeek);
+      const monthTotal = restOfMonth.reduce((s, r) => s + (r.transactionTemplate.amount || 0), 0) + loanSum(loansThisMonth);
       const soon = (monthScope ? restOfMonth : upcoming).slice(0, 3);
-      const detail = soon.map(r => `${r.transactionTemplate.description || getCat(r.transactionTemplate.category).label} (${dayMonth(r.nextDueDate)})`).join(', ');
+      const detail = [
+        ...soon.map(r => `${r.transactionTemplate.description || getCat(r.transactionTemplate.category).label} (${dayMonth(r.nextDueDate)})`),
+        ...(monthScope ? loansThisMonth : loansThisWeek).map(d => `${d.name} loan payment (${dayMonth(d.dueDate!)})`),
+      ].join(', ');
       if (monthScope) {
+        const count = restOfMonth.length + loansThisMonth.length;
         return { kind: 'interpret', outcome: 'ok',
           facts: {
             question_is_about: 'the rest of this month (today to month-end); answer for that period only',
-            still_due_this_month: restOfMonth.map(billFact),
-            still_due_this_month_count: String(restOfMonth.length),
-            total_still_due_this_month: restOfMonth.length ? money(monthTotal, ctx) : 'nothing left to pay this month',
+            still_due_this_month: [...restOfMonth.map(billFact), ...loansThisMonth.map(loanFact)],
+            still_due_this_month_count: String(count),
+            total_still_due_this_month: count ? money(monthTotal, ctx) : 'nothing left to pay this month',
             ...(awaiting.length ? { overdue_waiting_for_your_approval: awaiting.map(billFact) } : {}),
           },
           analysis: [
-            restOfMonth.length ? `Found ${restOfMonth.length} ${restOfMonth.length === 1 ? 'bill' : 'bills'} still due before month-end` : 'Nothing left to pay before month-end',
+            count ? `Found ${count} ${count === 1 ? 'payment' : 'payments'} still due before month-end, loan payments included` : 'Nothing left to pay before month-end',
             ...(awaiting.length ? [`${awaiting.length} past due and waiting for your approval`] : []),
           ],
-          vars: restOfMonth.length
-            ? { headline: `${restOfMonth.length} bill${restOfMonth.length === 1 ? '' : 's'} still to pay this month, ${money(monthTotal, ctx)} in all.`, detail }
+          vars: count
+            ? { headline: `${count} payment${count === 1 ? '' : 's'} still to make this month, ${money(monthTotal, ctx)} in all.`, detail }
             : { headline: 'Nothing left to pay this month.', detail: 'Every bill for this month is paid or posted.' } };
       }
       return { kind: 'interpret', outcome: 'ok',
         facts: {
-          due_this_week: thisWeek.map(billFact),
-          due_this_week_count: String(thisWeek.length),
-          total_due_this_week: !thisWeek.length ? 'nothing due this week'
+          due_this_week: [...thisWeek.map(billFact), ...loansThisWeek.map(loanFact)],
+          due_this_week_count: String(thisWeek.length + loansThisWeek.length),
+          total_due_this_week: !(thisWeek.length + loansThisWeek.length) ? 'nothing due this week'
             : money(weekTotal, ctx),
           upcoming_soonest_first: soon.map(billFact),
           ...(awaiting.length ? { overdue_waiting_for_your_approval: awaiting.map(billFact) } : {}),
@@ -2274,8 +2334,14 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       const target = e.amount;
       // W5 (P3): the month the question named ("where could I have cut back in August?"); one
       // that cannot be placed is asked about, with no figures.
-      const period = monthAsked(e, ctx);
+      let period = monthAsked(e, ctx);
       if (!period) return needsPeriod('forecast', statedPeriod(e)!, 'this month or a named past month');
+      // v10.150.1 (owner's Pip review) — "where can I save money" on 1 Dec was told "you have no spending this month".
+      // With no month named and nothing spent yet this month, the last completed month is the one to look at.
+      if (!statedPeriod(e) && period.isCurrent
+        && !Object.keys(spendByCategory(ctx.transactions, period.monthKey, cur(ctx), ctx.rates)).length) {
+        period = resolvePeriod('last month', wallClock(ctx.tz)) ?? period;
+      }
       const mk = period.monthKey;
       const spend = spendByCategory(ctx.transactions, mk, cur(ctx), ctx.rates);
       // Rank "want" categories by overage vs rolling average — least-painful trims.
@@ -2284,18 +2350,24 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       // whole spend because there is no history yet. The model must not describe a
       // total as an overage, so the facts say which one it is.
       let basis: 'above_usual' | 'total_spent' = 'above_usual';
+      // v10.150.1 (owner's Pip review) — "cut back on Shopping by ₹760" was one bike helmet: a category with no usual
+      // month yet counted its whole spend as "above usual". Only a category with history can be above its usual;
+      // with none, the fallback needs a habit (three or more entries), never a single purchase. Loans never.
+      const breakdown = categoryBreakdown(ctx, mk);
       for (const [c, amt] of Object.entries(spend)) {
-        if (NEEDS_WANTS_MAP[c] !== 'want') continue;
-        const over = amt - categoryRollingAvg(ctx, c, 3, mk);
+        if (NEEDS_WANTS_MAP[c] !== 'want' || FIXED_COMMITMENTS.has(c)) continue;
+        const avg = categoryRollingAvg(ctx, c, 3, mk);
+        if (avg <= 0) continue;
+        const over = amt - avg;
         if (over > 0 && (!best || over > best.over)) best = { cat: c, over };
       }
       if (!best) {
-        // fall back to the single biggest discretionary category
-        const top = Object.entries(spend).filter(([c]) => NEEDS_WANTS_MAP[c] === 'want')
+        // fall back to the biggest discretionary category that is a habit this month
+        const top = Object.entries(spend).filter(([c]) => NEEDS_WANTS_MAP[c] === 'want' && !FIXED_COMMITMENTS.has(c)
+          && Number(breakdown.find(r => r.category === getCat(c).label)?.entries ?? 0) >= 3)
           .sort(([, a], [, b]) => b - a)[0];
         if (top) { best = { cat: top[0], over: top[1] }; basis = 'total_spent'; }
       }
-      const breakdown = categoryBreakdown(ctx, mk);
       const when = period.isCurrent ? 'this month' : period.label;
       // v10.38 (F4) — advice sees the POSITION, not just this month's categories.
       // Without it, "what should I do?" could only suggest trimming the largest
@@ -2318,7 +2390,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       const compared = `Compared ${breakdown.length} ${breakdown.length === 1 ? 'category' : 'categories'} with your usual month`;
       const positionRead = 'Read your income, savings rate, cushion and debts';
       if (!best) return { kind: 'forecast', outcome: 'ok', vars: { months: '0' },
-        facts: { ...prescriptiveFacts, note: `no discretionary spending recorded ${when}` },
+        facts: { ...prescriptiveFacts, note: `no discretionary category is above its usual month ${when}, and no discretionary habit to trim: a one-off purchase is not a pattern to cut. The bigger lever is the position: cushion, savings rate and the highest-rate debt` },
         analysis: [positionRead, compared, 'No discretionary spending found to trim'] };
       return { kind: 'forecast', outcome: 'suggest',
         facts: {
@@ -2364,7 +2436,9 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         : r.usual != null ? {
           usual_month_spending: money(r.usual, ctx),
           usual_is: `the average of ${baselineLabel(r.usualMonths)}`,
-          spending_compared_with_usual: signedMoney(r.spending - r.usual, ctx, 'above', 'below'),
+          // v10.150.1 (owner's Pip review) — "You saved ₹X. This was ₹Y more than you usually spend" mixed saving and
+          // spending. The comparison is a full phrase about SPENDING, so it can't be attached to the amount saved.
+          spending_compared_with_usual: `spending was ${signedMoney(r.spending - r.usual, ctx, 'above', 'below')} the usual month (this compares spending, not savings)`,
         } : { usual_month_spending: 'no earlier month to compare with yet' };
       return { kind: 'interpret', outcome: 'ok',
         facts: {
@@ -2750,7 +2824,61 @@ const INTENT_LABEL: Record<string, string> = {
   'act.entry': 'changing an entry',
 };
 
+/**
+ * v10.150.1 (owner's Pip review, 11 Dec 2026) — "This isn't matching the 40825 you mentioned earlier" was answered
+ * "this matches exactly". A message saying the figures don't agree re-answers the previous question from the entries,
+ * says so first, and never claims they match.
+ */
+const MISMATCH_WORDS = /\b(doesn'?t|does not|isn'?t|is not|don'?t|do not|not|aren'?t|are not) (match|matching|add up|adding up|tally|tallying|agree|line up)\b|\bmismatch(es|ed)?\b|\bdon'?t add up\b|\bwrong (total|figure|number|amount)s?\b/;
+export function isMismatchComplaint(utterance: string): boolean {
+  return MISMATCH_WORDS.test(normalise(utterance));
+}
+export const MISMATCH_PREFIX = "You're right to check. I've worked it out again from your entries:";
+
+/**
+ * v10.150.1 (owner's Pip review) — "check yesterday's transaction" on 26 Nov looked at 11 Nov: the model's date won over
+ * the person's own word. A day word in the message (yesterday, today, this week, last week, the last N days; "let
+ * week" too) decides the period for a lookup or a "why".
+ */
+const DAY_WORDS: readonly [RegExp, (m: RegExpExecArray) => string][] = [
+  [/\bday before yesterday\b/, () => ''],
+  [/\b(yesterday|yday|yesterdays)\b/, () => 'yesterday'],
+  [/\b(today|todays|tonight)\b/, () => 'today'],
+  [/\b(last|previous|past|lst|let|las) week\b/, () => 'last week'],
+  [/\bthis week\b/, () => 'this week'],
+  [/\b(?:last|past) (\d{1,2}) days\b/, m => `last ${m[1]} days`],
+];
+export function withPeriodFromWords(intent: IntentResult, utterance: string): IntentResult {
+  if (intent.id !== 'interpret.lookup' && intent.id !== 'interpret.diagnostic') return intent;
+  const t = normalise(utterance).replace(/'/g, '');
+  for (const [re, word] of DAY_WORDS) {
+    const m = re.exec(t);
+    if (!m) continue;
+    const period = word(m);
+    if (!period) return intent;
+    const { date: _date, ...rest } = intent.entities;
+    void _date;
+    return { ...intent, entities: { ...rest, period } };
+  }
+  return intent;
+}
+
 export async function runAssistant(
+  utterance: string,
+  ctx: AssistantContext,
+  backend: AssistantBackend | null = selectAssistantBackend(),
+  seed = Date.now(),
+  onProgress?: (step: string) => void,
+  prevAllowed: readonly string[] = [],
+  earlier: readonly EarlierTurn[] = [],
+): Promise<AssistantTurn> {
+  const reask = earlier.length > 0 && isMismatchComplaint(utterance);
+  const turn = await runAssistantTurn(utterance, ctx, backend, seed, onProgress, prevAllowed, earlier, reask);
+  if (!reask || turn.clarify) return turn;
+  return { ...turn, reply: `${MISMATCH_PREFIX}\n${turn.reply}` };
+}
+
+async function runAssistantTurn(
   utterance: string,
   ctx: AssistantContext,
   backend: AssistantBackend | null = selectAssistantBackend(),
@@ -2770,6 +2898,8 @@ export async function runAssistant(
   prevAllowed: readonly string[] = [],
   /** v10.143.0 — the conversation so far (the last exchanges, oldest first), so a follow-up is understood. */
   earlier: readonly EarlierTurn[] = [],
+  /** v10.150.1 — the person said the figures don't match: answer the previous question again. */
+  reask = false,
 ): Promise<AssistantTurn> {
   // No model configured or reachable. Say so — never fake an answer. There is no
   // rules fallback by design (v10.20), and a finance assistant that invents a
@@ -2791,7 +2921,7 @@ export async function runAssistant(
   // v10.145.2 (eval, 23 Nov): "that was confusing, rephrase" was read as a question about Pip. A request that only
   // asks to say the last answer again is answered by re-reading the last QUESTION, and answered more simply below.
   const lastTurn = earlier[earlier.length - 1];
-  const rephraseOnly = !!lastTurn && isRephraseOnly(utterance);
+  const rephraseOnly = !!lastTurn && (reask || isRephraseOnly(utterance));
   let intent: IntentResult;
   try {
     intent = rephraseOnly
@@ -2829,6 +2959,7 @@ export async function runAssistant(
   if (earlier.length && REPHRASE_WORDS.test(normalise(utterance))) {
     intent = { ...intent, entities: { ...intent.entities, simpler: true } };
   }
+  intent = withPeriodFromWords(intent, asked);
   // Per-bucket gate: a disabled bucket degrades to a clarifying fallback (§2).
   const gated = intent.bucket !== 'none' && !isAskVyactBucketEnabled(intent.bucket);
   const effective: IntentResult = gated
@@ -2906,11 +3037,22 @@ export async function runAssistant(
     }
   }
   // v10.145.2 — a question about a category with no entries: said here, with no model call (no figures to explain).
-  if (result.outcome === 'no_category_entries') {
+  // v10.150.1 — the same for loan payments and a payoff plan: every figure in them is worked out in code.
+  if (result.outcome === 'no_category_entries' || result.outcome === 'loan_payments' || result.outcome === 'payoff_plan') {
     return {
       reply: String(result.vars.message), bucket: effective.bucket, intentId: effective.id, clarify: false,
-      chips: normaliseChips(result.chips), allowedFigures: [],
+      chips: normaliseChips(result.chips),
+      allowedFigures: [...new Set(String(result.vars.message).match(/\d[\d,]*(?:\.\d+)?/g) ?? [])],
     };
+  }
+  // v10.150.1 (owner's Pip review) — "what about the Bajaj OD I told you about?" when no recorded debt is called that:
+  // offered to be added (Pip can), instead of "please update your records".
+  if (effective.id === 'interpret.debts') {
+    const missing = missingDebtReply(ctx, asked);
+    if (missing) {
+      return { reply: missing, bucket: effective.bucket, intentId: effective.id, clarify: true, allowedFigures: [],
+        chips: normaliseChips([{ label: 'List my debts', prompt: 'list all my debts' }]) };
+    }
   }
   // v10.141.0 (owner, 21 Nov 2026) — a change to confirm in the chat: stated here, with no model call, and
   // shown as a card. Nothing is written until the person taps Confirm on it.

@@ -15,6 +15,7 @@ import type { AssistantContext } from './askVyactBackend';
 import { amountIsStated, matchAccountId, matchCategory, normalise, parseDateEntity, resolveCategoryId, resolveDayWindow, resolvePeriod } from './askVyactParser';
 import { fmt, nowMonthKey, wallClock } from './format';
 import { getCat, INCOME_CATEGORIES } from '../constants';
+import { matchesCategory } from './txnListTotals';
 
 export type EntryAction = Extract<ProposedAction, { kind: 'entry' }>;
 export type EntryChanges = NonNullable<EntryAction['changes']>;
@@ -269,7 +270,9 @@ export function entryAcknowledgement(action: EntryAction, ctx: AssistantContext)
 // spend on utilities and when?", "where is the Jio bill recorded?": the ENTRIES, each with its day, name, amount and
 // account, written here. A category total cannot answer "when" or "which account", and the model, given only totals,
 // invented a date. Entry names are the household's own text and never go to the model.
-const LIST_WORDS = /\b(transactions?|entries|entry|recorded|logged)\b|\bwhen\b|\b(which|what) (account|card)\b|\b(most recent|latest|last \d+)\b/;
+// v10.150.1 (owner's 11 Dec chat): "show me all loan payments this month" and "what were the loan payments" got a total.
+// "List", "show me all/each/every" and "what were the … payments" ask to see the entries too.
+const LIST_WORDS = /\b(transactions?|entries|entry|recorded|logged)\b|\bwhen\b|\b(which|what) (account|card)\b|\b(most recent|latest|last \d+)\b|\blist\b|\bshow (me )?(all|each|every)\b|\bwhat were (the|my) ([a-z]+ ){0,2}payments\b/;
 const NOT_A_LIST = /\b(breakdown|by category|categories|compare|compared|why|usual|budget|how much|total)\b/;
 const RECENT_WORDS = /\b(most recent|latest|recently|last (one|entry|transaction|\d+))\b/;
 /** Lines in a list before "…and N more". */
@@ -322,24 +325,46 @@ export function entryListReply(e: IntentResult['entities'], ctx: AssistantContex
       start = isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - LIST_DAYS)); end = isoDay(now); when = `in the last ${LIST_DAYS} days`;
     } else { const key = nowMonthKey(ctx.tz); start = `${key}-01`; end = `${key}-31`; when = 'this month'; }
     rows = ctx.transactions
-      .filter(t => t.date >= start && t.date <= end && (!category || t.category === category) && (!words.length || nameMatches(t, words)))
+      // v10.150.1 — the category as the Transactions page reads it: "Loan payment" lists each payment's principal
+      // too, so the list adds up to the same figure as the spending total (they disagreed by the principal).
+      .filter(t => t.date >= start && t.date <= end && (!category || matchesCategory(t, category)) && (!words.length || nameMatches(t, words)))
       .sort(newestFirst);
   }
   const what = category ? `${getCat(category).label} ` : merchant ? `${merchant} ` : '';
   if (!rows.length) return `There are no ${what}entries ${when}.`;
-  const shown = rows.slice(0, recent ? 5 : LIST_MAX);
+  // v10.150.1 — a loan payment is ONE line: its interest and principal legs (same operation) together, as paid.
+  type Item = { date: string; name: string; amount: number; currency: string; income: boolean; note?: string; t: Transaction };
+  const items: Item[] = [];
+  const byOp = new Map<string, Item>();
+  for (const t of rows) {
+    const op = t.emiSplit?.operation_id;
+    const amount = t.amount;
+    if (op && category === 'loan_emi') {
+      const seen = byOp.get(op);
+      if (seen) { seen.amount = Math.round((seen.amount + amount) * 100) / 100; if (t.type === 'expense') { seen.name = entryName(t); seen.t = t; } continue; }
+      const split = t.emiSplit!;
+      const item: Item = { date: t.date, name: entryName(t).replace(/\s*-\s*principal$/i, ''), amount, currency: t.currency || base, income: false, t,
+        note: split.interest > 0 && split.principal > 0 ? `${fmt(split.interest, t.currency || base)} interest + ${fmt(split.principal, t.currency || base)} principal` : undefined };
+      byOp.set(op, item); items.push(item);
+    } else {
+      items.push({ date: t.date, name: entryName(t), amount, currency: t.currency || base, income: t.type === 'income', t });
+    }
+  }
+  const loanList = category === 'loan_emi';
+  const noun = loanList ? (items.length === 1 ? 'payment' : 'payments') : (items.length === 1 ? 'entry' : 'entries');
+  const shown = items.slice(0, recent ? 5 : LIST_MAX);
   const head = recent ? `Here are the ${shown.length} entries ${when}, newest first:`
-    : rows.length === 1 ? `Here's your one ${what}entry ${when}:`
-    : rows.length > shown.length ? `Here are the latest ${shown.length} of your ${rows.length} ${what}entries ${when}:`
-    : `Here are your ${rows.length} ${what}entries ${when}, newest first:`;
-  const lines = shown.map(t => {
-    const where = accountOf(t);
-    return `• ${dayMonth(t.date)} · ${entryName(t)} · ${t.type === 'income' ? '+' : ''}${fmt(t.amount, t.currency || base)}${where ? ` · ${where}` : ''}`;
+    : items.length === 1 ? `Here's your one ${loanList ? 'loan payment' : `${what}entry`} ${when}:`
+    : items.length > shown.length ? `Here are the latest ${shown.length} of your ${items.length} ${loanList ? 'loan ' : what}${noun} ${when}:`
+    : `Here are your ${items.length} ${loanList ? 'loan ' : what}${noun} ${when}, newest first:`;
+  const lines = shown.map(i => {
+    const where = loanList && i.t.type === 'transfer' ? undefined : accountOf(i.t);
+    return `• ${dayMonth(i.date)} · ${i.name} · ${i.income ? '+' : ''}${fmt(i.amount, i.currency)}${i.note ? ` (${i.note})` : ''}${where ? ` · ${where}` : ''}`;
   });
   const out = [head, ...lines];
-  if (!recent && rows.length > shown.length) out.push(`…and ${rows.length - shown.length} more on the Transactions page.`);
-  if (filtered && rows.length > 1 && rows.every(t => t.type === 'expense')) {
-    out.push(`Together: ${fmt(Math.round(rows.reduce((s, t) => s + t.amount, 0) * 100) / 100, base)}.`);
+  if (!recent && items.length > shown.length) out.push(`…and ${items.length - shown.length} more on the Transactions page.`);
+  if (filtered && items.length > 1 && (loanList || rows.every(t => t.type === 'expense'))) {
+    out.push(`Together: ${fmt(Math.round(items.reduce((s, i) => s + i.amount, 0) * 100) / 100, base)}.`);
   }
   return out.join('\n');
 }
