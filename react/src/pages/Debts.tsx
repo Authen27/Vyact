@@ -32,6 +32,7 @@ import { askSheet, confirmSheet } from '../lib/confirmSheet';
 import { deleteLoanRequest, markPaidOffRequest, undoLoanPaymentRequest } from '../lib/confirmCopy';
 import { METRIC, loanPaymentWord, pctWhole } from '../lib/glossary';
 import { ListDetail } from '../components/layout/PageShapes';
+import DebtMilestoneCard from '../components/debts/DebtMilestoneCard';
 
 export default function Debts() {
   const { t } = useTranslation();
@@ -65,6 +66,7 @@ export default function Debts() {
   const views = useMemo(() => new Map(owedByMe.map(d => [d.id, loanView(d, accounts, transactions, c, onDay)])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [debts, accounts, transactions, c, onDay]);
+  const viewList = useMemo(() => [...views.values()], [views]);
   const active = owedByMe.filter(d => !views.get(d.id)?.paidOff);
   const paidOff = owedByMe.filter(d => views.get(d.id)?.paidOff);
   const receivables = debts.filter(d => d.direction === 'owed_to_me');
@@ -155,6 +157,8 @@ export default function Debts() {
   return (
     <div className="ui-pilot">
       <PageHead title={t('debts')} action={{ label: 'Add loan', icon: true, entity: 'debt', onClick: openAddDebt }} />
+      {/* v10.150.0 (interaction audit #7) — a paid-off loan, a halfway mark or a sooner clear date, once. */}
+      <DebtMilestoneCard views={viewList} />
 
       {/* v10.148.0 (desktop templates) — list and panel: the summary sits beside the list from 1024px up, and
           above it on phones and tablets, exactly where it was. */}

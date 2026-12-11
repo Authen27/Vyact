@@ -3,11 +3,16 @@
 // asked. Save builds and checks exactly as the transaction form does (lib/txnBuild.ts) and writes the
 // same way: a plain upsert, or payLoan for a Loan / EMI entry. v10.141.0 (owner, 21 Nov 2026): a transfer is
 // saved here too, with From and To picked on the card; an investment needs its asset, so it goes to the form.
+// v10.150.0 (interaction audit #10) — amount, category and date are chips edited in place: tap one, change it on
+// the card, Save. No trip to the form to fix one detail; the receipt and "Edit in form" carry the edits.
 import { markJustSaved } from '../../lib/txnDelete';
 import { useMemo, useRef, useState } from 'react';
 import { Check, PencilLine } from 'lucide-react';
 import { useStore } from '../../store';
-import { Select } from '../ui/Input';
+import { Field, Input, Select } from '../ui/Input';
+import Chip from '../ui/Chip';
+import CategoryPicker from '../ui/CategoryPicker';
+import DateField from '../ui/DateField';
 import { buildAccountsFromStore, notInvestment } from '../../lib/accounts';
 import { accountValueOf } from '../../lib/accountBalance';
 import { buildTxn, defaultMemberIdFor, undoableNewTxn, type TxnFormInput } from '../../lib/txnBuild';
@@ -20,8 +25,10 @@ import type { Transaction } from '../../types';
 export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
   seed: Partial<Transaction>;
   saved: boolean;
-  onSaved: () => void;
-  onEdit: () => void;
+  /** Called with the entry as saved, edits included, so the receipt shows what was written. */
+  onSaved: (edited: Partial<Transaction>) => void;
+  /** Called with the edited entry, so the form opens with the card's changes. */
+  onEdit: (edited: Partial<Transaction>) => void;
 }) {
   const accountsState     = useStore(s => s.accounts);
   const members           = useStore(s => s.members);
@@ -50,15 +57,22 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
   const loanOperation = useRef<string | null>(null);
 
   const currency = profile.baseCurrency;
-  const category = seed.category ?? '';
+  const [amount, setAmount] = useState(() => (seed.amount != null ? String(seed.amount) : ''));
+  const [category, setCategory] = useState(seed.category ?? '');
+  const [date, setDate] = useState(seed.date ?? today());
+  const [editing, setEditing] = useState<null | 'amount' | 'category' | 'date'>(null);
   const what = seed.description?.trim() || (category ? getCat(category).label : type === 'income' ? 'Income' : type === 'transfer' ? 'Transfer' : 'Expense');
-  const date = seed.date ?? today();
+  const amountNum = Number(amount);
+  const amountShown = amount.trim() !== '' && Number.isFinite(amountNum) ? fmt(amountNum, currency) : null;
+  const edited = (): Partial<Transaction> => ({ ...seed, amount: amountShown ? amountNum : seed.amount, category: category || seed.category, date });
+  const toggle = (k: 'amount' | 'category' | 'date') => { setEditing(e => (e === k ? null : k)); setError(null); };
+  const hasCategory = type === 'expense' || type === 'income';
 
   async function save() {
     const paying = accountsState.find(a => a.id === account || accountValueOf(a) === account);
     const modes = paying?.paymentModes ?? [];
     const form: TxnFormInput = {
-      type, amount: String(seed.amount ?? ''), currency, date, time: nowTime(),
+      type, amount, currency, date, time: nowTime(),
       description: seed.description ?? '', category, note: '',
       memberId: defaultMemberIdFor(members, session?.user?.id, profile.name),
       paymentMethod: account, paymentMethodTo: type === 'transfer' ? toAccount : '',
@@ -86,7 +100,7 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
           toast('Transaction added', 'success', undoableNewTxn(null, type, category)
             ? { label: 'Undo', run: () => { void removeTransaction(id); } } : undefined);
         }
-        onSaved();
+        onSaved(edited());
       } catch (e) {
         setError(e instanceof LoanPaymentRefused
           ? loanErrorMessage(e.code, e.figure, n => fmt(n, currency))
@@ -112,16 +126,49 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
 
   return (
     <div className="card-raised p-3.5 mt-2 max-w-[85%] min-w-0" data-testid="pip-capture">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-body font-semibold text-ink truncate">{what}</div>
-          <div className="text-meta text-ink-dim">
-            {type === 'income' ? 'Income' : type === 'expense' ? 'Expense' : type === 'transfer' ? 'Transfer' : 'Investment'}
-            {category ? ` · ${getCat(category).label}` : ''} · {shortDate(date, profile.dateFormat)}
-          </div>
-        </div>
-        <div className="num font-semibold text-lead text-ink flex-shrink-0">{seed.amount != null ? fmt(seed.amount, currency) : '—'}</div>
+      <div className="text-body font-semibold text-ink truncate">{what}</div>
+      <div className="text-meta text-ink-dim">
+        {type === 'income' ? 'Income' : type === 'expense' ? 'Expense' : type === 'transfer' ? 'Transfer' : 'Investment'}
+        {inline && ' · tap a detail to change it'}
       </div>
+      {inline ? (
+        <div className="flex flex-wrap gap-2 mt-2" data-testid="pip-capture-chips">
+          <Chip on={editing === 'amount'} onClick={() => toggle('amount')} testId="pip-chip-amount"
+            ariaLabel={`Amount, ${amountShown ?? 'not set'}. Change`}>
+            <span className="num">{amountShown ?? 'Amount'}</span>
+          </Chip>
+          {hasCategory && (
+            <Chip on={editing === 'category'} onClick={() => toggle('category')} testId="pip-chip-category"
+              ariaLabel={`Category, ${category ? getCat(category).label : 'not set'}. Change`}>
+              {category ? <>{getCat(category).icon} {getCat(category).label}</> : 'Category'}
+            </Chip>
+          )}
+          <Chip on={editing === 'date'} onClick={() => toggle('date')} testId="pip-chip-date"
+            ariaLabel={`Date, ${shortDate(date, profile.dateFormat)}. Change`}>
+            {shortDate(date, profile.dateFormat)}
+          </Chip>
+        </div>
+      ) : (
+        <div className="num font-semibold text-lead text-ink mt-1">{amountShown ?? '—'}</div>
+      )}
+      {editing === 'amount' && (
+        <div className="mt-2">
+          <Field label="Amount"><Input aria-label="Amount" type="number" inputMode="decimal" min="0" step="0.01" autoFocus value={amount}
+            onChange={e => { setAmount(e.target.value); setError(null); }}
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setEditing(null); } }} /></Field>
+        </div>
+      )}
+      {editing === 'category' && hasCategory && (
+        <div className="mt-2">
+          <CategoryPicker type={type} value={category} testId="pip-edit-category"
+            onChange={v => { setCategory(v); setEditing(null); setError(null); }} />
+        </div>
+      )}
+      {editing === 'date' && (
+        <div className="mt-2">
+          <DateField label="Date" value={date} onChange={v => { if (v) { setDate(v); setEditing(null); setError(null); } }} />
+        </div>
+      )}
 
       {saved ? (
         <div className="mt-2.5 text-small font-medium flex items-center gap-1.5" style={{ color: 'var(--good-text)' }}>
@@ -155,7 +202,7 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
                 {saving ? 'Saving…' : 'Save'}
               </button>
             )}
-            <button type="button" className="btn-ghost flex-1" onClick={onEdit}>
+            <button type="button" className="btn-ghost flex-1" onClick={() => onEdit(edited())}>
               <PencilLine size={14} aria-hidden /> Edit in form
             </button>
           </div>
