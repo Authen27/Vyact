@@ -134,7 +134,7 @@ describe('Pip review · what Pip says', async () => {
   it('UXA148-P-002 · bills facts carry dates in words; a "this month" question is answered for the month', () => {
     const s = src('lib/askVyactBackend.ts');
     expect(s).toContain('due: dayMonth(r.nextDueDate),');
-    expect(s).toContain('still_due_this_month: restOfMonth.map(billFact),');
+    expect(s).toContain('still_due_this_month: [...restOfMonth.map(billFact), ...loansThisMonth.map(loanFact)],');   // v10.150.1: loans too
     expect(s).not.toMatch(/\(\$\{r\.nextDueDate\}\)/);
   });
   it('UXA148-P-003 · "how am I doing" leads with the month; affordability takes off bills still due', () => {

@@ -39,12 +39,14 @@
 //   react/src/lib/notifications.ts
 //   react/src/lib/pipAnswerRules.ts
 //   react/src/lib/pipEntry.ts
+//   react/src/lib/pipLoans.ts
 //   react/src/lib/recurring.ts
 //   react/src/lib/rrule.ts
 //   react/src/lib/serverEngine.ts
 //   react/src/lib/spendBaseline.ts
 //   react/src/lib/splitMoney.ts
 //   react/src/lib/supabaseAdapter.ts
+//   react/src/lib/txnListTotals.ts
 // @ts-nocheck
 // react/src/constants.ts
 const NEEDS_WANTS_MAP = {
@@ -1089,7 +1091,7 @@ function addDays(dt, n) {
 	c.setUTCDate(c.getUTCDate() + n);
 	return c;
 }
-function addMonths$1(dt, n) {
+function addMonths$2(dt, n) {
 	const c = new Date(dt);
 	c.setUTCMonth(c.getUTCMonth() + n);
 	return c;
@@ -1156,7 +1158,7 @@ function expandRRule(rule, dtstart, from, to, opts = {}) {
 		if (rule.bySetPos?.length && rule.byDay?.length) {
 			const wd = rule.byDay[0];
 			const pos = rule.bySetPos[0];
-			for (let m = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1)); iters < CAP; m = addMonths$1(m, interval), iters++) {
+			for (let m = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1)); iters < CAP; m = addMonths$2(m, interval), iters++) {
 				const year = m.getUTCFullYear();
 				const month0 = m.getUTCMonth();
 				const all = [];
@@ -1176,7 +1178,7 @@ function expandRRule(rule, dtstart, from, to, opts = {}) {
 			const startDom = start.getUTCDate();
 			const doms = rule.byMonthDay?.length ? [...rule.byMonthDay].sort((a, b) => a - b) : [startDom];
 			const lead = policy === "next_month_first" ? interval : 0;
-			for (let m = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - lead, 1)); iters < CAP; m = addMonths$1(m, interval), iters++) {
+			for (let m = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - lead, 1)); iters < CAP; m = addMonths$2(m, interval), iters++) {
 				let stop = false;
 				for (const dom of doms) {
 					const occ = landDay(m.getUTCFullYear(), m.getUTCMonth(), dom, policy);
@@ -1975,7 +1977,7 @@ function budgetPeriodWindow(b) {
 	return null;
 }
 // react/src/lib/budgetProgress.ts
-const round2$4 = (n) => Math.round(n * 100) / 100;
+const round2$5 = (n) => Math.round(n * 100) / 100;
 const pad = (n) => String(n).padStart(2, "0");
 /** The current calendar month of `now` as a window (a legacy rolling budget applies to every month). */
 function monthWindow(now) {
@@ -1997,9 +1999,9 @@ function budgetProgress(budget, allocations, transactions, opts) {
 	const spend = {};
 	for (const [category, amount] of Object.entries(spendByCategoryInRange(transactions, period.start, period.end, cur, opts.rates))) {
 		const current = budgetCategoryOf(category) ?? category;
-		spend[current] = round2$4((spend[current] ?? 0) + amount);
+		spend[current] = round2$5((spend[current] ?? 0) + amount);
 	}
-	const limit = round2$4(convert(budget.limit, budget.currency, cur, opts.rates));
+	const limit = round2$5(convert(budget.limit, budget.currency, cur, opts.rates));
 	const legacy = isLegacyCategoryBudget(budget, own);
 	const currentIdOf = (category) => budgetCategoryOf(category) ?? category;
 	const plannedRows = legacy ? [{
@@ -2007,32 +2009,32 @@ function budgetProgress(budget, allocations, transactions, opts) {
 		amount: limit
 	}] : own.map((a) => ({
 		category: currentIdOf(a.category),
-		amount: round2$4(convert(a.amount, budget.currency, cur, opts.rates))
+		amount: round2$5(convert(a.amount, budget.currency, cur, opts.rates))
 	}));
 	const planned = /* @__PURE__ */ new Set();
 	const lines = [];
 	for (const row of plannedRows) {
 		if (!(row.amount > 0) || planned.has(row.category)) continue;
 		planned.add(row.category);
-		const spent = round2$4(spend[row.category] ?? 0);
+		const spent = round2$5(spend[row.category] ?? 0);
 		lines.push({
 			category: row.category,
 			limit: row.amount,
 			spent,
 			planned: true,
 			pct: spent / row.amount * 100,
-			left: round2$4(row.amount - spent)
+			left: round2$5(row.amount - spent)
 		});
 	}
 	const notPlanned = legacy ? [] : Object.entries(spend).filter(([category, amount]) => amount > 0 && !planned.has(category)).map(([category, amount]) => ({
 		category,
 		limit: 0,
-		spent: round2$4(amount),
+		spent: round2$5(amount),
 		planned: false,
 		pct: null,
-		left: round2$4(-amount)
+		left: round2$5(-amount)
 	})).sort((a, b) => b.spent - a.spent || a.category.localeCompare(b.category));
-	const spent = legacy ? lines[0]?.spent ?? 0 : round2$4(Object.values(spend).reduce((s, n) => s + n, 0));
+	const spent = legacy ? lines[0]?.spent ?? 0 : round2$5(Object.values(spend).reduce((s, n) => s + n, 0));
 	const plannedSum = lines.reduce((s, l) => s + l.limit, 0);
 	const annual = budget.scope ? budget.scope === "annual" : period.start.slice(0, 7) !== period.end.slice(0, 7);
 	return {
@@ -2042,7 +2044,7 @@ function budgetProgress(budget, allocations, transactions, opts) {
 		annual,
 		limit,
 		spent,
-		left: round2$4(limit - spent),
+		left: round2$5(limit - spent),
 		pct: limit > 0 ? spent / limit * 100 : 0,
 		lines: sortByUtilisation(lines, (l) => ({
 			spent: l.spent,
@@ -2050,7 +2052,7 @@ function budgetProgress(budget, allocations, transactions, opts) {
 			label: getCat(l.category).label
 		})),
 		notPlanned,
-		unallocated: round2$4(limit - plannedSum)
+		unallocated: round2$5(limit - plannedSum)
 	};
 }
 /**
@@ -2138,19 +2140,19 @@ function monthOutlook(input) {
 	}
 	const everyday = Math.max(0, spent - billsPaid);
 	const dailyEveryday = d > 0 ? everyday / d : 0;
-	const projected = round2$4(spent + billsDue + dailyEveryday * daysLeft);
+	const projected = round2$5(spent + billsDue + dailyEveryday * daysLeft);
 	const limit = input.limit != null && input.limit > 0 ? input.limit : null;
 	const verdict = limit == null ? null : spent > limit || projected > limit ? "over" : projected > limit * .9 ? "close" : "under";
 	return {
-		spent: round2$4(spent),
-		billsPaid: round2$4(billsPaid),
-		billsDue: round2$4(billsDue),
-		dailyEveryday: round2$4(dailyEveryday),
+		spent: round2$5(spent),
+		billsPaid: round2$5(billsPaid),
+		billsDue: round2$5(billsDue),
+		dailyEveryday: round2$5(dailyEveryday),
 		projected,
 		daysLeft,
 		limit,
 		verdict,
-		gap: limit == null ? 0 : round2$4(Math.abs(limit - projected))
+		gap: limit == null ? 0 : round2$5(Math.abs(limit - projected))
 	};
 }
 // react/src/lib/netWorth.ts
@@ -2178,7 +2180,7 @@ function liveLiabilityRows(debts, accounts, txns, baseCurrency, rates) {
 	}));
 	return [...accountRows, ...debtRows];
 }
-const round2$3 = (n) => Math.round(n * 100) / 100;
+const round2$4 = (n) => Math.round(n * 100) / 100;
 /**
 * v10.39.1 (P19) — what the household's credit cards currently OWE, in base currency.
 *
@@ -2190,7 +2192,7 @@ const round2$3 = (n) => Math.round(n * 100) / 100;
 * today's cash in one go.
 */
 function cardDues(projection) {
-	return round2$3(projection.liabilityRows.filter((r) => r.source === "account" && r.account?.kind === "credit_card").reduce((s, r) => s + r.value, 0));
+	return round2$4(projection.liabilityRows.filter((r) => r.source === "account" && r.account?.kind === "credit_card").reduce((s, r) => s + r.value, 0));
 }
 /**
 * The ONE net-worth projection. Reads only store state; writes nothing.
@@ -2229,15 +2231,15 @@ function computeNetWorth(state, baseCurrency, rates) {
 	});
 	const liabilityRows = liveLiabilityRows(debts, accounts, transactions, baseCurrency, rates);
 	const totalAssets = liveTotalAssets(assetRows);
-	const totalLiabilities = round2$3(liabilityRows.reduce((s, r) => s + r.value, 0));
-	const liquidAssets = round2$3(assetRows.filter((r) => r.liquidity === "liquid").reduce((s, r) => s + r.value, 0));
+	const totalLiabilities = round2$4(liabilityRows.reduce((s, r) => s + r.value, 0));
+	const liquidAssets = round2$4(assetRows.filter((r) => r.liquidity === "liquid").reduce((s, r) => s + r.value, 0));
 	return {
 		baseCurrency,
 		assetRows,
 		liabilityRows,
 		totalAssets,
 		totalLiabilities,
-		netWorth: round2$3(totalAssets - totalLiabilities),
+		netWorth: round2$4(totalAssets - totalLiabilities),
 		liquidAssets
 	};
 }
@@ -2247,7 +2249,7 @@ function classificationMap(rows) {
 	for (const row of rows ?? []) if (row.classification === "need" || row.classification === "want") map[row.category] = row.classification;
 	return map;
 }
-const round2$2 = (n) => Math.round(n * 100) / 100;
+const round2$3 = (n) => Math.round(n * 100) / 100;
 function spendBaseline(transactions, input) {
 	const classifications = input.classifications ?? NEEDS_WANTS_MAP;
 	const current = (input.now ?? today()).slice(0, 7);
@@ -2267,9 +2269,9 @@ function spendBaseline(transactions, input) {
 	return {
 		months,
 		partialMonthOnly: months.length === 0,
-		averageMonthly: round2$2(total / n),
-		averageEssential: round2$2(essential / n),
-		averageDiscretionary: round2$2((total - essential) / n)
+		averageMonthly: round2$3(total / n),
+		averageEssential: round2$3(essential / n),
+		averageDiscretionary: round2$3((total - essential) / n)
 	};
 }
 /**
@@ -2278,7 +2280,7 @@ function spendBaseline(transactions, input) {
 */
 function monthsOfCover(liquid, monthly) {
 	if (!(monthly > 0)) return null;
-	const balance = round2$2(liquid);
+	const balance = round2$3(liquid);
 	return balance <= 0 ? 0 : Math.round(balance / monthly * 10) / 10;
 }
 const MONTH_NAMES$2 = [
@@ -2356,14 +2358,14 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 	const spend = spendByCategory(txns, mk, cur, rates);
 	const topCategories = Object.entries(spend).sort(([, a], [, b]) => b - a).slice(0, 5).map(([category, amount]) => ({
 		category,
-		amount: round2$1(amount)
+		amount: round2$2(amount)
 	}));
 	const trend6m = [...new Set(reportableTxns(txns).map((t) => getMonthKey(t.date)))].sort().slice(-6).map((m) => {
 		const md = monthlyData(txns, m, cur, rates);
 		return {
 			monthKey: m,
-			income: round2$1(md.income),
-			expense: round2$1(md.expense)
+			income: round2$2(md.income),
+			expense: round2$2(md.expense)
 		};
 	});
 	const budgetNow = budgetLinesNow(budgets, allocations, txns, {
@@ -2374,7 +2376,7 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 	const safeBudgets = budgetNow.lines.map((l) => ({
 		category: l.category,
 		limit: l.limit,
-		spentPct: round2$1(l.pct ?? 0),
+		spentPct: round2$2(l.pct ?? 0),
 		...l.annual ? { annual: true } : {}
 	}));
 	const safeGoals = goals.map((g) => {
@@ -2383,13 +2385,13 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 		const daysToDeadline = g.deadline ? Math.ceil((new Date(g.deadline).getTime() - Date.now()) / 864e5) : null;
 		return {
 			type: g.type,
-			targetPct: round2$1(pct),
+			targetPct: round2$2(pct),
 			daysToDeadline
 		};
 	});
 	const safeDebts = debts.filter((d) => d.direction !== "owed_to_me").map((d) => ({
 		type: d.type,
-		balance: round2$1(convert(d.currentBalance, d.currency, cur, rates)),
+		balance: round2$2(convert(d.currentBalance, d.currency, cur, rates)),
 		aprPct: d.interestRate,
 		monthsRemaining: d.remainingMonths
 	}));
@@ -2402,23 +2404,23 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 		},
 		thisMonth: {
 			monthKey: mk,
-			income: round2$1(month.income),
-			expense: round2$1(month.expense),
-			netSavingsRate: month.income > 0 ? round2$1((month.income - month.expense) / month.income) : 0,
-			projectedSavingsRate: month.income > 0 ? round2$1((month.income - projectedExpense) / month.income) : 0,
-			projectedExpense: round2$1(projectedExpense),
+			income: round2$2(month.income),
+			expense: round2$2(month.expense),
+			netSavingsRate: month.income > 0 ? round2$2((month.income - month.expense) / month.income) : 0,
+			projectedSavingsRate: month.income > 0 ? round2$2((month.income - projectedExpense) / month.income) : 0,
+			projectedExpense: round2$2(projectedExpense),
 			billsDue: outlook.billsDue,
 			topCategories
 		},
 		trend6m,
 		netWorth: {
-			totalAssets: round2$1(ta),
-			totalLiabilities: round2$1(tl),
-			netWorth: round2$1(ta - tl),
-			liquidAssets: round2$1(liquid),
+			totalAssets: round2$2(ta),
+			totalLiabilities: round2$2(tl),
+			netWorth: round2$2(ta - tl),
+			liquidAssets: round2$2(liquid),
 			liquidityMonths,
 			essentialMonths,
-			debtToAssetPct: ta > 0 ? round2$1(tl / ta * 100) : 0,
+			debtToAssetPct: ta > 0 ? round2$2(tl / ta * 100) : 0,
 			cardDues: cardDues(nwProjection)
 		},
 		spendBasis: basis,
@@ -2426,7 +2428,7 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 			name: r.name,
 			source: r.source === "account" ? "account" : "asset",
 			liquidity: r.liquidity ?? "liquid",
-			value: round2$1(r.value)
+			value: round2$2(r.value)
 		})),
 		dataQuality: { cashBalanceNegative: accounts.some((a) => a.kind === "cash" && !a.isArchived && computeAccountBalance(a, txns, cur, rates) < 0) },
 		budgets: safeBudgets,
@@ -2444,7 +2446,7 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 		debts: safeDebts
 	};
 }
-const round2$1 = (n) => Math.round(n * 100) / 100;
+const round2$2 = (n) => Math.round(n * 100) / 100;
 // react/src/lib/askVyactParser.ts
 /** Pure string hygiene: lowercase, collapse whitespace, normalise currency
 *  symbols and unicode punctuation. Leaves digits/words intact for extraction. */
@@ -3600,6 +3602,11 @@ async function phraseViaModel(intent, result, call, prevAllowed = [], channel = 
 		return retry;
 	}
 }
+// react/src/lib/txnListTotals.ts
+/** Track E — the list's category filter: "Loan / EMI" lists the principal rows as well. */
+function matchesCategory(t, category) {
+	return t.category === category || category === "loan_emi" && isLoanPrincipalRow(t);
+}
 /** With no day named, entries from the last this-many days are searched. */
 const SEARCH_DAYS = 90;
 const DELETE_WORDS = /\b(delete|remove|erase|get rid of|undo|cancel (?:that|it|the) entry|take (?:it|that) (?:off|out))\b/;
@@ -3658,7 +3665,7 @@ const WEEKDAYS = [
 ];
 const isoDay$1 = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const dayMonth$1 = (iso) => `${Number(iso.slice(8, 10))} ${MONTH_ABBR$1[Number(iso.slice(5, 7)) - 1] ?? ""}`.trim();
-const round2 = (n) => Math.round(n * 100) / 100;
+const round2$1 = (n) => Math.round(n * 100) / 100;
 /**
 * A day the person named for an entry, as `YYYY-MM-DD`: what parseDateEntity reads ("yesterday", "15-Sep-26"),
 * plus "the 3rd", "20 Nov" / "Nov 20" and a weekday ("Friday", "last Friday": the latest one, today included).
@@ -3838,7 +3845,7 @@ function duplicatePair(found) {
 function changesOf(e, ctx, now, stated) {
 	const c = {};
 	const amount = stated(e.newAmount);
-	if (amount) c.amount = round2(amount);
+	if (amount) c.amount = round2$1(amount);
 	const category = typeof e.newCategory === "string" ? resolveCategoryId(e.newCategory) : void 0;
 	if (category && category !== "loan_emi") c.category = category;
 	const date = entryDay(e.newDate, now);
@@ -3951,7 +3958,7 @@ function entryAcknowledgement(action, ctx) {
 	if (action.mode === "delete") return `Here's ${what} to delete. ${deleteTail}`;
 	return action.changes ? `Here's ${what} with your change. ${editTail}` : `Here's ${what}. Change what's wrong below and tap Save. Nothing changes until you do.`;
 }
-const LIST_WORDS = /\b(transactions?|entries|entry|recorded|logged)\b|\bwhen\b|\b(which|what) (account|card)\b|\b(most recent|latest|last \d+)\b/;
+const LIST_WORDS = /\b(transactions?|entries|entry|recorded|logged)\b|\bwhen\b|\b(which|what) (account|card)\b|\b(most recent|latest|last \d+)\b|\blist\b|\bshow (me )?(all|each|every)\b|\bwhat were (the|my) ([a-z]+ ){0,2}payments\b/;
 const NOT_A_LIST = /\b(breakdown|by category|categories|compare|compared|why|usual|budget|how much|total)\b/;
 const RECENT_WORDS = /\b(most recent|latest|recently|last (one|entry|transaction|\d+))\b/;
 /** Lines in a list before "…and N more". */
@@ -4015,18 +4022,332 @@ function entryListReply(e, ctx, utterance) {
 			end = `${key}-31`;
 			when = "this month";
 		}
-		rows = ctx.transactions.filter((t) => t.date >= start && t.date <= end && (!category || t.category === category) && (!words.length || nameMatches(t, words))).sort(newestFirst);
+		rows = ctx.transactions.filter((t) => t.date >= start && t.date <= end && (!category || matchesCategory(t, category)) && (!words.length || nameMatches(t, words))).sort(newestFirst);
 	}
 	const what = category ? `${getCat(category).label} ` : merchant ? `${merchant} ` : "";
 	if (!rows.length) return `There are no ${what}entries ${when}.`;
-	const shown = rows.slice(0, recent ? 5 : LIST_MAX);
-	const out = [recent ? `Here are the ${shown.length} entries ${when}, newest first:` : rows.length === 1 ? `Here's your one ${what}entry ${when}:` : rows.length > shown.length ? `Here are the latest ${shown.length} of your ${rows.length} ${what}entries ${when}:` : `Here are your ${rows.length} ${what}entries ${when}, newest first:`, ...shown.map((t) => {
-		const where = accountOf(t);
-		return `• ${dayMonth$1(t.date)} · ${entryName(t)} · ${t.type === "income" ? "+" : ""}${fmt(t.amount, t.currency || base)}${where ? ` · ${where}` : ""}`;
+	const items = [];
+	const byOp = /* @__PURE__ */ new Map();
+	for (const t of rows) {
+		const op = t.emiSplit?.operation_id;
+		const amount = t.amount;
+		if (op && category === "loan_emi") {
+			const seen = byOp.get(op);
+			if (seen) {
+				seen.amount = Math.round((seen.amount + amount) * 100) / 100;
+				if (t.type === "expense") {
+					seen.name = entryName(t);
+					seen.t = t;
+				}
+				continue;
+			}
+			const split = t.emiSplit;
+			const item = {
+				date: t.date,
+				name: entryName(t).replace(/\s*-\s*principal$/i, ""),
+				amount,
+				currency: t.currency || base,
+				income: false,
+				t,
+				note: split.interest > 0 && split.principal > 0 ? `${fmt(split.interest, t.currency || base)} interest + ${fmt(split.principal, t.currency || base)} principal` : void 0
+			};
+			byOp.set(op, item);
+			items.push(item);
+		} else items.push({
+			date: t.date,
+			name: entryName(t),
+			amount,
+			currency: t.currency || base,
+			income: t.type === "income",
+			t
+		});
+	}
+	const loanList = category === "loan_emi";
+	const noun = loanList ? items.length === 1 ? "payment" : "payments" : items.length === 1 ? "entry" : "entries";
+	const shown = items.slice(0, recent ? 5 : LIST_MAX);
+	const out = [recent ? `Here are the ${shown.length} entries ${when}, newest first:` : items.length === 1 ? `Here's your one ${loanList ? "loan payment" : `${what}entry`} ${when}:` : items.length > shown.length ? `Here are the latest ${shown.length} of your ${items.length} ${loanList ? "loan " : what}${noun} ${when}:` : `Here are your ${items.length} ${loanList ? "loan " : what}${noun} ${when}, newest first:`, ...shown.map((i) => {
+		const where = loanList && i.t.type === "transfer" ? void 0 : accountOf(i.t);
+		return `• ${dayMonth$1(i.date)} · ${i.name} · ${i.income ? "+" : ""}${fmt(i.amount, i.currency)}${i.note ? ` (${i.note})` : ""}${where ? ` · ${where}` : ""}`;
 	})];
-	if (!recent && rows.length > shown.length) out.push(`…and ${rows.length - shown.length} more on the Transactions page.`);
-	if (filtered && rows.length > 1 && rows.every((t) => t.type === "expense")) out.push(`Together: ${fmt(Math.round(rows.reduce((s, t) => s + t.amount, 0) * 100) / 100, base)}.`);
+	if (!recent && items.length > shown.length) out.push(`…and ${items.length - shown.length} more on the Transactions page.`);
+	if (filtered && items.length > 1 && (loanList || rows.every((t) => t.type === "expense"))) out.push(`Together: ${fmt(Math.round(items.reduce((s, i) => s + i.amount, 0) * 100) / 100, base)}.`);
 	return out.join("\n");
+}
+// react/src/lib/pipLoans.ts
+/** Categories that are commitments, not habits: never compared with a "usual" month, never a place to cut back. */
+const FIXED_COMMITMENTS = /* @__PURE__ */ new Set(["loan_emi"]);
+const MONTH_SHORT = new Intl.DateTimeFormat("en-GB", {
+	month: "short",
+	year: "numeric",
+	timeZone: "UTC"
+});
+const monthShort = (monthKey) => {
+	const [y, m] = monthKey.split("-").map(Number);
+	return MONTH_SHORT.format(new Date(Date.UTC(y, m - 1, 1)));
+};
+const addMonths$1 = (monthKey, n) => {
+	const [y, m] = monthKey.split("-").map(Number);
+	const d = new Date(Date.UTC(y, m - 1 + n, 1));
+	return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+};
+const money$1 = (n, ctx) => fmt(Math.round(n), ctx.baseCurrency);
+const round2 = (n) => Math.round(n * 100) / 100;
+/** The household's loans still being paid (not cards, not money owed to them). */
+function payingLoans(ctx) {
+	return (ctx.debts ?? []).filter((d) => (d.direction ?? "owed_by_me") !== "owed_to_me" && d.type !== "credit_card" && !d.paidOffAt && d.currentBalance > 0);
+}
+/** Each loan's payments in a month: both legs of a payment (interest and principal) counted once, in full. */
+function loanPaymentsIn(ctx, monthKey) {
+	const debtIdOf = (t) => t.emiSplit?.debt_id ?? t.linkedDebtId ?? t.debtId ?? "";
+	const isLoanRow = (t) => !!t.emiSplit || t.type === "expense" && t.category === "loan_emi";
+	const firstDate = /* @__PURE__ */ new Map();
+	for (const t of ctx.transactions) {
+		if (!isLoanRow(t)) continue;
+		const id = debtIdOf(t);
+		const seen = firstDate.get(id);
+		if (!seen || t.date < seen) firstDate.set(id, t.date);
+	}
+	const rows = /* @__PURE__ */ new Map();
+	for (const t of ctx.transactions) {
+		if (!isLoanRow(t) || getMonthKey(t.date) !== monthKey) continue;
+		const id = debtIdOf(t);
+		const debt = (ctx.debts ?? []).find((d) => d.id === id);
+		const row = rows.get(id) ?? {
+			debtId: id,
+			name: debt?.name ?? "Other loan payments",
+			amount: 0,
+			prepaid: 0,
+			firstRecorded: (firstDate.get(id) ?? "") >= `${monthKey}-01`
+		};
+		row.amount = round2(row.amount + t.amount);
+		const kind = t.emiSplit?.kind;
+		if (kind === "prepayment" || kind === "payoff") row.prepaid = round2(row.prepaid + t.amount);
+		rows.set(id, row);
+	}
+	return [...rows.values()].sort((a, b) => b.amount - a.amount);
+}
+/**
+* "How much on loans this month" / "why is my loan payment spending so high": the month's loan payments per loan,
+* and why the month differs from earlier ones. Null when there are no loan payments that month.
+*/
+function loanPaymentsReply(ctx, monthKey, when) {
+	const rows = loanPaymentsIn(ctx, monthKey);
+	if (!rows.length) return null;
+	const total = spendByCategory(ctx.transactions, monthKey, ctx.baseCurrency, ctx.rates).loan_emi ?? rows.reduce((s, r) => s + r.amount, 0);
+	const out = [`Your loan payments ${when} come to ${money$1(total, ctx)}:`];
+	for (const r of rows) {
+		const notes = [r.firstRecorded ? "the first one recorded" : "", r.prepaid > 0 ? `includes a ${money$1(r.prepaid, ctx)} prepayment` : ""].filter(Boolean).join(", ");
+		out.push(`• ${r.name} · ${money$1(r.amount, ctx)}${notes ? ` (${notes})` : ""}`);
+	}
+	const fresh = rows.filter((r) => r.firstRecorded);
+	const prepaid = rows.filter((r) => r.prepaid > 0);
+	const why = [];
+	if (fresh.length) why.push(`${fresh.map((r) => r.name).join(" and ")} ${fresh.length === 1 ? "is" : "are"} new in your records ${when}, so earlier months didn't include ${fresh.length === 1 ? "it" : "them"}. That's why this month looks higher.`);
+	if (prepaid.length) why.push(`It includes ${prepaid.length === 1 ? "a prepayment" : "prepayments"}, on top of the regular payment.`);
+	if (!fresh.length && !prepaid.length) why.push(rows.length === 1 ? "That's the loan's regular payment." : "Each is the loan's regular payment.");
+	out.push("", ...why, "Loan payments are commitments, so I don't compare them with a usual month or suggest cutting them. To finish a loan sooner, ask me for a payoff plan.");
+	return {
+		reply: out.join("\n"),
+		chips: [{
+			label: "Plan to pay off sooner",
+			prompt: "Make a plan to pay off my loans faster"
+		}, {
+			label: "List the payments",
+			prompt: `list my loan payments ${when}`
+		}]
+	};
+}
+const PAYOFF_WORDS = /\b(pay ?back|pay ?off|payoff|pay down|prepay(ment|ing)?|repay(ment|ing)?|clear (my|the|this|these|both|all) (loans?|debts?)|close (my|the) loans?|pay (my |the )?(loans?|debts?) (off|faster|sooner|quicker)|debt[- ]free|finish (my|the) loans?)\b/;
+const PLAN_WORDS = /\b(plan|schedule|strategy|how (long|soon|fast|quickly)|faster|sooner|quicker|daily|every ?day|per day|a day|each day|weekly|a week|per week|monthly|a month|per month|each month|extra|disciplined|discipline)\b/;
+const CHOICE_WORDS = /\b(or (keep|save|invest|put)|should i (prepay|pay) .* or\b|instead of (saving|investing))\b/;
+/** "Advise a payback plan… can I do daily 1k payments?", "how fast can I clear my loans paying 10k extra a month". */
+function wantsPayoffPlan(text) {
+	const t = normalise(text);
+	return PAYOFF_WORDS.test(t) && PLAN_WORDS.test(t) && !CHOICE_WORDS.test(t);
+}
+/** The extra money the words offer, and how often: "1k daily" → 1,000 a day. */
+function extraOffered(text) {
+	const t = normalise(text);
+	const amounts = statedAmounts(t).filter((n) => n >= 1);
+	if (!amounts.length) return null;
+	const cadence = /\b(daily|every ?day|per day|a day|each day|day)\b/.test(t) ? "day" : /\b(weekly|a week|per week|each week|every week)\b/.test(t) ? "week" : "month";
+	return {
+		amount: amounts[0],
+		cadence
+	};
+}
+const PER_MONTH = {
+	day: 30,
+	week: 52 / 12,
+	month: 1
+};
+/**
+* Month by month: every loan pays its own payment; with `extra`, the extra money and the payment of any loan already
+* cleared go to the first loan in `order` still owing. Months is null when a loan never clears (its payment does not
+* cover its interest). Capped at 50 years.
+*/
+function simulatePayoff(loans, extra, order) {
+	const state = loans.map((l) => ({
+		...l,
+		left: l.balance,
+		interest: 0,
+		cleared: null
+	}));
+	const byId = new Map(state.map((s) => [s.id, s]));
+	for (let month = 1; month <= 600 && state.some((s) => s.left > .005); month++) {
+		let spare = extra;
+		for (const s of state) {
+			if (s.left <= .005) {
+				if (extra > 0) spare += s.payment;
+				continue;
+			}
+			const interest = s.left * (s.rate / 1200);
+			s.interest += interest;
+			const pay = Math.min(s.left + interest, s.payment);
+			s.left = s.left + interest - pay;
+			if (s.left <= .005) {
+				s.left = 0;
+				s.cleared = month;
+				if (extra > 0) spare += s.payment - pay;
+			}
+		}
+		for (const id of order) {
+			if (spare <= .005) break;
+			const s = byId.get(id);
+			if (!s || s.left <= .005) continue;
+			const pay = Math.min(s.left, spare);
+			s.left -= pay;
+			spare -= pay;
+			if (s.left <= .005) {
+				s.left = 0;
+				s.cleared ??= month;
+			}
+		}
+	}
+	return new Map(state.map((s) => [s.id, {
+		months: s.cleared,
+		interest: round2(s.interest)
+	}]));
+}
+/** The payoff plan, written out. Asks for the amount when none was given (and still says which loan goes first). */
+function payoffPlanReply(ctx, text) {
+	const loans = payingLoans(ctx).filter((d) => d.minimumPayment > 0 || d.interestRate > 0);
+	if (!loans.length) return null;
+	const snowball = ctx.profile?.payoffStrategy === "snowball";
+	const ordered = [...loans].sort((a, b) => snowball ? a.currentBalance - b.currentBalance : b.interestRate - a.interestRate);
+	const order = ordered.map((d) => d.id);
+	const why = snowball ? "the smallest balance, your chosen strategy" : "the highest interest rate, so each rupee saves the most";
+	const rateOf = (d) => d.interestRate > 0 ? ` (${d.interestRate}%)` : "";
+	const offer = extraOffered(text);
+	const first = ordered[0];
+	if (!offer) return {
+		reply: [`I can work out a payoff plan. How much extra could you put towards your loans, a day or a month? For example, "1,000 a day" or "10,000 a month".`, loans.length > 1 ? `Whatever the amount, ${first.name}${rateOf(first)} goes first: ${why}.` : ""].filter(Boolean).join("\n"),
+		chips: [{
+			label: "1,000 a day",
+			prompt: "Make a payoff plan paying 1000 extra a day"
+		}, {
+			label: "10,000 a month",
+			prompt: "Make a payoff plan paying 10000 extra a month"
+		}]
+	};
+	const perMonth = Math.round(offer.amount * PER_MONTH[offer.cadence]);
+	const sim = loans.map((d) => ({
+		id: d.id,
+		name: d.name,
+		balance: d.currentBalance,
+		rate: d.interestRate || 0,
+		payment: d.minimumPayment || 0
+	}));
+	const now = wallClock(ctx.tz);
+	const nowKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+	const base = simulatePayoff(sim, 0, order);
+	const plan = simulatePayoff(sim, perMonth, order);
+	const by = (months) => `${monthShort(addMonths$1(nowKey, months))} (${months} ${months === 1 ? "month" : "months"})`;
+	const lines = [];
+	const said = offer.cadence === "month" ? `${money$1(offer.amount, ctx)} a month` : `${money$1(offer.amount, ctx)} a ${offer.cadence} (about ${money$1(perMonth, ctx)} a month)`;
+	lines.push(`Here's a plan with ${said} on top of your regular payments:`);
+	if (offer.cadence !== "month") lines.push(`• Set the ${money$1(offer.amount, ctx)} aside each ${offer.cadence} and prepay it once a month: lenders take part-prepayments as a lump, not ${offer.cadence === "day" ? "daily" : "weekly"}.`);
+	ordered.forEach((d, i) => {
+		const b = base.get(d.id);
+		const p = plan.get(d.id);
+		const step = i === 0 ? loans.length > 1 ? `First ${d.name}${rateOf(d)}, ${why}` : `${d.name}${rateOf(d)}` : `Then ${d.name}${rateOf(d)}, with the payments freed up rolled in`;
+		if (p.months == null) {
+			lines.push(`• ${step}: still not cleared in 50 years at this amount.`);
+			return;
+		}
+		const before = b.months == null ? d.minimumPayment > 0 ? "At its current payment it never clears" : "With no regular payment it never clears" : b.months === p.months ? "No change from its current end date" : `instead of ${by(b.months)}`;
+		const saved = b.months != null && b.interest - p.interest >= 1 ? `, about ${money$1(b.interest - p.interest, ctx)} less interest` : "";
+		lines.push(b.months == null ? `• ${step}: cleared by ${by(p.months)}. ${before}.` : `• ${step}: cleared by ${by(p.months)}, ${before}${saved}.`);
+	});
+	const named = loans.filter((d) => normalise(d.name).split(/[^a-z0-9]+/).some((w) => w.length >= 3 && new RegExp(`\\b${w}\\b`).test(normalise(text))));
+	if (named.length === 1 && named[0].id !== first.id && loans.length > 1) {
+		const mine = simulatePayoff(sim, perMonth, [named[0].id, ...order.filter((id) => id !== named[0].id)]);
+		const total = (m) => [...m.values()].reduce((s, r) => s + r.interest, 0);
+		const diff = total(mine) - total(plan);
+		lines.push("", `You asked about ${named[0].name}. ${first.name} costs more${first.interestRate > 0 && named[0].interestRate > 0 ? ` (${first.interestRate}% against ${named[0].interestRate}%)` : ""}, so paying it first${diff >= 1 ? ` saves about ${money$1(diff, ctx)} more interest overall` : " saves more interest"}.`);
+	}
+	lines.push("", "Check each loan's prepayment terms first: some charge a fee or limit how much you can prepay.");
+	return {
+		reply: lines.join("\n"),
+		chips: [{
+			label: "Prepay on Debts",
+			prompt: "list all my debts"
+		}]
+	};
+}
+const MISSING_WORDS = /\b(what about|did you not|didn'?t you|you forgot|forgot|missing|not (listed|there|added|included)|where is)\b/;
+const DEBT_NOUN = /\b(od|overdraft|loan|debt|card|emi|credit line|line of credit)\b/;
+const COMMON = /* @__PURE__ */ new Set([
+	"the",
+	"my",
+	"that",
+	"this",
+	"about",
+	"what",
+	"did",
+	"you",
+	"not",
+	"add",
+	"added",
+	"also",
+	"well",
+	"informed",
+	"told",
+	"earlier",
+	"mentioned",
+	"which",
+	"one",
+	"other",
+	"debt",
+	"loan",
+	"emi",
+	"card",
+	"od",
+	"overdraft",
+	"credit",
+	"line",
+	"and",
+	"too",
+	"yet",
+	"still",
+	"have",
+	"there",
+	"where",
+	"forgot",
+	"missing",
+	"listed",
+	"included"
+]);
+/** "What about the Bajaj OD debt I told you about?" when no recorded debt is called Bajaj: offered to be added. */
+function missingDebtReply(ctx, text) {
+	const t = normalise(text);
+	if (!MISSING_WORDS.test(t) || !DEBT_NOUN.test(t)) return null;
+	const words = t.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !COMMON.has(w) && !/^\d+$/.test(w));
+	if (!words.length) return null;
+	const names = (ctx.debts ?? []).map((d) => normalise(d.name));
+	const unknown = words.find((w) => !names.some((n) => n.split(/[^a-z0-9]+/).includes(w)));
+	if (!unknown || words.some((w) => names.some((n) => n.split(/[^a-z0-9]+/).includes(w)))) return null;
+	return `I don't have a ${unknown.charAt(0).toUpperCase() + unknown.slice(1)} debt in your records yet, so it isn't in your totals. Tell me what you owe on it, its interest rate (or what you pay in interest each month) and the day you pay, and I'll set it up for you to confirm.`;
 }
 /**
 * Build the transport, or null when the app has no cloud backend at all
@@ -4519,6 +4840,12 @@ function quickReply(utterance, ctx) {
 		reply: capabilitySummary(),
 		chips: QUICK_CHIPS
 	};
+	if (/^(what('?s| is) (the )?(date|day)( today)?|what (date|day) is (it|today)( today)?|what('?s| is) today'?s date|today'?s date|which (date|day) is (it|today))$/.test(t)) return { reply: `Today is ${wallClock(ctx?.tz).toLocaleDateString("en-GB", {
+		weekday: "long",
+		day: "numeric",
+		month: "long",
+		year: "numeric"
+	})}.` };
 	if (/^(log|add|record) (an |a )?(expense|spend)$/.test(t)) return { reply: "Tell me like you'd tell a friend. For example:\n450 lunch\n1200 groceries on hdfc\nspent 800 on fuel yesterday\nI'll fill in the form. Nothing is saved until you check it." };
 	if (/^add (an |a )?account$/.test(t)) return { reply: "Accounts live on the Accounts screen: Plan › Accounts › Add account. Add the bank or card you spend from most, with its balance today, and the rest follows." };
 	const auto = t.match(/^record (.+?) (?:loan )?emi automatically$/);
@@ -4725,13 +5052,14 @@ function categoryBreakdown(ctx, monthKey = nowMonthKey(ctx.tz)) {
 		const usual = categoryRollingAvg(ctx, c, 3, monthKey);
 		const gap = amt - usual;
 		const nw = NEEDS_WANTS_MAP[c];
+		const fixed = FIXED_COMMITMENTS.has(c);
 		return {
 			category: getCat(c).label,
 			spent: money(amt, ctx),
 			entries: String(entries.get(c)?.size ?? 0),
 			share_of_period: total > 0 ? `${Math.round(amt / total * 100)}%` : "0%",
-			usual_month: usual > 0 ? money(usual, ctx) : "no history yet",
-			compared_with_usual: usual > 0 ? gap >= 0 ? `${money(gap, ctx)} above` : `${money(-gap, ctx)} below` : "no history yet",
+			usual_month: fixed ? "not compared: loan payments are fixed commitments" : usual > 0 ? money(usual, ctx) : "no history yet",
+			compared_with_usual: fixed ? "not compared: loan payments are fixed commitments" : usual > 0 ? gap >= 0 ? `${money(gap, ctx)} above` : `${money(-gap, ctx)} below` : "no history yet",
 			kind: nw === "want" ? "discretionary" : nw === "need" ? "essential" : "unclassified"
 		};
 	});
@@ -4925,7 +5253,7 @@ function monthReview(ctx, monthKey) {
 		now: `${monthKey}-01`
 	});
 	const usual = before.partialMonthOnly ? null : Math.round(before.averageMonthly);
-	const changes = Object.entries(spend).map(([c, amt]) => ({
+	const changes = Object.entries(spend).filter(([c]) => !FIXED_COMMITMENTS.has(c)).map(([c, amt]) => ({
 		c,
 		amt,
 		usual: categoryRollingAvg(ctx, c, 3, monthKey)
@@ -5239,7 +5567,7 @@ function proposalAcknowledgement(action, ctx) {
 	switch (action.kind) {
 		case "reconcile": return `Here's ${action.accountName} updated to ${money(action.stated, ctx)}.${tail}`;
 		case "account": return action.change === "rename" ? `Here's ${action.accountName} renamed to ${action.newName}.${tail}` : action.change === "default" ? `Here's ${action.accountName} as your default account.${tail}` : action.change === "archive" ? `Here's ${action.accountName} archived: it leaves your pickers, and its history stays.${tail}` : `Here's ${action.accountName} restored to your accounts.${tail}`;
-		case "debt": return action.direction === "owed_to_me" ? `Here's ${money(action.amount, ctx)} owed to you by ${action.name}.${tail}` : action.debtType === "line_of_credit" ? `Here's ${action.name}, with ${money(action.amount, ctx)} used. Add the rate if you know it.${tail}` : `Here's a debt of ${money(action.amount, ctx)}${action.name !== "Loan" ? ` to ${action.name}` : ""}.${tail}`;
+		case "debt": return action.direction === "owed_to_me" ? `Here's ${money(action.amount, ctx)} owed to you by ${action.name}.${tail}` : action.debtType === "line_of_credit" ? action.rateFromInterest && action.rate != null ? `Here's ${action.name}, with ${money(action.amount, ctx)} used. From the interest you pay, the rate works out to about ${action.rate}% a year; change it if your lender's differs.${tail}` : `Here's ${action.name}, with ${money(action.amount, ctx)} used. Add the rate if you know it.${tail}` : `Here's a debt of ${money(action.amount, ctx)}${action.name !== "Loan" ? ` to ${action.name}` : ""}.${tail}`;
 		case "entry": return entryAcknowledgement(action, ctx);
 		case "bill_paid": return `Got it: ${action.name}, ${money(action.amount, ctx)}, paid ${action.paidOn ? `on ${dayMonth(action.paidOn)}` : "today"} (it was due ${dayMonth(action.dueDate)}). Check it below and tap Confirm. Nothing is recorded until you do.`;
 	}
@@ -5366,6 +5694,18 @@ function spendingCategoryInWords(text) {
 * advice goes on without a savings target.
 */
 function resolve(intent, ctx) {
+	const words = String(intent.entities.text ?? "");
+	if (!intent.id.startsWith("capture.") && !intent.id.startsWith("act.") && wantsPayoffPlan(words) && payingLoans(ctx).length) {
+		const plan = payoffPlanReply(ctx, words);
+		if (plan) return {
+			kind: "forecast",
+			outcome: "payoff_plan",
+			facts: {},
+			analysis: ["Worked out a payoff plan from your loans"],
+			vars: { message: plan.reply },
+			chips: plan.chips
+		};
+	}
 	if (intent.id === "interpret.lookup" && !intent.entities.category) {
 		const named = spendingCategoryInWords(String(intent.entities.text ?? ""));
 		if (named) intent = {
@@ -5620,12 +5960,18 @@ function resolveCore(intent, ctx) {
 				vars: {}
 			};
 			const direction = debtDirectionOf(e);
-			const who = titleCase(String(e.counterparty ?? "").trim()).slice(0, 40);
+			const lender = /\b(?:[Aa]t|[Ww]ith|[Ff]rom)\s+([A-Z][A-Za-z&.]+(?:\s+[A-Z][A-Za-z&.]+){0,2})/.exec(String(e.text ?? ""))?.[1];
+			const who = titleCase(String(e.counterparty ?? lender ?? "").trim()).slice(0, 40);
 			const name = who || (direction === "owed_to_me" ? "Owed to me" : loanNameFrom(e.text, e.merchant));
 			const rateText = /(\d+(?:\.\d+)?)\s*%/.exec(e.text);
-			const rate = Number(e.rate ?? (rateText ? rateText[1] : NaN));
+			let rate = Number(e.rate ?? (rateText ? rateText[1] : NaN));
 			const emi = Number(e.emi);
 			const debtType = debtTypeOf(normalise(e.text), who);
+			let rateFromInterest = false;
+			if (!Number.isFinite(rate) && debtType === "line_of_credit" && Number.isFinite(emi) && emi > 0 && e.amount > 0 && /\binterest\b/i.test(String(e.text ?? ""))) {
+				rate = Math.round(emi * 12 / e.amount * 1e4) / 100;
+				rateFromInterest = rate > 0 && rate < 100;
+			}
 			const dayText = /\bon (?:the )?([1-9]|[12]\d|3[01])(?:st|nd|rd|th)?\b/.exec(normalise(e.text));
 			const day = typeof e.dayOfMonth === "number" ? Math.trunc(e.dayOfMonth) : dayText ? Number(dayText[1]) : void 0;
 			const nextDue = direction === "owed_by_me" && day && day >= 1 && day <= 31 ? nextOnDay(wallClock(ctx.tz), day) : void 0;
@@ -5640,7 +5986,8 @@ function resolveCore(intent, ctx) {
 					...direction === "owed_by_me" ? { debtType } : {},
 					...nextDue ? { nextDue } : {},
 					...direction === "owed_by_me" && Number.isFinite(rate) && rate >= 0 && rate < 100 ? { rate } : {},
-					...direction === "owed_by_me" && Number.isFinite(emi) && emi > 0 ? { emi } : {}
+					...direction === "owed_by_me" && Number.isFinite(emi) && emi > 0 ? { emi } : {},
+					...rateFromInterest ? { rateFromInterest: true } : {}
 				},
 				vars: { amount: money(e.amount, ctx) }
 			};
@@ -5700,6 +6047,17 @@ function resolveCore(intent, ctx) {
 				analysis: [`Could not place the category "${String(e.category)}"`],
 				vars: { category: String(e.category) }
 			};
+			if (FIXED_COMMITMENTS.has(category)) {
+				const loans = loanPaymentsReply(ctx, mk, period.isCurrent ? "this month" : `in ${period.label}`);
+				if (loans) return {
+					kind: "interpret",
+					outcome: "loan_payments",
+					facts: {},
+					analysis: ["Listed each loan's payments"],
+					vars: { message: loans.reply },
+					chips: loans.chips
+				};
+			}
 			const amount = spend[category] || 0;
 			const line = categoryBudget(ctx, category, mk);
 			const budget = line && !line.annual && line.limit > 0 ? line : void 0;
@@ -5853,6 +6211,17 @@ function resolveCore(intent, ctx) {
 			const when = period.isCurrent ? "this month" : period.label;
 			const spend = spendByCategory(ctx.transactions, mk, cur(ctx), ctx.rates);
 			const askedCat = (typeof e.category === "string" && e.category ? resolveCategoryId(e.category) : void 0) ?? spendingCategoryInWords(String(e.text ?? ""));
+			if (askedCat && FIXED_COMMITMENTS.has(askedCat)) {
+				const loans = loanPaymentsReply(ctx, mk, when);
+				if (loans) return {
+					kind: "interpret",
+					outcome: "loan_payments",
+					facts: {},
+					analysis: ["Listed each loan's payments"],
+					vars: { message: loans.reply },
+					chips: loans.chips
+				};
+			}
 			if (askedCat && !ctx.transactions.some((t) => t.category === askedCat && t.type === "expense")) {
 				const label = getCat(askedCat).label;
 				return {
@@ -5869,6 +6238,7 @@ function resolveCore(intent, ctx) {
 			}
 			let worst = null;
 			for (const [c, amt] of Object.entries(spend)) {
+				if (FIXED_COMMITMENTS.has(c)) continue;
 				const avg = categoryRollingAvg(ctx, c, 3, mk);
 				const delta = amt - avg;
 				if (avg > 0 && delta > 0 && (!worst || delta > worst.delta)) worst = {
@@ -5904,7 +6274,7 @@ function resolveCore(intent, ctx) {
 					},
 					chips: [{
 						label: `See ${getCat(worst.cat).label}`,
-						prompt: `how much on ${worst.cat} ${when}`
+						prompt: `how much on ${getCat(worst.cat).label.toLowerCase()} ${when}`
 					}, {
 						label: "Where can I cut back?",
 						prompt: "where can I cut back"
@@ -6039,8 +6409,17 @@ function resolveCore(intent, ctx) {
 			const thisWeek = upcoming.filter((r) => r.nextDueDate <= weekEnd);
 			const monthEnd = isoDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
 			const stated = statedPeriod(e);
-			const monthScope = !!stated && /\bmonth\b/i.test(stated) && asksAboutNow(e, ctx);
+			const monthScope = (!!stated && /\bmonth\b/i.test(stated) || /\b(this|current|rest of (the|this)) month\b|\bbefore (the )?month[- ]end\b/.test(normalise(String(e.text ?? "")))) && asksAboutNow(e, ctx);
 			const restOfMonth = upcoming.filter((r) => r.nextDueDate <= monthEnd);
+			const loanFact = (d) => ({
+				category: "Loan payment",
+				amount: money(d.minimumPayment, ctx),
+				due: dayMonth(d.dueDate),
+				posts: "from the loan"
+			});
+			const loansDue = (until) => payingLoans(ctx).filter((d) => d.minimumPayment > 0 && !!d.dueDate && d.dueDate >= today && d.dueDate <= until);
+			const loansThisMonth = loansDue(monthEnd);
+			const loansThisWeek = loansDue(weekEnd);
 			const awaiting = bills.filter((r) => r.nextDueDate < today && r.nextDueDate >= monthAgo && !r.autoConfirm);
 			const billFact = (r) => ({
 				category: getCat(r.transactionTemplate.category).label,
@@ -6048,7 +6427,7 @@ function resolveCore(intent, ctx) {
 				due: dayMonth(r.nextDueDate),
 				posts: r.autoConfirm ? "automatically" : "after you approve it"
 			});
-			if (!upcoming.length && !awaiting.length) return {
+			if (!upcoming.length && !awaiting.length && !(monthScope ? loansThisMonth : loansThisWeek).length) return {
 				kind: "interpret",
 				outcome: "ok",
 				facts: {
@@ -6061,36 +6440,40 @@ function resolveCore(intent, ctx) {
 					detail: "Add a recurring schedule to see what is due."
 				}
 			};
-			const weekTotal = thisWeek.reduce((s, r) => s + (r.transactionTemplate.amount || 0), 0);
-			const monthTotal = restOfMonth.reduce((s, r) => s + (r.transactionTemplate.amount || 0), 0);
+			const loanSum = (ds) => ds.reduce((s, d) => s + d.minimumPayment, 0);
+			const weekTotal = thisWeek.reduce((s, r) => s + (r.transactionTemplate.amount || 0), 0) + loanSum(loansThisWeek);
+			const monthTotal = restOfMonth.reduce((s, r) => s + (r.transactionTemplate.amount || 0), 0) + loanSum(loansThisMonth);
 			const soon = (monthScope ? restOfMonth : upcoming).slice(0, 3);
-			const detail = soon.map((r) => `${r.transactionTemplate.description || getCat(r.transactionTemplate.category).label} (${dayMonth(r.nextDueDate)})`).join(", ");
-			if (monthScope) return {
-				kind: "interpret",
-				outcome: "ok",
-				facts: {
-					question_is_about: "the rest of this month (today to month-end); answer for that period only",
-					still_due_this_month: restOfMonth.map(billFact),
-					still_due_this_month_count: String(restOfMonth.length),
-					total_still_due_this_month: restOfMonth.length ? money(monthTotal, ctx) : "nothing left to pay this month",
-					...awaiting.length ? { overdue_waiting_for_your_approval: awaiting.map(billFact) } : {}
-				},
-				analysis: [restOfMonth.length ? `Found ${restOfMonth.length} ${restOfMonth.length === 1 ? "bill" : "bills"} still due before month-end` : "Nothing left to pay before month-end", ...awaiting.length ? [`${awaiting.length} past due and waiting for your approval`] : []],
-				vars: restOfMonth.length ? {
-					headline: `${restOfMonth.length} bill${restOfMonth.length === 1 ? "" : "s"} still to pay this month, ${money(monthTotal, ctx)} in all.`,
-					detail
-				} : {
-					headline: "Nothing left to pay this month.",
-					detail: "Every bill for this month is paid or posted."
-				}
-			};
+			const detail = [...soon.map((r) => `${r.transactionTemplate.description || getCat(r.transactionTemplate.category).label} (${dayMonth(r.nextDueDate)})`), ...(monthScope ? loansThisMonth : loansThisWeek).map((d) => `${d.name} loan payment (${dayMonth(d.dueDate)})`)].join(", ");
+			if (monthScope) {
+				const count = restOfMonth.length + loansThisMonth.length;
+				return {
+					kind: "interpret",
+					outcome: "ok",
+					facts: {
+						question_is_about: "the rest of this month (today to month-end); answer for that period only",
+						still_due_this_month: [...restOfMonth.map(billFact), ...loansThisMonth.map(loanFact)],
+						still_due_this_month_count: String(count),
+						total_still_due_this_month: count ? money(monthTotal, ctx) : "nothing left to pay this month",
+						...awaiting.length ? { overdue_waiting_for_your_approval: awaiting.map(billFact) } : {}
+					},
+					analysis: [count ? `Found ${count} ${count === 1 ? "payment" : "payments"} still due before month-end, loan payments included` : "Nothing left to pay before month-end", ...awaiting.length ? [`${awaiting.length} past due and waiting for your approval`] : []],
+					vars: count ? {
+						headline: `${count} payment${count === 1 ? "" : "s"} still to make this month, ${money(monthTotal, ctx)} in all.`,
+						detail
+					} : {
+						headline: "Nothing left to pay this month.",
+						detail: "Every bill for this month is paid or posted."
+					}
+				};
+			}
 			return {
 				kind: "interpret",
 				outcome: "ok",
 				facts: {
-					due_this_week: thisWeek.map(billFact),
-					due_this_week_count: String(thisWeek.length),
-					total_due_this_week: !thisWeek.length ? "nothing due this week" : money(weekTotal, ctx),
+					due_this_week: [...thisWeek.map(billFact), ...loansThisWeek.map(loanFact)],
+					due_this_week_count: String(thisWeek.length + loansThisWeek.length),
+					total_due_this_week: !(thisWeek.length + loansThisWeek.length) ? "nothing due this week" : money(weekTotal, ctx),
 					upcoming_soonest_first: soon.map(billFact),
 					...awaiting.length ? { overdue_waiting_for_your_approval: awaiting.map(billFact) } : {}
 				},
@@ -6285,22 +6668,26 @@ function resolveCore(intent, ctx) {
 		}
 		case "forecast.prescriptive": {
 			const target = e.amount;
-			const period = monthAsked(e, ctx);
+			let period = monthAsked(e, ctx);
 			if (!period) return needsPeriod("forecast", statedPeriod(e), "this month or a named past month");
+			if (!statedPeriod(e) && period.isCurrent && !Object.keys(spendByCategory(ctx.transactions, period.monthKey, cur(ctx), ctx.rates)).length) period = resolvePeriod("last month", wallClock(ctx.tz)) ?? period;
 			const mk = period.monthKey;
 			const spend = spendByCategory(ctx.transactions, mk, cur(ctx), ctx.rates);
 			let best = null;
 			let basis = "above_usual";
+			const breakdown = categoryBreakdown(ctx, mk);
 			for (const [c, amt] of Object.entries(spend)) {
-				if (NEEDS_WANTS_MAP[c] !== "want") continue;
-				const over = amt - categoryRollingAvg(ctx, c, 3, mk);
+				if (NEEDS_WANTS_MAP[c] !== "want" || FIXED_COMMITMENTS.has(c)) continue;
+				const avg = categoryRollingAvg(ctx, c, 3, mk);
+				if (avg <= 0) continue;
+				const over = amt - avg;
 				if (over > 0 && (!best || over > best.over)) best = {
 					cat: c,
 					over
 				};
 			}
 			if (!best) {
-				const top = Object.entries(spend).filter(([c]) => NEEDS_WANTS_MAP[c] === "want").sort(([, a], [, b]) => b - a)[0];
+				const top = Object.entries(spend).filter(([c]) => NEEDS_WANTS_MAP[c] === "want" && !FIXED_COMMITMENTS.has(c) && Number(breakdown.find((r) => r.category === getCat(c).label)?.entries ?? 0) >= 3).sort(([, a], [, b]) => b - a)[0];
 				if (top) {
 					best = {
 						cat: top[0],
@@ -6309,7 +6696,6 @@ function resolveCore(intent, ctx) {
 					basis = "total_spent";
 				}
 			}
-			const breakdown = categoryBreakdown(ctx, mk);
 			const when = period.isCurrent ? "this month" : period.label;
 			const prescriptiveFacts = {
 				savings_goal: target ? money(target, ctx) : "not specified",
@@ -6328,7 +6714,7 @@ function resolveCore(intent, ctx) {
 				vars: { months: "0" },
 				facts: {
 					...prescriptiveFacts,
-					note: `no discretionary spending recorded ${when}`
+					note: `no discretionary category is above its usual month ${when}, and no discretionary habit to trim: a one-off purchase is not a pattern to cut. The bigger lever is the position: cushion, savings rate and the highest-rate debt`
 				},
 				analysis: [
 					positionRead,
@@ -6383,7 +6769,7 @@ function resolveCore(intent, ctx) {
 			const comparison = isCurrent ? samePointFacts(ctx, r.spending) : r.usual != null ? {
 				usual_month_spending: money(r.usual, ctx),
 				usual_is: `the average of ${baselineLabel(r.usualMonths)}`,
-				spending_compared_with_usual: signedMoney(r.spending - r.usual, ctx, "above", "below")
+				spending_compared_with_usual: `spending was ${signedMoney(r.spending - r.usual, ctx, "above", "below")} the usual month (this compares spending, not savings)`
 			} : { usual_month_spending: "no earlier month to compare with yet" };
 			return {
 				kind: "interpret",
@@ -6795,7 +7181,58 @@ const INTENT_LABEL = {
 	"capture.debt": "adding a debt",
 	"act.entry": "changing an entry"
 };
+/**
+* v10.150.1 (owner's Pip review, 11 Dec 2026) — "This isn't matching the 40825 you mentioned earlier" was answered
+* "this matches exactly". A message saying the figures don't agree re-answers the previous question from the entries,
+* says so first, and never claims they match.
+*/
+const MISMATCH_WORDS = /\b(doesn'?t|does not|isn'?t|is not|don'?t|do not|not|aren'?t|are not) (match|matching|add up|adding up|tally|tallying|agree|line up)\b|\bmismatch(es|ed)?\b|\bdon'?t add up\b|\bwrong (total|figure|number|amount)s?\b/;
+function isMismatchComplaint(utterance) {
+	return MISMATCH_WORDS.test(normalise(utterance));
+}
+const MISMATCH_PREFIX = "You're right to check. I've worked it out again from your entries:";
+/**
+* v10.150.1 (owner's Pip review) — "check yesterday's transaction" on 26 Nov looked at 11 Nov: the model's date won over
+* the person's own word. A day word in the message (yesterday, today, this week, last week, the last N days; "let
+* week" too) decides the period for a lookup or a "why".
+*/
+const DAY_WORDS = [
+	[/\bday before yesterday\b/, () => ""],
+	[/\b(yesterday|yday|yesterdays)\b/, () => "yesterday"],
+	[/\b(today|todays|tonight)\b/, () => "today"],
+	[/\b(last|previous|past|lst|let|las) week\b/, () => "last week"],
+	[/\bthis week\b/, () => "this week"],
+	[/\b(?:last|past) (\d{1,2}) days\b/, (m) => `last ${m[1]} days`]
+];
+function withPeriodFromWords(intent, utterance) {
+	if (intent.id !== "interpret.lookup" && intent.id !== "interpret.diagnostic") return intent;
+	const t = normalise(utterance).replace(/'/g, "");
+	for (const [re, word] of DAY_WORDS) {
+		const m = re.exec(t);
+		if (!m) continue;
+		const period = word(m);
+		if (!period) return intent;
+		const { date: _date, ...rest } = intent.entities;
+		return {
+			...intent,
+			entities: {
+				...rest,
+				period
+			}
+		};
+	}
+	return intent;
+}
 async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), seed = Date.now(), onProgress, prevAllowed = [], earlier = []) {
+	const reask = earlier.length > 0 && isMismatchComplaint(utterance);
+	const turn = await runAssistantTurn(utterance, ctx, backend, seed, onProgress, prevAllowed, earlier, reask);
+	if (!reask || turn.clarify) return turn;
+	return {
+		...turn,
+		reply: `${MISMATCH_PREFIX}\n${turn.reply}`
+	};
+}
+async function runAssistantTurn(utterance, ctx, backend = selectAssistantBackend(), seed = Date.now(), onProgress, prevAllowed = [], earlier = [], reask = false) {
 	const quick = quickReply(utterance, ctx);
 	if (quick) return {
 		reply: quick.reply,
@@ -6809,7 +7246,7 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 	if (!backend) return unavailableTurn("not_configured");
 	onProgress?.("Understanding your question");
 	const lastTurn = earlier[earlier.length - 1];
-	const rephraseOnly = !!lastTurn && isRephraseOnly(utterance);
+	const rephraseOnly = !!lastTurn && (reask || isRephraseOnly(utterance));
 	let intent;
 	try {
 		intent = rephraseOnly ? await backend.classifyIntent(lastTurn.question, ctx, earlier.slice(0, -1)) : await backend.classifyIntent(utterance, ctx, earlier);
@@ -6843,6 +7280,7 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 			simpler: true
 		}
 	};
+	intent = withPeriodFromWords(intent, asked);
 	const gated = intent.bucket !== "none" && !isAskVyactBucketEnabled(intent.bucket);
 	const effective = gated ? {
 		...intent,
@@ -6902,14 +7340,28 @@ async function runAssistant(utterance, ctx, backend = selectAssistantBackend(), 
 			allowedFigures: [...new Set(list.match(/\d[\d,]*(?:\.\d+)?/g) ?? [])]
 		};
 	}
-	if (result.outcome === "no_category_entries") return {
+	if (result.outcome === "no_category_entries" || result.outcome === "loan_payments" || result.outcome === "payoff_plan") return {
 		reply: String(result.vars.message),
 		bucket: effective.bucket,
 		intentId: effective.id,
 		clarify: false,
 		chips: normaliseChips(result.chips),
-		allowedFigures: []
+		allowedFigures: [...new Set(String(result.vars.message).match(/\d[\d,]*(?:\.\d+)?/g) ?? [])]
 	};
+	if (effective.id === "interpret.debts") {
+		const missing = missingDebtReply(ctx, asked);
+		if (missing) return {
+			reply: missing,
+			bucket: effective.bucket,
+			intentId: effective.id,
+			clarify: true,
+			allowedFigures: [],
+			chips: normaliseChips([{
+				label: "List my debts",
+				prompt: "list all my debts"
+			}])
+		};
+	}
 	if (result.kind === "capture" && result.outcome === "proposed" && result.action) return {
 		reply: proposalAcknowledgement(result.action, ctx),
 		bucket: effective.bucket,

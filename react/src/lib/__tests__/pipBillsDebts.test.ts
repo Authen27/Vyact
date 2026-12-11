@@ -111,7 +111,8 @@ describe('an overdraft is a line of credit (v10.143.0)', () => {
     const a = r.action as Extract<NonNullable<typeof r.action>, { kind: 'debt' }>;
     expect([a.name, a.amount, a.emi, a.debtType]).toEqual(['Bajaj Finance overdraft', 900000, 12450, 'line_of_credit']);
     expect(a.nextDue).toMatch(/^\d{4}-\d{2}-05$/);
-    expect(a.rate).toBeUndefined();
+    // v10.150.1 (owner's Pip review): the rate is worked out from the interest paid: 12,450 × 12 ÷ 9,00,000 ≈ 16.6%.
+    expect([a.rate, a.rateFromInterest]).toEqual([16.6, true]);
     expect(resolve(ask('capture.debt', { text: 'borrowed 2 lakh from dad', amount: 200000, counterparty: 'dad' }), ctxFor()).action)
       .toMatchObject({ debtType: 'family', name: 'Dad' });
   });

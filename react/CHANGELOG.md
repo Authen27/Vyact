@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.150.0`** (consumer)
+> **Current production version: `v10.150.1`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,26 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.150 — Fix it where you see it, and progress you can feel
+
+### v10.150.1 — Pip, after the owner's review of their own chats *(2026-12-11)*
+
+Thirty conversations since 24 Nov, reviewed; the wrong answers fixed in code, not left to the model.
+- **Loan figures agree.** A list of loan payments shows each payment once (interest + principal) and adds up to the
+  same total Pip gives; "this doesn't match" re-works the previous question from your entries, says so, and never
+  claims the figures agree.
+- **The question asked is answered.** "Show me all…", "list…" and "what were the … payments" get the entries; "advise
+  a payback plan… daily 1k?" gets a payoff plan; "bills this month" covers the month, loan payments included; "what
+  date is today" gets the date.
+- **A payoff planner.** Extra a day, week or month becomes a monthly prepayment on the loan that costs most (or your
+  chosen strategy), with when each loan clears and the interest saved, and why the plan starts where it does.
+- **Loan payments are commitments.** Never "above usual", never the "biggest rise", never a place to cut; "why so
+  high" names a loan that's new in your records or a prepayment. Cut-back tips need a habit, not one purchase, and
+  early in a month Pip looks at last month instead of saying "no spending".
+- **Your words decide the day.** "Yesterday", "today", "last week" (even "let week") and "the last N days" win over
+  a misread date.
+- **Smaller:** a debt you mention that isn't recorded is offered to be added; an overdraft takes its lender's name
+  and its rate from the interest you pay; the month review no longer mixes saving and spending; chips use names,
+  not ids.
 
 ### v10.150.0 — The open v10.149 items *(2026-12-11)*
 

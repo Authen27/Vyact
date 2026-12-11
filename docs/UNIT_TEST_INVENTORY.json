@@ -2329,6 +2329,33 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipReview1211.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 16,
+      "tests": [
+        "1 · loan totals and lists agree, and a \"doesn't match\" is rechecked PR-001 · \"show me all loan payments this month\": one line per payment, interest + principal, adding up to the total",
+        "1 · loan totals and lists agree, and a \"doesn't match\" is rechecked PR-002 · \"how much on loans this month\": the same total, per loan, no \"more than usual\", no model",
+        "1 · loan totals and lists agree, and a \"doesn't match\" is rechecked PR-003 · \"this isn't matching what you said earlier\": the previous question answered again, said first, never \"matches\"",
+        "2 · the question asked is the one answered PR-004 · \"advise a payback plan… can I do daily 1k payments?\": a payoff plan, worked out, highest rate first",
+        "2 · the question asked is the one answered PR-005 · a plan with no amount asks for one (and says which loan goes first); \"prepay or keep it?\" is not a plan",
+        "2 · the question asked is the one answered PR-006 · the simulation: an interest-only loan never clears; extra money clears it, then rolls on",
+        "2 · the question asked is the one answered PR-007 · \"what bills do I still have to pay this month?\" (no period from the model): the month, loans included",
+        "2 · the question asked is the one answered PR-008 · \"what about the Bajaj OD I told you about?\" when it isn't recorded: offered to be added",
+        "2 · the question asked is the one answered PR-009 · \"what date is today..\": the date, not a spending line",
+        "3 · loan payments are commitments, not spending to cut PR-010 · \"why is my loan payment spending so high\": per loan, the newly recorded overdraft named, no \"%\" rise",
+        "3 · loan payments are commitments, not spending to cut PR-011 · a loan is never \"above usual\", the biggest rise, or a trim",
+        "3 · loan payments are commitments, not spending to cut PR-012 · \"where can I cut back\" with one bike helmet: no trim offered on a single purchase",
+        "3 · loan payments are commitments, not spending to cut PR-013 · \"where can I save money\" with nothing spent yet this month: last month is looked at",
+        "3 · loan payments are commitments, not spending to cut PR-014 · the review says spending was above or below the usual month, never \"saved … more than you spend\"; chips use names",
+        "4 · the day in the person's words wins PR-015 · \"check yesterday's transaction\" with the model's wrong date → yesterday; \"let week\" → last week",
+        "5 · a new overdraft is named by its lender, with its rate from the interest paid PR-016 · \"At Bajaj Finance, I have an overdraft… I pay about 12450 interest every month on the 5th\""
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipThrottleFixes.test.ts",
       "feature": "Pip confirmed actions",
       "availability": "conditional",
