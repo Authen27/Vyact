@@ -147,6 +147,10 @@ export interface AssistantTurn {
    * as a button; WhatsApp never gets one (no links there, so the reply names where to look).
    */
   link?: { label: string; to: string };
+  /** v10.152.0 (Pip learning P1) — why no answer could be given, for the friction signals (no text). */
+  unavailable?: UnavailableReason | 'limit';
+  /** v10.152.0 — true when the model wrote the reply; false/absent when the app wrote it in code. */
+  phrased?: boolean;
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
@@ -686,6 +690,11 @@ function unsupportedReply(text: string): string {
 const REPHRASE_WORDS = /\b(rephrase|re-phrase|confusing|confused|simpler|simply|plain(er)? (words|english)|say (that|it) again|explain (that|it) again|didn'?t (get|understand)|don'?t understand|not clear|unclear)\b/;
 
 /** v10.145.2 — a message that only asks for the last answer again: rephrase words, no figure, and short. */
+/** v10.152.0 — the message asks for the last answer again, more simply (a friction signal). */
+export function asksToRephrase(utterance: string): boolean {
+  return REPHRASE_WORDS.test(normalise(utterance));
+}
+
 export function isRephraseOnly(utterance: string): boolean {
   const t = normalise(utterance);
   return REPHRASE_WORDS.test(t) && !/\d/.test(t) && t.split(' ').filter(Boolean).length <= 14;
@@ -3086,6 +3095,7 @@ async function runAssistantTurn(
       chips: normaliseChips(result.chips),
       clarify: true,
       allowedFigures: [],
+      resolved: { outcome: 'needs_category' },
     };
   }
   // v10.143.0 (owner, 22 Nov 2026) — a request Pip can't carry out is said plainly first, with what does work,
@@ -3136,6 +3146,7 @@ async function runAssistantTurn(
     allowedFigures: figuresAllowedBy(result),
     // v10.47.0 — what resolve() decided, for a channel that renders a fixed card.
     resolved: { outcome: result.outcome, ...(result.amounts ? { amounts: result.amounts } : {}) },
+    phrased: true,
   };
 }
 
@@ -3169,7 +3180,7 @@ export function limitCopy(limit: ModelLimitError['limit'], retryAfterSec: number
 }
 
 function limitTurn(err: ModelLimitError): AssistantTurn {
-  return { reply: limitCopy(err.limit, err.retryAfterSec), bucket: 'none', intentId: 'unavailable', clarify: true };
+  return { reply: limitCopy(err.limit, err.retryAfterSec), bucket: 'none', intentId: 'unavailable', clarify: true, unavailable: 'limit' };
 }
 
 function unavailableTurn(reason: UnavailableReason): AssistantTurn {
@@ -3178,6 +3189,7 @@ function unavailableTurn(reason: UnavailableReason): AssistantTurn {
     bucket: 'none',
     intentId: 'unavailable',
     clarify: true,
+    unavailable: reason,
   };
 }
 

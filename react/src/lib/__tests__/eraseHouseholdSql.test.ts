@@ -182,7 +182,9 @@ describe('erase_household_data', () => {
   it('XC-PRV-08-002 - every household table is either erased or explicitly kept', () => {
     // Tables keyed by a household that are NOT the household's money or words (owner, 13 Oct 2026).
     const KEEP = ['memberships', 'invitations', 'subscriptions', 'whatsapp_identities', 'whatsapp_verification_otps',
-      'push_subscriptions', 'ai_usage', 'ai_feedback', 'exchange_rates'];
+      'push_subscriptions', 'ai_usage', 'ai_feedback', 'exchange_rates',
+      // v10.152.0: Pip turn codes (no words, no money), like ai_usage; gone after 180 days anyway.
+      'pip_turns'];
     const tables = new Set<string>();
     const re = /create table (?:if not exists )?(?:public\.)?([a-z_]+)\s*\(([\s\S]*?)\n\);/gi;
     let m: RegExpExecArray | null;

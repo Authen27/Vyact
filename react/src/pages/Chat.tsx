@@ -15,6 +15,7 @@ import type { AssistantChip } from '../lib/askVyactResponses';
 import { logAiUsage, classifyIntent, createTurnTimer } from '../lib/aiUsage';
 import { saveFeedback } from '../lib/aiFeedback';
 import { recordPipTurn } from '../lib/pipTranscript';
+import { addTurnSignals, cardEdits, DOWN_REASONS, recordTurnSignals, turnSignals, type PipSignal } from '../lib/pipSignals';
 import { track } from '../lib/analytics';
 import { isCloudEnabled } from '../lib/supabase';
 import { useCategoryClassifications } from '../lib/categorization';
@@ -48,6 +49,8 @@ type ChatRow = ChatMessage & {
   failedQuestion?: string;
   /** v10.147.0 (UX audit F) — a system message (Pip off or unreachable), not an answer: no 👍/👎 to rate. */
   system?: boolean;
+  /** v10.152.0 — the reason picked after 👎 (a code; the person's words are never kept). */
+  downReason?: PipSignal;
 };
 
 /** Aurora 4.0 P2 / PIP3 — the standard raised chip (the examples and the follow-ups look alike). */
@@ -159,6 +162,10 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
    * turn resolves and cannot go stale — the transcript copy stays for persistence.
    */
   const lastAllowedRef = useRef<string[]>([]);
+  /** v10.152.0 (Pip learning P1) — the previous turn's intent, to notice the same question asked again. */
+  const lastIntentRef = useRef<string | undefined>(undefined);
+  /** v10.152.0 — cards already reported as left unsaved, so each is counted once. */
+  const abandonedRef = useRef<Set<string>>(new Set());
   /** v10.54.0 — turns the person stopped (Stop, or New chat). A stopped turn writes nothing more. */
   const cancelledTurns = useRef(new Set<string>());
   /** W8a (audit FE-PIP-16) — the in-flight turn's model calls; Stop, New chat and leaving the chat abort them. */
@@ -286,6 +293,13 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     // send during an in-flight stream is refused and can never interleave rows.
     if (!question.trim() || activeTurn) return;
     const userMsg: ChatMessage = { role: 'user', content: question };
+    for (const row of history) {
+      const open = (row.capture && !row.capture.saved && !row.capture.cancelled) || (row.action && !row.action.status);
+      if (open && row.turnId && !abandonedRef.current.has(row.turnId)) {
+        abandonedRef.current.add(row.turnId);
+        void addTurnSignals(householdId, row.turnId, ['card_abandoned']);
+      }
+    }
     // v10.36 — the reply row is created at the START of the turn rather than
     // after it, so its analysis steps can be printed live while the model works.
     // Every later write targets this row by turnId (audit 6.5): a message
@@ -346,12 +360,20 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
             .find(m => m.role === 'assistant' && m.allowedFigures?.length)?.allowedFigures ?? [];
         // v10.143.0 (owner, 22 Nov 2026) — the conversation so far, so a follow-up ("the amount is in the
         // schedule", "yes", "it was 1179") is understood. New chat starts with none.
-        const turn = await runAssistant(question, ctx, assistantBackend, Date.now(), addStep, prevAllowed, earlierTurns(history));
+        const earlier = earlierTurns(history);
+        const turn = await runAssistant(question, ctx, assistantBackend, Date.now(), addStep, prevAllowed, earlier);
         const stopped = cancelledTurns.current.has(turnId);
         if (!stopped) lastAllowedRef.current = turn.allowedFigures ?? [];
         const outcome = turn.intentId === 'unavailable' ? 'error'
           : turn.clarify ? 'clarify'
           : turn.intentId === 'fallback' ? 'fallback' : 'ok';
+        // v10.152.0 (Pip learning P1) — the turn's codes: intent, outcome, who wrote it, what went wrong. No text.
+        if (!stopped) {
+          void recordTurnSignals({ householdId, turnId, intent: turn.intentId, outcome: turn.resolved?.outcome ?? outcome,
+            answeredBy: turn.phrased ? 'model' : 'code', signals: turnSignals(question, turn, earlier, lastIntentRef.current),
+            latencyMs: Date.now() - startedAt });
+          lastIntentRef.current = turn.intentId;
+        }
         void logAiUsage({
           householdId, text: question, surface: 'chat',
           backend: assistantBackend?.id ?? 'llm',
@@ -414,6 +436,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
         outcome: 'error', latencyMs: Date.now() - startedAt, stageMs: timer.stages(),
       });
       void recordPipTurn({ householdId, turnId, question, answer: '', intent: 'error', outcome: 'error' });
+      void recordTurnSignals({ householdId, turnId, intent: 'error', outcome: 'error', answeredBy: 'code', signals: ['unavailable'], latencyMs: Date.now() - startedAt });
       // Aurora 4.0 PIP1 — never the raw error ("Error: Failed to fetch"): say nothing was saved, offer
       // Try again, and keep the question in the box. The technical detail goes to the console only.
       console.warn('Pip turn failed', e);
@@ -594,12 +617,13 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
   }
 
   /** v10.141.0 — what the person did with a card, on the staff Pip transcript (when it is on). */
-  function noteCardOutcome(i: number, outcome: 'saved' | 'cancelled') {
+  function noteCardOutcome(i: number, outcome: 'saved' | 'cancelled', extra: PipSignal[] = []) {
     const m = history[i];
     if (!m?.turnId) return;
     const what = m.action ? `[proposed: ${JSON.stringify(m.action.proposal)}]` : m.capture ? `[capture: ${JSON.stringify(m.capture.seed)}]` : '';
     void recordPipTurn({ householdId, turnId: m.turnId, question: questionFor(i), answer: `${m.content}\n${what}`,
       intent: '', outcome: `card_${outcome}` });
+    void addTurnSignals(householdId, m.turnId, [outcome === 'saved' ? 'card_saved' : 'card_cancelled', ...extra]);
   }
 
   /** The question an answer replied to — read only to classify its intent. */
@@ -627,6 +651,15 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     const question = questionFor(i);
     track('ask_feedback', { rating: next === 1 ? 'up' : next === -1 ? 'down' : 'none', intent: classifyIntent(question) });
     if (m.turnId) void saveFeedback({ householdId, turnId: m.turnId, rating: next, question, answerLength: m.content.length });
+    if (m.turnId && next) void addTurnSignals(householdId, m.turnId, [next === 1 ? 'thumbs_up' : 'thumbs_down']);
+  }
+
+  /** v10.152.0 — the one-tap reason after 👎: a code, never words. */
+  function giveDownReason(i: number, code: PipSignal) {
+    const m = history[i];
+    if (!m?.turnId) return;
+    setHistory(h => h.map((row, idx) => (idx === i ? { ...row, downReason: code } : row)));
+    void addTurnSignals(householdId, m.turnId, [code]);
   }
 
   // v10.54.0 — the WhatsApp entry point lives in Pip itself (no trip to Settings).
@@ -821,8 +854,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                   onEdit={() => { const seed = m.capture!.seed; if (embedded) closeAsk(); openAddTxn(seed); }} />
               ) : (
                 <CaptureCard seed={m.capture.seed} saved={!!m.capture.saved}
-                  onSaved={edited => { noteCardOutcome(i, 'saved'); patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, seed: edited, saved: true } } : row)); }}
-                  onEdit={edited => { if (embedded) closeAsk(); openAddTxn(edited); }} />
+                  onSaved={edited => { noteCardOutcome(i, 'saved', cardEdits(m.capture!.seed, edited)); patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, seed: edited, saved: true } } : row)); }}
+                  onEdit={edited => { if (m.turnId) void addTurnSignals(householdId, m.turnId, ['card_to_form', ...cardEdits(m.capture!.seed, edited)]); if (embedded) closeAsk(); openAddTxn(edited); }} />
               ))}
               {m.action && !streaming && (
                 <ActionCard action={m.action.proposal} status={m.action.status}
@@ -858,6 +891,23 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                   </button>
                   </>}
                 </div>
+              )}
+              {answered && m.feedback === -1 && !m.downReason && m.turnId && (
+                <div className="mt-1.5 ml-1" data-testid="ask-down-reasons">
+                  <p className="text-meta text-ink-dim mb-1">What went wrong? It helps Pip get better.</p>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="What went wrong">
+                    {DOWN_REASONS.map(r => (
+                      <button key={r.code} type="button" onClick={() => giveDownReason(i, r.code)}
+                        className="min-h-[36px] px-3 rounded-full text-meta font-medium text-ink-mid hover:text-ink"
+                        style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
+                        {r.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {answered && m.downReason && (
+                <p className="mt-1 ml-1 text-meta text-ink-dim" role="status">Thanks, noted.</p>
               )}
               {m.role === 'assistant' && m.link && !m.pending && (
                 <div className="mt-2.5">
