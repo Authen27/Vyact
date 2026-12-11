@@ -3507,6 +3507,27 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/uxAudit150.test.tsx",
+      "feature": "v10.150 open items (Pip card edits, debt milestone, range name, loan wording)",
+      "availability": "available",
+      "layer": "contract-unit",
+      "owner": "CaptureCard / debtMilestone / reportRange / constants",
+      "count": 10,
+      "tests": [
+        "Finding 10 · Pip's proposal is edited on the card UXA150-PIP-001 · an expense card shows amount, category and date as chips with names that say \"change\"",
+        "Finding 10 · Pip's proposal is edited on the card UXA150-PIP-002 · a transfer has no category chip; an investment keeps the form",
+        "Finding 10 · Pip's proposal is edited on the card UXA150-PIP-003 · Save writes the edited values; the receipt and \"Edit in form\" carry them",
+        "Finding 7 · the debt milestone, once UXA150-DM-001 · a loan paid off with a recent payment is the moment; one paid off long ago is not",
+        "Finding 7 · the debt milestone, once UXA150-DM-002 · crossing half of what was borrowed, with a recent payment",
+        "Finding 7 · the debt milestone, once UXA150-DM-003 · a clear date that moved earlier is \"sooner\"; the last-clearing loan speaks of the debt-free date",
+        "Finding 7 · the debt milestone, once UXA150-DM-004 · no moment from a first visit, a later date, or estimated terms",
+        "Finding 7 · the debt milestone, once UXA150-DM-005 · the card sits on Debts and every ignored storage error says why",
+        "Global wording · the loan-payment category UXA150-WORD-001 · the category reads \"Loan payment\" in the app and in the server copies (id unchanged)",
+        "Reports · a custom range ending today has a name UXA150-RPT-001 · \"Last 60 days\", \"Since …\", \"Today\", or nothing when it ends on another day"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/v91.test.ts",
       "feature": "Recurring and budgets",
       "availability": "available",
