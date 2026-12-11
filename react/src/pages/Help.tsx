@@ -46,6 +46,28 @@ export default function Help() {
       {/* v10.148.0 (desktop templates) — a section menu beside one 720px column from 1024px up; phones keep the column. */}
       <SettingsShape navLabel="Help sections" sections={helpSections}>
 
+      {/* v10.149.0 (owner critique #3) — search is one field at the top, as in any help centre: it was a 267px card
+          (heading, field, an idle "23 answers" count and a row of links) below "Your next step". The topic links
+          stay on phones as one scrolling row; the section menu beside the column does that job from 1024px. */}
+      <div role="search" className="mb-6">
+        <div className="relative">
+          <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-dim pointer-events-none" />
+          <Input type="search" value={query} placeholder="Search Help: cash, split, sync…" aria-label="Search Help & Guide"
+            onChange={event => setQuery(event.target.value)} autoComplete="off" className="!pl-9" />
+        </div>
+        <div className="flex items-center justify-between gap-3 mt-1.5">
+          <p role="status" className="text-meta text-ink-dim">
+            {searching ? `${filtered.length} matching ${filtered.length === 1 ? 'answer' : 'answers'}` : ''}
+          </p>
+          {searching && <Button variant="ghost" onClick={() => setQuery('')}><X size={14} aria-hidden /> Clear search</Button>}
+        </div>
+        {!searching && <nav aria-label="Help topics" className="lg:hidden flex gap-2 overflow-x-auto -mx-1 px-1 [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
+          {GROUPS.map(group => <a key={group} href={`#help-${group.toLowerCase().replace(/ /g, '-')}`}
+            className="flex-shrink-0 inline-flex items-center min-h-[36px] px-3.5 rounded-full text-small font-medium text-ink-mid"
+            style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>{group}</a>)}
+        </nav>}
+      </div>
+
       <h2 id="help-start" className="display-italic text-headline text-ink mb-3 scroll-mt-36">Your next step</h2>
       <Panel className="mb-6">
         <div className="grid sm:grid-cols-3">
@@ -64,23 +86,6 @@ export default function Help() {
               <span className="min-w-0"><span className="block font-semibold">{label}</span><span className="block text-small text-ink-mid mt-0.5">{detail}</span></span>
             </Link>
           ))}
-        </div>
-      </Panel>
-
-      <Panel title="Search Help & Guide" className="mb-6">
-        <div className="p-4">
-          <Input type="search" value={query} placeholder="Try cash, split, investment or sync" aria-label="Search Help & Guide"
-            onChange={event => setQuery(event.target.value)} autoComplete="off" />
-          <div className="flex items-center justify-between gap-3 min-h-[44px] mt-1">
-            <p role="status" className="text-meta text-ink-dim flex items-center gap-2"><Search size={14} aria-hidden />
-              {searching ? `${filtered.length} matching ${filtered.length === 1 ? 'answer' : 'answers'}` : `${HELP_TOPICS.length} answers`}
-            </p>
-            {searching && <Button variant="ghost" onClick={() => setQuery('')}><X size={14} aria-hidden /> Clear search</Button>}
-          </div>
-          {!searching && <nav aria-label="Help topics" className="flex flex-wrap gap-x-5 gap-y-1">
-            {GROUPS.map(group => <a key={group} href={`#help-${group.toLowerCase().replace(/ /g, '-')}`}
-              className="text-small font-medium text-coral inline-flex items-center min-h-[44px]">{group}</a>)}
-          </nav>}
         </div>
       </Panel>
 

@@ -541,7 +541,7 @@ export default function SplitFormModal(props: Props) {
       <Modal open={!!confirmItems} onClose={() => setConfirmItems(null)} title="Confirm who this split is with">
         <div className="space-y-3" data-testid="split-confirm">
           {confirmItems?.map(item => (
-            <div key={item.email} className="rounded-md border border-line px-3 py-2.5" style={{ background: 'var(--sunken)' }}>
+            <div key={item.email} className="rounded-r2 border border-line px-3 py-2.5" style={{ background: 'var(--sunken)' }}>
               <p className="text-ink text-body leading-snug">{confirmQuestion(item)}</p>
               {!item.name && (
                 <p className="text-meta text-ink-dim mt-1">They&apos;ll get an email from Vyact with your name, the split and a link to join and settle it.</p>

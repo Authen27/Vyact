@@ -70,7 +70,7 @@ export default function MobileTabBar() {
             background: 'var(--accent)',
             color: 'var(--accent-ink)',
             transform: onPip ? 'none' : 'translateY(-16px)',
-            boxShadow: '0 8px 22px color-mix(in srgb, var(--accent) 45%, transparent), var(--neu-sm)',
+            boxShadow: '0 8px 22px color-mix(in srgb, var(--accent) 30%, transparent), var(--neu-sm)',
           }}
         >
           <Plus className="icon-strong" size={22} />
@@ -83,10 +83,10 @@ export default function MobileTabBar() {
             ✦ keeps Pip's coral, so Ask stands out without looking selected; open, it takes the selected pill. */}
         <button type="button" onClick={openAsk} aria-label="Ask Pip" aria-current={askOn ? 'page' : undefined} className={tabCls} data-testid="tab-ask"
           style={askOn
-            ? { color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)' }
+            ? { color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 10%, transparent)' }
             : { color: 'var(--ff-ink-3)' }}>
           <Sparkles size={20} style={{ color: 'var(--accent-text)' }} />
-          <span className="font-display text-caption font-semibold">Ask</span>
+          <span className="font-display text-[min(0.6875rem,13px)] font-semibold">Ask</span>
         </button>
       </div>
     </nav>
@@ -108,11 +108,11 @@ function TabButton({ tab, on, onClick, className }: {
       /* Board §.m-tab.on — the active tab sits on an accent-tinted pill, not
          just a recolored icon. */
       style={on
-        ? { color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)' }
+        ? { color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 10%, transparent)' }
         : { color: 'var(--ff-ink-3)' }}
     >
       <tab.icon size={20} />
-      <span className="font-display text-caption font-semibold">{tab.label}</span>
+      <span className="font-display text-[min(0.6875rem,13px)] font-semibold">{tab.label}</span>
     </button>
   );
 }

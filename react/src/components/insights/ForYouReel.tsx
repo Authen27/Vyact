@@ -82,7 +82,7 @@ export default function ForYouReel({ cards, startIndex = 0, onClose, onOpenLearn
       <button
         onClick={onClose}
         aria-label="Close insights"
-        className="absolute top-4 right-4 z-20 w-11 h-11 rounded-full bg-ink/10 hover:bg-ink/20 text-ink flex items-center justify-center backdrop-blur-sm"
+        className="absolute top-4 right-4 z-20 w-11 h-11 rounded-full bg-ink/10 hover:bg-ink/15 text-ink flex items-center justify-center backdrop-blur-sm"
       >
         <X size={20} />
       </button>
@@ -90,7 +90,7 @@ export default function ForYouReel({ cards, startIndex = 0, onClose, onOpenLearn
       {/* Progress rail */}
       <div className="absolute top-5 left-4 z-20 flex flex-col gap-1.5">
         {Array.from({ length: total }).map((_, i) => (
-          <span key={i} className={`w-1 rounded-full transition-all ${i === active ? 'h-5 bg-coral' : 'h-2 bg-ink/20'}`} />
+          <span key={i} className={`w-1 rounded-full transition-all ${i === active ? 'h-5 bg-coral' : 'h-2 bg-ink/15'}`} />
         ))}
       </div>
 

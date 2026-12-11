@@ -1,6 +1,7 @@
 // Aurora shell (v10) — top app bar + contextual subnav + ⌘K palette on
 // desktop/tablet; bottom tab bar below sm. Replaces the v6–v9 left sidebar.
 import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
+import PullToRefresh from './PullToRefresh';
 import TopBar from './TopBar';
 import MobileHeader from './MobileHeader';
 import SubNav from './SubNav';
@@ -46,6 +47,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       <TopBar onOpenPalette={() => setPalette(true)} />
       {/* Board M1 — mobile chrome scrolls with the page (no fixed bar). */}
       <MobileHeader onOpenSearch={() => setPalette(true)} />
+      {/* v10.149.0 (interaction audit #4) — phones: pull down at the top of a money list to fetch the latest. */}
+      <PullToRefresh />
       <SubNav />
 
       <main id="main-content" tabIndex={-1} className="relative z-[1] focus:outline-none">

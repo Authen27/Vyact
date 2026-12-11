@@ -81,7 +81,7 @@ export default function EvergreenReel({ cards, startIndex = 0, onClose }: Props)
   return createPortal(
     <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[190] bg-bg outline-none" role="dialog" aria-label="Learn" aria-modal="true">
       <button onClick={onClose} aria-label="Close"
-        className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-ink/10 hover:bg-ink/20 text-ink flex items-center justify-center backdrop-blur-sm">
+        className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-ink/10 hover:bg-ink/15 text-ink flex items-center justify-center backdrop-blur-sm">
         <X size={20} />
       </button>
       {/* Position counter — a compact pill, not one dot per card: with 116

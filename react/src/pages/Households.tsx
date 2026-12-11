@@ -79,7 +79,7 @@ function RoleChip({ role }: { role: AppRole }) {
     : { background: 'var(--sunken)', boxShadow: 'var(--neu-inset)' };
   return (
     <span
-      className={`text-meta font-medium px-2.5 py-1 rounded-pill flex-shrink-0 whitespace-nowrap ${role === 'owner' || role === 'admin' ? '' : 'text-ink-mid'}`}
+      className={`text-meta font-medium px-2.5 py-1 rounded-full flex-shrink-0 whitespace-nowrap ${role === 'owner' || role === 'admin' ? '' : 'text-ink-mid'}`}
       style={style}
     >
       {roleLabel(role)}
@@ -262,7 +262,7 @@ export default function Households() {
                   <span className="text-headline" aria-hidden>{meta.icon}</span>
                 )}
                 {isActive
-                  ? <span className="mono-label px-2 py-0.5 rounded-pill flex-shrink-0" style={{ background: 'color-mix(in srgb, var(--accent) 15%, transparent)', color: 'var(--accent-text)' }}>✓ current</span>
+                  ? <span className="mono-label px-2 py-0.5 rounded-full flex-shrink-0" style={{ background: 'color-mix(in srgb, var(--accent) 16%, transparent)', color: 'var(--accent-text)' }}>✓ current</span>
                   : null}
               </div>
               <div className="font-semibold text-ink mb-0.5">{h.name}</div>
@@ -697,7 +697,7 @@ function InviteModal({ open, householdId, householdName, onClose, onSent }: {
             </Button>
           </div>
 
-          <div className="rounded-md bg-honey/10 border border-honey/30 px-3 py-2 text-small text-ink-mid">
+          <div className="rounded-r2 bg-honey/10 border border-honey/30 px-3 py-2 text-small text-ink-mid">
             <strong className="text-ink">Heads up:</strong> the link is a bearer secret —
             anyone who has it can join the household. Revoke it from the Pending Invitations
             list if you change your mind. Links expire in 14 days.

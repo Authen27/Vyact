@@ -179,6 +179,16 @@ export function formatTime(time?: string): string {
   return normalizeTimeInput(time) ?? '';
 }
 
+/** v10.149.0 (owner critique, open item 1) — a clock time as the household reads it: "2:26 PM" for a US-format
+ *  household, "14:26" otherwise. Stored times stay "HH:MM". */
+export function displayTime(time: string | undefined, dateFormat: 'us' | 'eu' | 'iso' = 'us'): string {
+  const t = normalizeTimeInput(time);
+  if (!t) return '';
+  if (dateFormat !== 'us') return t;
+  const [h, m] = t.split(':').map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
 export function monthName(key: string): string {
   const [y, m] = key.split('-');
   return new Date(Number(y), Number(m) - 1, 1).toLocaleString(undefined, { month: 'short', year: 'numeric' });

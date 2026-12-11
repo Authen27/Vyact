@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { spring as houseSpring, ease as houseEase } from '../lib/motion';
 import {
@@ -50,7 +51,7 @@ type ChatRow = ChatMessage & {
 };
 
 /** Aurora 4.0 P2 / PIP3 — the standard raised chip (the examples and the follow-ups look alike). */
-const CHIP_CLASS = 'inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-pill text-small font-medium max-w-full transition-[box-shadow,color] disabled:opacity-50 disabled:cursor-not-allowed';
+const CHIP_CLASS = 'inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-full text-small font-medium max-w-full transition-[box-shadow,color] disabled:opacity-50 disabled:cursor-not-allowed';
 const CHIP_STYLE = { background: 'var(--canvas)', color: 'hsl(var(--ink))', boxShadow: 'var(--neu-sm)' } as const;
 
 // Minimal Web Speech API shapes (lib.dom doesn't ship these in all TS configs).
@@ -264,6 +265,21 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     setInput(question);
     inputRef.current?.focus();
   }
+
+  // v10.149.0 (interaction audit #6) — arriving from the share sheet (/chat?text=…&title=…): the shared words fill the
+  // box and the URL is cleaned, so a reload does not paste them again. Nothing is sent until the person sends it.
+  const [shareParams, setShareParams] = useSearchParams();
+  useEffect(() => {
+    const shared = [shareParams.get('title'), shareParams.get('text'), shareParams.get('url')]
+      .map(v => (v ?? '').trim()).filter(Boolean);
+    if (!shared.length) return;
+    setInput(prev => prev || [...new Set(shared)].join(' ').slice(0, 1000));
+    const rest = new URLSearchParams(shareParams);
+    for (const k of ['title', 'text', 'url']) rest.delete(k);
+    setShareParams(rest, { replace: true });
+    // Run once per arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function send(question: string) {
     // Audit 6.5 — one turn at a time. `thinking` === activeTurn !== null, so a
@@ -624,12 +640,12 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
     <div className="flex items-center gap-1.5">
       {isCloudEnabled() && (
         <button type="button" onClick={openWhatsApp} aria-label="Chat with Pip on WhatsApp" title="Chat with Pip on WhatsApp"
-          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 rounded-pill border border-line text-small text-ink-mid hover:text-ink hover:border-line2">
+          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 rounded-full border border-line text-small text-ink-mid hover:text-ink hover:border-line2">
           <WhatsAppIcon size={15} className="text-[#25D366]" /> WhatsApp
         </button>
       )}
       <button type="button" onClick={newChat} disabled={history.length === 0 && !thinking} aria-label="New chat" title="New chat"
-        className="btn-secondary inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 !rounded-pill text-small disabled:opacity-40 disabled:cursor-not-allowed">
+        className="btn-secondary inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 !rounded-full text-small disabled:opacity-40 disabled:cursor-not-allowed">
         {/* v10.148.0 (Android UX audit #10) — a real secondary button when it can be used (it read as disabled). */}
         <Plus size={16} aria-hidden /> New chat
       </button>
@@ -660,10 +676,10 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
           {history.length === 0 && proactive && (
             // v10.147.0 (UX audit C): a concern (it offers "want to see why?") is amber; good news is green — the
             // coral warning box used to carry "on track to save 74%".
-            <div className="mb-4 rounded-md p-3 flex items-start gap-3 border" data-tone={proactive.chipPrompt ? 'watch' : 'good'}
+            <div className="mb-4 rounded-r2 p-3 flex items-start gap-3 border" data-tone={proactive.chipPrompt ? 'watch' : 'good'}
               style={{
-                background: `color-mix(in srgb, hsl(var(${proactive.chipPrompt ? '--honey' : '--sage'})) 12%, transparent)`,
-                borderColor: `color-mix(in srgb, hsl(var(${proactive.chipPrompt ? '--honey' : '--sage'})) 35%, transparent)`,
+                background: `color-mix(in srgb, hsl(var(${proactive.chipPrompt ? '--honey' : '--sage'})) 10%, transparent)`,
+                borderColor: `color-mix(in srgb, hsl(var(${proactive.chipPrompt ? '--honey' : '--sage'})) 30%, transparent)`,
               }}>
               <div className="flex-1 text-body text-ink leading-snug">{proactive.text}</div>
               <div className="flex items-center gap-2 shrink-0">
@@ -886,7 +902,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
             <div className="flex items-center gap-2.5 mb-2 px-3 py-2 rounded-r2 well" data-testid="ask-listening" role="status" aria-live="polite">
               <span aria-hidden className="w-2.5 h-2.5 rounded-full flex-shrink-0 animate-pulse" style={{ background: 'hsl(var(--terra))' }} />
               <span className="flex-1 min-w-0 text-small text-ink truncate">{interimText || 'Listening… say what you spent or ask a question'}</span>
-              <button type="button" onClick={stopVoice} className="min-h-[44px] sm:min-h-[36px] px-3 rounded-pill text-small font-medium"
+              <button type="button" onClick={stopVoice} className="min-h-[44px] sm:min-h-[36px] px-3 rounded-full text-small font-medium"
                 style={{ color: 'var(--crit-text)' }}>Stop</button>
             </div>
           )}

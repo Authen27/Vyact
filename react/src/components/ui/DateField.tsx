@@ -8,7 +8,7 @@
 import { CalendarDays } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useStore } from '../../store';
-import { formatDate } from '../../lib/format';
+import { formatDate, today, addDaysISO } from '../../lib/format';
 
 interface Props {
   value: string;
@@ -40,7 +40,11 @@ export default function DateField({
           className={`input h-[44px] py-0 px-3 w-full min-w-0 flex items-center gap-2 num ${value ? 'text-ink' : 'text-ink-dim'}`}
           style={error ? { borderColor: 'hsl(var(--terra))' } : undefined}>
           <CalendarDays aria-hidden size={16} className="text-ink-dim shrink-0" />
-          <span className="truncate">{value ? formatDate(value, dateFormat) : placeholder}</span>
+          {/* v10.149.0 — "Today" / "Yesterday" in place of the date they are (the full date is the title): a half-width
+              field on a phone cannot fit both, and a cut-off date is worse than either. */}
+          <span className="truncate" title={value ? formatDate(value, dateFormat) : undefined}>
+            {value ? (value === today() ? 'Today' : value === addDaysISO(today(), -1) ? 'Yesterday' : formatDate(value, dateFormat)) : placeholder}
+          </span>
         </div>
         <input
           id={id}

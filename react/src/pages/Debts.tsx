@@ -227,8 +227,9 @@ export default function Debts() {
             })}
           </div>
 
-          {/* Desktop — payoff order + the selected loan. */}
-          <div className="hidden lg:grid lg:grid-cols-[minmax(0,440px)_1fr] lg:gap-6 lg:items-start">
+          {/* Desktop — payoff order + the selected loan. v10.149.0: side by side only from xl. Between lg and xl the
+              summary column already takes 340px, and a 440px list left the loan card ~130px wide, one word a line. */}
+          <div className="hidden lg:grid lg:gap-6 lg:items-start xl:grid-cols-[minmax(0,360px)_1fr]">
             <div className="space-y-2">
               <div className="mono-label mb-1">Payoff order</div>
               {sorted.map((d, i) => {
@@ -326,7 +327,7 @@ function LoanCard({ view: v, priority, strategy, money, currency, expanded, show
   const rows = showAllRows ? v.schedule : v.schedule.slice(0, 12);
   return (
     <div className={`rounded-r3 overflow-hidden ${sticky ? 'lg:sticky lg:top-[124px]' : ''}`}
-      style={{ background: 'var(--canvas)', boxShadow: priority ? 'var(--neu), 0 0 0 1.5px color-mix(in srgb, var(--accent) 40%, transparent)' : 'var(--neu-sm)' }}>
+      style={{ background: 'var(--canvas)', boxShadow: priority ? 'var(--neu), 0 0 0 1.5px color-mix(in srgb, var(--accent) 30%, transparent)' : 'var(--neu-sm)' }}>
       {priority && (
         <div className="px-4 py-1.5" style={{ background: 'var(--accent)' }}>
           <span className="text-small font-medium inline-flex items-center gap-1.5" style={{ color: 'var(--accent-ink)' }}>

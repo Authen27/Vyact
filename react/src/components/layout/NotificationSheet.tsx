@@ -10,7 +10,10 @@ import { useStore } from '../../store';
 import PullDownSheet from '../ui/PullDownSheet';
 import PhonePushPrompt from './PhonePushPrompt';
 import { Pip } from './Brand';
-import { NOTIF_META, needsYou, notificationOccurrence, notifTime } from '../../lib/notifications';
+import { NOTIF_LOCKED, NOTIF_META, NOTIF_TYPE_LABEL, needsYou, notificationOccurrence, notifTime } from '../../lib/notifications';
+import OverflowMenu from '../ui/OverflowMenu';
+import { offerUndo } from '../../lib/undoable';
+import type { NotifType } from '../../types';
 import { useInvitationNotifs } from './useInvitationNotifs';
 import { confirmSheet } from '../../lib/confirmSheet';
 import { declineInvitationRequest, joinInvitationRequest, revokeInvitationRequest } from '../../lib/confirmCopy';
@@ -40,6 +43,17 @@ export default function NotificationSheet({ open, onClose }: { open: boolean; on
   const markRead = useStore(s => s.markNotificationRead);
   const markAllRead = useStore(s => s.markAllNotificationsRead);
   const dismiss = useStore(s => s.dismissNotification);
+  // v10.149.0 (interaction audit #9) — feedback that teaches the rule: "fewer like this" from the card itself, with
+  // Undo. Turning a kind off stops new ones (Settings → Notifications holds the same switch); the card goes too.
+  const prefs = useStore(s => s.notificationPrefs);
+  const updatePrefs = useStore(s => s.updateNotificationPrefs);
+  const toastNow = useStore(s => s.toast);
+  function muteKind(n: Notification) {
+    const before = prefs.perType;
+    updatePrefs({ perType: { ...before, [n.type as NotifType]: false } });
+    dismiss(n.id);
+    offerUndo(toastNow, `No more “${NOTIF_TYPE_LABEL[n.type as NotifType]}” notifications`, () => updatePrefs({ perType: before }));
+  }
   const approveRecurring = useStore(s => s.approveRecurring);
   const skipRecurring = useStore(s => s.skipRecurring);
   const debts = useStore(s => s.debts);
@@ -197,7 +211,7 @@ export default function NotificationSheet({ open, onClose }: { open: boolean; on
               <span className="absolute -left-3 top-6 w-[7px] h-[7px] rounded-full" style={{ background: 'var(--accent)' }} aria-label="unread" />
             )}
             {/* Board M2 — read rows drop the tint: sunken inset tile. */}
-            <span className="w-[38px] h-[38px] rounded-xl flex items-center justify-center flex-shrink-0 text-lead"
+            <span className="w-[38px] h-[38px] rounded-r2 flex items-center justify-center flex-shrink-0 text-lead"
               style={n.status === 'read'
                 ? { background: 'var(--sunken)', boxShadow: 'var(--neu-inset)', color: 'var(--ff-ink-3)' }
                 : { background: `color-mix(in srgb, ${n.tint || meta.tint} 16%, transparent)`, color: n.tint || meta.tint }}>
@@ -207,6 +221,14 @@ export default function NotificationSheet({ open, onClose }: { open: boolean; on
               <div className="flex items-baseline gap-2">
                 <div className="flex-1 min-w-0 font-semibold text-body text-ink leading-snug">{n.title}</div>
                 <time dateTime={n.createdAt} data-testid="notif-time" className="flex-shrink-0 text-meta text-ink-dim tabular-nums">{notifTime(n.createdAt)}</time>
+                {!NOTIF_LOCKED.includes(n.type as NotifType) && (
+                  <span className="flex-shrink-0 -my-2" onClick={e => e.stopPropagation()}>
+                    <OverflowMenu label="" ariaLabel={`Options for ${n.title}`} items={[
+                      { label: 'Dismiss', onSelect: () => dismiss(n.id) },
+                      { label: `Turn off “${NOTIF_TYPE_LABEL[n.type as NotifType]}”`, onSelect: () => muteKind(n) },
+                    ]} />
+                  </span>
+                )}
               </div>
               {n.body && <div className="text-small text-ink-mid mt-0.5">{n.body}</div>}
               {n.status === 'unread' && n.actions?.length ? (

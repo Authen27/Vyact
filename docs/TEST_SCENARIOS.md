@@ -25,7 +25,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1697 passing deterministic cases in 202 files. Zero failed, skipped or TODO cases at generation.**
+**1719 passing deterministic cases in 203 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
@@ -40,7 +40,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | react | store-integration | available | 77 |
 | react | store-integration | conditional | 44 |
 | react | unit | available | 505 |
-| react | unit | conditional | 380 |
+| react | unit | conditional | 402 |
 | react | unit | infrastructure | 2 |
 
 ### Executed Files
@@ -232,6 +232,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/uxAudit147.test.ts](../react/src/lib/__tests__/uxAudit147.test.ts) | Pip confirmed actions | unit | conditional | 9 |
 | [react/src/lib/__tests__/uxAudit148.test.ts](../react/src/lib/__tests__/uxAudit148.test.ts) | Pip confirmed actions | unit | conditional | 42 |
 | [react/src/lib/__tests__/uxAudit1481.test.ts](../react/src/lib/__tests__/uxAudit1481.test.ts) | Pip confirmed actions | unit | conditional | 7 |
+| [react/src/lib/__tests__/uxAudit149.test.ts](../react/src/lib/__tests__/uxAudit149.test.ts) | Pip confirmed actions | unit | conditional | 22 |
 | [react/src/lib/__tests__/v91.test.ts](../react/src/lib/__tests__/v91.test.ts) | Recurring and budgets | unit | available | 5 |
 | [react/src/lib/__tests__/w7aAppFixes.test.ts](../react/src/lib/__tests__/w7aAppFixes.test.ts) | Small app fixes (W7a) | unit | available | 13 |
 | [react/src/lib/__tests__/w7bPublicBuild.test.ts](../react/src/lib/__tests__/w7bPublicBuild.test.ts) | Public site and build config (W7b) | contract-unit | available | 7 |

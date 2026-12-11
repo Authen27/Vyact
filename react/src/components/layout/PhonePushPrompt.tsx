@@ -62,7 +62,7 @@ export default function PhonePushPrompt() {
   }
 
   return (
-    <div className="mx-1 mb-3 rounded-xl border border-coral/30 bg-coral/[0.06] px-3.5 py-3 space-y-2" data-testid="phone-push-prompt">
+    <div className="mx-1 mb-3 rounded-r2 border border-coral/30 bg-coral/[0.06] px-3.5 py-3 space-y-2" data-testid="phone-push-prompt">
       <div className="text-body font-semibold text-ink">Get these in your phone's notifications</div>
       <p className="text-small text-ink-dim">
         {iosHint

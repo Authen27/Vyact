@@ -31,7 +31,7 @@ export default function Brand({ size = 26 }: { size?: number }) {
     <Link
       to="/dashboard"
       aria-label="Vyact — go to dashboard"
-      className="flex items-center gap-2 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-coral/40"
+      className="flex items-center gap-2 rounded-r2 focus:outline-none focus-visible:ring-2 focus-visible:ring-coral/40"
     >
       <Pip size={size} />
       <span className="font-display font-semibold text-title leading-none text-ink tracking-tight">

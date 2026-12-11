@@ -67,6 +67,7 @@ export default function CommandPalette({ open, onClose }: Props) {
   const dateFormat = useStore(s => s.profile.dateFormat);
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
+  const narrow = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 639px)').matches;
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, open);
@@ -85,7 +86,7 @@ export default function CommandPalette({ open, onClose }: Props) {
     const out: Item[] = [];
     const quick: Item[] = [
       { key: 'qa-txn', label: 'Add transaction', hint: 'Create', icon: Plus, run: () => openAddTxn(), group: 'Quick actions' },
-      { key: 'qa-budget', label: 'New budget', hint: 'Create', icon: Wallet, run: () => openAddBudget(), group: 'Quick actions' },
+      { key: 'qa-budget', label: 'Add budget', hint: 'Create', icon: Wallet, run: () => openAddBudget(), group: 'Quick actions' },
       { key: 'qa-ask', label: 'Ask Pip', hint: 'AI', icon: Sparkles, run: () => navigate('/chat'), group: 'Quick actions' },
     ];
     const entryItem = (t: Transaction, group: string): Item => {
@@ -165,12 +166,18 @@ export default function CommandPalette({ open, onClose }: Props) {
             ref={inputRef}
             value={q}
             onChange={e => { setQ(e.target.value); setSel(0); }}
-            placeholder="Search entries, bills, budgets, accounts…"
+            // v10.149.0 (owner critique #3) — the long scope line was cut off on phones ("…accour").
+            placeholder={narrow ? 'Search everything…' : 'Search entries, bills, budgets, accounts…'}
             aria-label="Search everything in Vyact, or ask Pip"
             className="flex-1 bg-transparent border-none outline-none text-ink text-lead"
           />
           {/* No keyboard hints on touch screens (H5). */}
-          <span className="kbd-hint mono-label px-2 py-1 rounded-md" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>Esc</span>
+          <span className="kbd-hint text-meta text-ink-dim px-2 py-1 rounded-r2" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>Esc</span>
+          {/* v10.149.0 (owner critique #1) — a phone has no Esc key: the sheet needs a visible way out. */}
+          <button type="button" onClick={onClose} className="sm:hidden flex-shrink-0 min-h-[40px] px-1 text-body font-medium"
+            style={{ color: 'var(--accent-text)' }}>
+            Cancel
+          </button>
         </div>
         <div className="max-h-[380px] overflow-y-auto p-2">
           {items.length === 0 && (
@@ -182,7 +189,7 @@ export default function CommandPalette({ open, onClose }: Props) {
             const active = i === sel;
             return (
               <div key={it.key}>
-                {showGroup && <div className="mono-label px-2.5 pt-2.5 pb-1">{it.group}</div>}
+                {showGroup && <div className="ui-label px-2.5 pt-2.5 pb-1">{it.group}</div>}
                 <button
                   onMouseEnter={() => setSel(i)}
                   onClick={() => { it.run(); onClose(); }}
@@ -190,7 +197,7 @@ export default function CommandPalette({ open, onClose }: Props) {
                   style={active ? { background: 'var(--hoverbg)', boxShadow: 'var(--neu-inset)' } : undefined}
                 >
                   <span
-                    className="w-[30px] h-[30px] rounded-lg flex items-center justify-center flex-shrink-0"
+                    className="w-[30px] h-[30px] rounded-r3 flex items-center justify-center flex-shrink-0"
                     style={active
                       ? { background: 'var(--accent)', color: 'var(--accent-ink)' }
                       : { background: 'var(--canvas)', boxShadow: 'var(--neu-sm)', color: 'var(--ff-ink-2)' }}
@@ -201,7 +208,7 @@ export default function CommandPalette({ open, onClose }: Props) {
                     <span className="block text-lead font-medium text-ink truncate">{it.label}</span>
                     {it.sub && <span className="block text-meta text-ink-dim truncate">{it.sub}</span>}
                   </span>
-                  <span className={it.sub ? 'num text-small text-ink-mid flex-shrink-0' : 'mono-label'}>{it.hint}</span>
+                  <span className={it.sub ? 'num text-small text-ink-mid flex-shrink-0' : 'text-meta text-ink-dim flex-shrink-0'}>{it.hint}</span>
                 </button>
               </div>
             );

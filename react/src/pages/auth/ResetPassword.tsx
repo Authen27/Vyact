@@ -145,7 +145,7 @@ export default function ResetPassword() {
   const ErrorBanner = ({ msg }: { msg: string }) => (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-md border border-terra/30 bg-terra/10 px-3 py-2.5 mb-3 text-body text-terra"
+      className="flex items-start gap-2 rounded-r2 border border-terra/30 bg-terra/10 px-3 py-2.5 mb-3 text-body text-terra"
     >
       <AlertCircle size={16} className="mt-0.5 shrink-0" />
       <span className="leading-snug">{msg}</span>

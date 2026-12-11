@@ -419,7 +419,7 @@ export default function BudgetFormModal(props: Props) {
         </div>
         {remaining < -0.001 && total > 0 && (
           <div role="status" data-testid="budget-over-total" className="mt-2 rounded-r2 px-3 py-2.5 text-small"
-            style={{ background: 'color-mix(in srgb, hsl(var(--honey)) 12%, transparent)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, hsl(var(--honey)) 28%, transparent)' }}>
+            style={{ background: 'color-mix(in srgb, hsl(var(--honey)) 10%, transparent)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, hsl(var(--honey)) 30%, transparent)' }}>
             <p className="text-ink">Allocations are {fmt(-remaining, form.currency)} over the total.</p>
             <div className="flex flex-wrap gap-x-4 mt-1">
               <button type="button" onClick={raiseTotal} className="min-h-[44px] font-medium" style={{ color: 'var(--warn-text)' }}>
@@ -435,7 +435,7 @@ export default function BudgetFormModal(props: Props) {
 
       {/* §4.2 — recurring forecast (read-only, A8) */}
       {forecastTotal > 0 && (
-        <div className="mt-2 rounded-md border border-line bg-bg2 px-3 py-2">
+        <div className="mt-2 rounded-r2 border border-line bg-bg2 px-3 py-2">
           <div className="flex items-center justify-between">
             <span className="text-small text-ink-mid">
               {fmt(Math.round(forecastTotal), form.currency)} already committed via recurring bills and loan EMIs this period
@@ -443,7 +443,7 @@ export default function BudgetFormModal(props: Props) {
             <button type="button" onClick={prefillFromForecast} className="text-coral text-caption hover:underline">Use as allocations</button>
           </div>
           {/* Estimates — shown rounded to whole units; "Use as allocations" applies
-              the same rounded figures. Paise here is noise, not signal. */}
+              the same rounded-sm figures. Paise here is noise, not signal. */}
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
             {Object.entries(forecast).map(([c, amt]) => (
               <span key={c} className="text-caption text-ink-dim">{getCat(c).icon} {fmt(Math.round(amt), form.currency)}</span>

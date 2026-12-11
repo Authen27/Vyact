@@ -86,7 +86,7 @@ function NetTooltip({ active, payload, currency }: {
   const saved = p.net >= 0;
   const flat = p.income === 0 && p.expense === 0;
   return (
-    <div className="rounded-md border border-line bg-bg2 px-3 py-2 shadow-2 text-meta">
+    <div className="rounded-r2 border border-line bg-bg2 px-3 py-2 shadow-2 text-meta">
       <div className="font-semibold text-ink mb-0.5">{p.label}</div>
       {flat ? (
         <div className="text-ink-dim">No activity</div>

@@ -148,7 +148,7 @@ export default function PushNotifications() {
       </label>
 
       {notSetUpHere && !problem && (
-        <div className="rounded-lg border border-coral/30 bg-coral/[0.06] px-3 py-2.5 space-y-2" data-testid="push-not-set-up">
+        <div className="rounded-r3 border border-coral/30 bg-coral/[0.06] px-3 py-2.5 space-y-2" data-testid="push-not-set-up">
           <p className="text-small text-ink">
             Notifications are on in Vyact, but this phone isn't set up to receive them yet, so they only appear inside the app.
           </p>
@@ -210,7 +210,7 @@ export default function PushNotifications() {
       )}
 
       {problem && (
-        <div className="rounded-lg border border-line px-3 py-2.5 space-y-2" role="alert" data-testid="push-problem">
+        <div className="rounded-r3 border border-line px-3 py-2.5 space-y-2" role="alert" data-testid="push-problem">
           <p className="text-small text-ink">{problem}</p>
           {needsUpdate
             ? <button type="button" className="btn-ghost btn-sm" onClick={() => void forceReloadForUpdate()}>Reload to update</button>
@@ -219,7 +219,7 @@ export default function PushNotifications() {
       )}
 
       {cloud && registered && (
-        <div className="rounded-lg border border-line px-3 py-2.5 space-y-2">
+        <div className="rounded-r3 border border-line px-3 py-2.5 space-y-2">
           <div className="text-meta text-ink-dim" data-testid="push-status">
             {`Registered on this device${status?.last_success_at ? ` · last delivered ${when(status.last_success_at)}` : ''}`}
           </div>

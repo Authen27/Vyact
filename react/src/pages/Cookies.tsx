@@ -5,7 +5,7 @@ import { POLICY_VERSION } from './Privacy';
 
 function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="bg-bg3 border border-line rounded-lg p-5 md:p-6 scroll-mt-20">
+    <section id={id} className="bg-bg3 border border-line rounded-r3 p-5 md:p-6 scroll-mt-20">
       <h2 className="text-title font-semibold text-ink mb-3">{title}</h2>
       <div className="space-y-3 text-lead leading-7 text-ink-mid">{children}</div>
     </section>

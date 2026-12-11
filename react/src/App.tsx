@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { setLessonCurrency } from './lib/lessonCurrency';
 import { MotionConfig } from 'framer-motion';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from './store';
@@ -124,6 +125,8 @@ function AppShell() {
   const profile = useStore(s => s.profile);
   const transactions = useStore(s => s.transactions);
   useTheme();
+  // v10.149.0 — lessons speak the household's currency (and leave out the India-only ones elsewhere). Idempotent.
+  setLessonCurrency(profile.baseCurrency);
 
   // v10.56.0 (B3) — each app route names itself; "/" keeps the landing page's own title.
   useEffect(() => {

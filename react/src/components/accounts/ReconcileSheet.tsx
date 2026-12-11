@@ -194,7 +194,7 @@ export default function ReconcileSheet({ account, open = true, onClose }: Props)
       )}
 
       <p className="rounded-r2 px-[13px] py-[11px] text-meta leading-relaxed text-ink-mid"
-        style={{ background: 'color-mix(in srgb, hsl(var(--denim)) 14%, transparent)' }}>
+        style={{ background: 'color-mix(in srgb, hsl(var(--denim)) 10%, transparent)' }}>
         {isCash
           ? 'Confirm the cash you counted. Any adjustment is recorded in the cash ledger, not as spending or income.'
           : 'A bank is reconciled against its statement balance; a card against its statement outstanding, or the credit it shows when you overpaid. A credit is a refund the card owes you: it counts in Net Worth, never as money to spend.'}
@@ -222,8 +222,8 @@ export function Pick({ on, onSelect, title, badge, disabled, children }: {
         <span className="flex items-center gap-2 flex-wrap">
           <span className="font-semibold text-body text-ink">{title}</span>
           {badge && (
-            <span className="text-caption font-medium px-1.5 py-0.5 rounded-md"
-              style={{ background: 'color-mix(in srgb, hsl(var(--sage)) 18%, transparent)', color: 'var(--good-text)' }}>{badge}</span>
+            <span className="text-caption font-medium px-1.5 py-0.5 rounded-r2"
+              style={{ background: 'color-mix(in srgb, hsl(var(--sage)) 16%, transparent)', color: 'var(--good-text)' }}>{badge}</span>
           )}
         </span>
         <span className="block text-small text-ink-dim leading-snug mt-0.5">{children}</span>

@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarDays, X, Search, SlidersHorizontal, RotateCcw, ChevronDown, Download, ReceiptText, SearchX } from 'lucide-react';
+import { CalendarDays, X, Search, SlidersHorizontal, RotateCcw, ChevronDown, Download, ReceiptText, SearchX, CheckSquare, Trash2 } from 'lucide-react';
 import { useStore } from '../store';
 import { useTranslation, useShortcuts } from '../hooks';
 import { Panel } from '../components/ui/Card';
@@ -22,6 +22,9 @@ import { transactionsCsv, downloadCsv } from '../lib/transactionsCsv';
 import type { Transaction, TxnType } from '../types';
 import SegRail from '../components/ui/SegRail';
 import PageHead from '../components/ui/PageHead';
+import { useHeldRemovals } from '../lib/useHeldRemovals';
+import { swipeDeletable } from '../lib/txnDelete';
+import { offerUndo } from '../lib/undoable';
 
 type TransactionListItem = {
   txn: Transaction;
@@ -66,6 +69,21 @@ export default function Transactions() {
   const rates   = useStore(s => s.rates);
   const members = useStore(s => s.members);
   const toast   = useStore(s => s.toast);
+  // v10.149.0 (interaction audit #5) — Select mode: tick several plain entries, then change their category or delete
+  // them (with Undo). Splits, loan payments and a bill's own entries are not selectable: they have their own flows.
+  const upsertTxn = useStore(s => s.upsertTransaction);
+  const removeTxn = useStore(s => s.removeTransaction);
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
+  const { hidden: heldTxns, holdMany } = useHeldRemovals();
+  const canPick = (t: Transaction) => swipeDeletable(t) && (t.type === 'expense' || t.type === 'income');
+  const togglePick = (t: Transaction) => setPicked(prev => {
+    const next = new Set(prev);
+    if (next.has(t.id)) next.delete(t.id); else next.add(t.id);
+    return next;
+  });
+  const startSelecting = (t?: Transaction) => { setSelecting(true); setPicked(t && canPick(t) ? new Set([t.id]) : new Set()); };
+  const stopSelecting = () => { setSelecting(false); setPicked(new Set()); };
   const schedules = useStore(s => s.recurringSchedules);
   const profile = useStore(s => s.profile);
   // Board B D1 — right-rail month summary: the CURRENT month's true (unfiltered)
@@ -94,6 +112,19 @@ export default function Transactions() {
   // On phones the page's search box stays folded behind an icon until it is wanted (the header stack was five
   // rows deep before the first entry).
   const [phoneSearch, setPhoneSearch] = useState(() => !!searchParams.get('q'));
+  /** Phones: leave search: clear it, fold the field back to the icon, and put focus back on that icon. */
+  const refocusSearchIcon = useRef(false);
+  const closePhoneSearch = () => {
+    setSearch('');
+    setPhoneSearch(false);
+    refocusSearchIcon.current = true;
+  };
+  // The icon only exists again after the re-render, so focus moves back to it here.
+  useEffect(() => {
+    if (phoneSearch || !refocusSearchIcon.current) return;
+    refocusSearchIcon.current = false;
+    document.querySelector<HTMLButtonElement>('[data-testid="phone-search-open"]')?.focus();
+  }, [phoneSearch]);
   const [type,     setType]     = useState<TxnFilter>(initialType as TxnFilter);
   const [cat,      setCat]      = useState(initialCat);
   const [month,    setMonth]    = useState('all');
@@ -175,7 +206,7 @@ export default function Transactions() {
   }, [searchParams, budgets, budgetAllocations, debts, accountsList]);
 
   const filtered = useMemo<TransactionListItem[]>(() => {
-    let f = [...txns];
+    let f = txns.filter(t => !heldTxns.has(t.id));
     if (selectedDate)       f = f.filter(t => t.date === selectedDate);
     if (type !== 'all')     f = f.filter(t => matchesType(t, type));
     if (cat !== 'all')      f = f.filter(t => matchesCategory(t, cat));
@@ -229,7 +260,7 @@ export default function Transactions() {
     }
 
     return rows.sort((a, b) => compareTxnRecency(a.txn, b.txn));
-  }, [txns, schedules, search, type, cat, month, memberId, selectedDate, ctx]);
+  }, [txns, schedules, search, type, cat, month, memberId, selectedDate, ctx, heldTxns]);
 
   // v10.148.0 (design audit H5) — while a search is on: how many entries match and what they add up to (income
   // in, spending out; transfers and investments move money, so they count at zero).
@@ -335,6 +366,28 @@ export default function Transactions() {
     [filtered, profile.baseCurrency],
   );
 
+  // v10.149.0 (interaction audit #5) — what the bulk bar does.
+  const pickedTxns = txns.filter(t => picked.has(t.id));
+  const pickedType: 'expense' | 'income' | null = pickedTxns.length && pickedTxns.every(t => t.type === pickedTxns[0].type)
+    ? (pickedTxns[0].type as 'expense' | 'income') : null;
+  async function recategorise(category: string) {
+    if (!category || !pickedTxns.length) return;
+    const before = pickedTxns.map(t => ({ ...t }));
+    for (const t of before) await upsertTxn({ ...t, category });
+    stopSelecting();
+    offerUndo(toast, `Category changed on ${before.length} ${before.length === 1 ? 'entry' : 'entries'}`, async () => {
+      for (const t of before) await upsertTxn(t);
+    });
+  }
+  function deletePicked() {
+    const ids = pickedTxns.map(t => t.id);
+    if (!ids.length) return;
+    stopSelecting();
+    holdMany(ids, `${ids.length} ${ids.length === 1 ? 'entry' : 'entries'} deleted`, async () => {
+      for (const id of ids) await removeTxn(id);
+    });
+  }
+
   return (
     <div className="ui-pilot">
       {/* The tab bar's + adds a transaction on phones, so this page has no header + (PH1 B′). */}
@@ -362,7 +415,11 @@ export default function Transactions() {
             placeholder="Search transactions…"
             title="Shortcut: press / to search"
             aria-label="Search transactions"
-            className="!pl-9 !pr-9"
+            // v10.149.0 (owner critique #1 and #3) — 40px like the chips beside it, not a 46px slab; Esc and a
+            // blur with nothing typed fold it back to the icon on phones.
+            onKeyDown={e => { if (e.key === 'Escape') closePhoneSearch(); }}
+            onBlur={() => { if (!search.trim()) setPhoneSearch(false); }}
+            className="!pl-9 !pr-9 !h-10 !py-0"
           />
           {search && (
             <button
@@ -375,11 +432,20 @@ export default function Transactions() {
             </button>
           )}
         </div>
+        {/* v10.149.0 (owner critique #1) — the phone search had no way back to the icon once opened: Cancel clears
+            it and folds it away, as iOS and Android search bars do. */}
+        {phoneSearch && (
+          <button type="button" onClick={closePhoneSearch} className="sm:hidden flex-shrink-0 min-h-[40px] px-1 text-body font-medium"
+            style={{ color: 'var(--accent-text)' }}>
+            Cancel
+          </button>
+        )}
         <button
           onClick={() => setShowCalendar(v => !v)}
           aria-pressed={showCalendar}
+          aria-label="Expense calendar"
           title="Toggle expense calendar"
-          className={`lg:hidden flex-shrink-0 h-[38px] w-[38px] rounded-r2 border flex items-center justify-center transition-colors ${
+          className={`lg:hidden flex-shrink-0 h-10 w-10 rounded-r2 border flex items-center justify-center transition-colors ${
             showCalendar
               ? 'bg-coral-tint border-coral/40 text-coral'
               : 'bg-bg border-line text-ink-mid hover:bg-bg3 hover:text-ink'
@@ -391,16 +457,17 @@ export default function Transactions() {
 
       {/* Aurora 4.0 X5 — the type filter is the shared SegRail, with Filters + ★ Views chips
           on the same row. */}
-      <div className="mb-3 flex items-center gap-2 flex-wrap max-sm:flex-nowrap">
+      {/* v10.149.0 (audit #13) — wraps at large text sizes; the rail (basis 0) shrinks first at normal sizes. */}
+      <div className="mb-3 flex items-center gap-2 flex-wrap">
         {/* Phones: search and the calendar fold into this row as icons (H5, header stack). */}
         {!(phoneSearch || search) && (
           <button type="button" onClick={() => { setPhoneSearch(true); requestAnimationFrame(() => searchRef.current?.focus()); }}
-            aria-label="Search transactions" className="sm:hidden flex-shrink-0 h-[30px] w-[30px] rounded-pill flex items-center justify-center text-ink-mid"
+            aria-label="Search transactions" data-testid="phone-search-open" className="sm:hidden flex-shrink-0 h-[30px] w-[30px] rounded-full flex items-center justify-center text-ink-mid"
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
             <Search size={14} aria-hidden />
           </button>
         )}
-        <div className="min-w-0 max-sm:flex-1 max-sm:overflow-x-auto [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
+        <div className="min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:overflow-x-auto [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,#000_85%,transparent)]" style={{ scrollbarWidth: 'none' }}>
         <SegRail<TxnFilter>
           label="Transaction type"
           value={type}
@@ -418,7 +485,7 @@ export default function Transactions() {
           type="button"
           onClick={() => setShowFilters(true)}
           aria-haspopup="dialog"
-          className="h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
+          className="h-[30px] px-3.5 rounded-full border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
           style={activeFilters.length > 0
             ? { color: 'var(--accent-text)', boxShadow: 'var(--neu-inset)', background: 'color-mix(in srgb, var(--accent) 10%, var(--canvas))' }
             : { color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
@@ -429,12 +496,21 @@ export default function Transactions() {
             projected future bills; Settings › Export CSV still exports everything. */}
         <button
           type="button"
+          onClick={() => (selecting ? stopSelecting() : startSelecting())}
+          aria-pressed={selecting}
+          className="h-[30px] px-3.5 rounded-full border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0"
+          style={selecting ? { background: 'var(--accent)', color: 'var(--accent-ink)' } : { color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
+        >
+          <CheckSquare size={14} aria-hidden /> {selecting ? 'Done' : 'Select'}
+        </button>
+        <button
+          type="button"
           onClick={exportShown}
           disabled={!filtered.some(i => !i.projected)}
           aria-label="Export these transactions as CSV"
           title="Export these transactions as CSV"
           // v10.148.0 (H5) — a rare desktop task: not in the phone's filter row (Settings › Export CSV remains).
-          className="max-sm:hidden h-[30px] px-3.5 rounded-pill border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="max-sm:hidden h-[30px] px-3.5 rounded-full border-none cursor-pointer font-display font-semibold text-meta flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
         >
           <Download size={14} /> Export
@@ -554,7 +630,8 @@ export default function Transactions() {
                       so it stays visible while its rows scroll past; the
                       collapse toggle is a small circular button on the right. */}
                   <div
-                    className="sticky top-0 z-10 flex items-center gap-2.5 px-3.5 py-2.5 rounded-r2"
+                    // v10.149.0 (audit #13, WCAG 1.4.4/1.4.10) — wraps at large text sizes instead of pushing the toggle off-screen.
+                    className="sticky top-0 z-10 flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-2.5 rounded-r2"
                     style={{ background: 'var(--glass)', backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', border: '1px solid var(--glass-line)' }}
                   >
                     <span className="font-display font-medium text-ink text-lead">{group.label}</span>
@@ -562,7 +639,7 @@ export default function Transactions() {
                       {group.items.length} {group.items.length === 1 ? 'entry' : 'entries'}
                     </span>
                     {/* List option B (owner, 10 Dec) — the month says what came in and what went out; a single net hid both. */}
-                    <span className="ml-auto text-meta text-ink-dim whitespace-nowrap" data-testid="month-in-out">
+                    <span className="ml-auto text-meta text-ink-dim whitespace-nowrap min-w-0" data-testid="month-in-out">
                       In <span className="num font-semibold text-sage">{fmt(group.inflow, profile.baseCurrency)}</span>
                       <span aria-hidden> · </span>Out <span className="num font-semibold text-ink">{fmt(group.outflow, profile.baseCurrency)}</span>
                     </span>
@@ -594,6 +671,10 @@ export default function Transactions() {
                               showActions={!item.projected}
                               onEdit={openEditTxn}
                               dateShown={false}
+                              selecting={selecting}
+                              selected={picked.has(item.txn.id)}
+                              onToggleSelect={!item.projected && canPick(item.txn) ? togglePick : undefined}
+                              onLongPress={startSelecting}
                             />
                           ))}
                         </DayGroup>
@@ -608,7 +689,7 @@ export default function Transactions() {
               <div className="py-2.5 flex flex-col items-center gap-1.5">
                 <button
                   onClick={() => setVisibleMonths(c => c + MONTHS_PER_PAGE)}
-                  className="min-h-[44px] px-4 rounded-pill border-none cursor-pointer font-display font-semibold text-small"
+                  className="min-h-[44px] px-4 rounded-full border-none cursor-pointer font-display font-semibold text-small"
                   style={{ color: 'var(--ff-ink-3)', background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}
                 >
                   Load previous {MONTHS_PER_PAGE} months
@@ -713,6 +794,31 @@ export default function Transactions() {
           )}
         </div>
       </HalfSheet>
+
+      {selecting && (
+        <div role="toolbar" aria-label="Selected entries" data-testid="bulk-bar"
+          className="fixed left-0 right-0 z-[70] flex justify-center px-3 bottom-[calc(76px+env(safe-area-inset-bottom))] sm:bottom-6">
+          {/* v10.149.0 (owner critique, open item 2) — two rows on a phone (it was three, ~190px): what is ticked and a
+              way out, then what to do with it. The category label stays for screen readers only. */}
+          <div className="w-full max-w-[640px] grid grid-cols-[1fr_auto] sm:flex sm:items-center gap-x-2 gap-y-1.5 rounded-r3 px-3.5 py-2.5"
+            style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
+            <span className="self-center text-body font-semibold text-ink sm:mr-auto sm:order-1" aria-live="polite">
+              {picked.size ? `${picked.size} selected` : 'Tap entries to select'}
+            </span>
+            <button type="button" onClick={stopSelecting} className="btn-ghost min-h-[40px] sm:order-4">Cancel</button>
+            <div className="min-w-0 sm:min-w-[200px] sm:order-2 [&_label]:sr-only [&_.ui-field]:mb-0">
+              <CategoryPicker type={pickedType ?? 'expense'} value="" label="Change category to"
+                disabled={!pickedType} testId="bulk-category"
+                hint={picked.size && !pickedType ? 'Pick only expenses, or only income' : undefined}
+                onChange={v => { void recategorise(v); }} />
+            </div>
+            <button type="button" onClick={deletePicked} disabled={!picked.size}
+              className="btn-ghost min-h-[40px] inline-flex items-center gap-1.5 disabled:opacity-40 sm:order-3" style={{ color: 'var(--crit-text)' }}>
+              <Trash2 size={16} aria-hidden /> Delete
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -341,7 +341,7 @@ export default function Onboarding() {
               {/* v10.148.0 (P1 #1) — the currency is chosen where it matters: beside the amount. A native select, so
                   phones get their own picker and screen readers hear "Currency". */}
               <select aria-label="Currency" data-testid="ob-currency" value={currency} onChange={e => setCurrency(e.target.value)}
-                className="num shrink-0 min-h-[44px] rounded-lg pl-2 pr-1 text-lead text-ink-mid bg-transparent border-none cursor-pointer"
+                className="num shrink-0 min-h-[44px] rounded-r3 pl-2 pr-1 text-lead text-ink-mid bg-transparent border-none cursor-pointer"
                 style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
                 {Object.entries(CURRENCIES).map(([code, c]) => <option key={code} value={code}>{c.symbol} {code}</option>)}
               </select>
@@ -356,7 +356,7 @@ export default function Onboarding() {
               <Chip on={!incomeSteady} onClick={() => setIncomeSteady(false)}>It varies</Chip>
             </div>
             {incomeSteady && (
-              <div className="flex items-center gap-2 rounded-r2 p-3 mb-2" style={{ background: 'color-mix(in srgb, hsl(var(--sage)) 12%, transparent)' }}>
+              <div className="flex items-center gap-2 rounded-r2 p-3 mb-2" style={{ background: 'color-mix(in srgb, hsl(var(--sage)) 10%, transparent)' }}>
                 <Check size={14} className="text-sage shrink-0" />
                 <span className="text-small text-ink-mid">Steady pay — I'll add a monthly paycheck on the 1st and forecast your month.</span>
               </div>
@@ -381,7 +381,7 @@ export default function Onboarding() {
                       <span className="font-semibold text-body text-ink truncate">{chip.label}</span>
                     </button>
                     {on ? (
-                      <div className="flex items-baseline gap-1 rounded-lg px-2.5 py-1.5" style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>
+                      <div className="flex items-baseline gap-1 rounded-r3 px-2.5 py-1.5" style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: '1px solid var(--well-border)' }}>
                         <span className="num text-meta text-ink-dim">{curSym}</span>
                         <input aria-label={`${chip.label} amount per month`} autoFocus inputMode="decimal" type="text" value={billAmounts[chip.key]}
                           onChange={e => setBillAmounts(m => ({ ...m, [chip.key]: groupDigits(e.target.value, currency) }))}

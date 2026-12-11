@@ -50,7 +50,7 @@ describe('A1 · Aurora 4.0 foundations', { timeout: 20_000 }, () => {
   });
 
   it('A1-X10-001 · no Pulse Score, Goals stat or custom plans in the copy', () => {
-    expect(read('components/transactions/TransactionFormModal.tsx')).toMatch(/Exclude from household totals and charts/);
+    expect(read('components/transactions/TransactionFormModal.tsx')).toMatch(/Leave out of household totals/);   // v10.149.0 wording
     expect(read('components/transactions/TransactionFormModal.tsx')).not.toMatch(/Pulse Score/);
     expect(read('pages/Settings.tsx')).not.toMatch(/label: 'Goals'/);
     expect(read('pages/Budgets.tsx')).toMatch(/Monthly and yearly budgets, split by category/);   // v10.147.0: plain words

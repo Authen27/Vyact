@@ -20,14 +20,14 @@ export function SectionTabs() {
 
   return (
     <div
-      className="relative inline-flex p-1 rounded-pill"
+      className="relative inline-flex p-1 rounded-full"
       style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-inset)' }}
       role="tablist" aria-label="Sections"
     >
       {known && (
         <span
           aria-hidden
-          className="absolute top-1 bottom-1 rounded-pill transition-[left] duration-[260ms] ease-spring"
+          className="absolute top-1 bottom-1 rounded-full transition-[left] duration-[260ms] ease-spring"
           style={{
             left: `calc(4px + ${idx} * ((100% - 8px) / ${SECTIONS.length}))`,
             width: `calc((100% - 8px) / ${SECTIONS.length})`,
@@ -79,12 +79,12 @@ export default function TopBar({ onOpenPalette }: { onOpenPalette: () => void })
           <button
             onClick={onOpenPalette}
             aria-label="Search everything in Vyact, or ask Pip"
-            className="flex items-center gap-2 h-10 px-3.5 rounded-pill border-none cursor-pointer text-ink-dim"
+            className="flex items-center gap-2 h-10 px-3.5 rounded-full border-none cursor-pointer text-ink-dim"
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-inset)' }}
           >
             <Search size={16} />
             <span className="hidden md:inline text-small">Search everything…</span>
-            <span className="kbd-hint hidden md:inline mono-label px-1.5 py-0.5 rounded-md" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
+            <span className="kbd-hint hidden md:inline mono-label px-1.5 py-0.5 rounded-r2" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
               {IS_MAC ? '⌘K' : 'Ctrl K'}
             </span>
           </button>
@@ -97,7 +97,7 @@ export default function TopBar({ onOpenPalette }: { onOpenPalette: () => void })
             aria-label="Ask Pip"
             aria-pressed={askOpen}
             data-testid="ask-chip"
-            className="hidden sm:flex items-center gap-1.5 h-10 px-3.5 rounded-pill border-none cursor-pointer"
+            className="hidden sm:flex items-center gap-1.5 h-10 px-3.5 rounded-full border-none cursor-pointer"
             style={askOpen
               ? { background: 'color-mix(in srgb, var(--accent) 14%, var(--canvas))', boxShadow: 'var(--neu-sm)', color: 'var(--accent-text)' }
               : { background: 'var(--canvas)', boxShadow: 'var(--neu-sm)', color: 'var(--ff-ink-2)' }}

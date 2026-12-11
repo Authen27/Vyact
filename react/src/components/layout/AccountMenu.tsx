@@ -93,7 +93,7 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
   // an inline .mrow with three labeled chips did (the "Auto" chip was clipped
   // by the glass panel edge). Works identically in the wider mobile sheet.
   const themeControl = (
-    <div className="flex gap-1 p-1 rounded-pill w-full" style={{ background: 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}
+    <div className="flex gap-1 p-1 rounded-full w-full" style={{ background: 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}
       role="radiogroup" aria-label="Theme">
       {THEME_MODES.map(m => {
         const on = theme === m.key;
@@ -102,7 +102,7 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
             key={m.key}
             onClick={() => setTheme(m.key)}
             role="radio" aria-checked={on}
-            className="flex-1 h-8 rounded-pill border-none flex items-center justify-center gap-1.5 font-display text-caption font-semibold cursor-pointer"
+            className="flex-1 h-8 rounded-full border-none flex items-center justify-center gap-1.5 font-display text-caption font-semibold cursor-pointer"
             style={on
               ? { background: 'var(--canvas)', boxShadow: 'var(--neu-sm)', color: 'var(--accent-text)' }
               : { background: 'transparent', color: 'var(--ff-ink-3)' }}
@@ -216,7 +216,7 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
     <button
       onClick={() => setOpen(o => !o)}
       aria-label="Account menu" aria-expanded={open}
-      className="flex items-center h-10 px-1.5 rounded-pill border-none cursor-pointer"
+      className="flex items-center h-10 px-1.5 rounded-full border-none cursor-pointer"
       style={{ background: 'var(--canvas)', boxShadow: open ? 'var(--neu-inset)' : 'var(--neu-sm)' }}
     >
       <span className="relative w-[30px] h-[30px] rounded-full flex items-center justify-center font-display font-bold text-caption"

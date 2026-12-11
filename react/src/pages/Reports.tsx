@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
@@ -12,12 +12,12 @@ import {
   IncomeExpenseArea, NetBarChart, CategoryBars, BudgetActualBars,
 } from '../components/charts/ReportCharts';
 import { reportableTxns, effectiveAmount } from '../lib/calculations';
-import { fmt, fmtSigned, getMonthKey, nowMonthKey, today } from '../lib/format';
+import { fmt, fmtSigned, formatDate, getMonthKey, nowMonthKey, today } from '../lib/format';
 import { useCategoryClassifications } from '../lib/categorization';
 import { computeNetWorth } from '../lib/netWorth';
 import { reportAccountId, type ReportPeriod } from '../lib/reportsModel';
 import {
-  GROUPINGS, RANGE_PRESETS, effectiveGrouping, firstReportableDate, groupingFromParam, inRange, rangeBuckets,
+  GROUPINGS, MAX_BUCKETS, RANGE_PRESETS, effectiveGrouping, firstReportableDate, fittingFrom, groupingFromParam, inRange, rangeBuckets,
   rangeFromParams, rangeLabel, resolveRange, writeRangeParams, type RangePreset,
 } from '../lib/reportRange';
 import { budgetTrends, type BudgetTrendRow } from '../lib/budgetTrends';
@@ -66,6 +66,27 @@ export default function Reports() {
     const next = build(latestParams.current);
     latestParams.current = next;
     setSearchParams(next, { replace: true });
+  }
+
+  // v10.149.0 (owner critique #2) — a grouping the range is too long for narrows the RANGE (to the latest window
+  // that fits), instead of quietly drawing a different grouping than the one pressed.
+  const [periodNote, setPeriodNote] = useState<string | null>(null);
+  // The note belongs to the range it describes: any other range clears it.
+  const noteRange = useRef<string | null>(null);
+  useEffect(() => {
+    if (noteRange.current !== `${range.from}|${range.to}`) { noteRange.current = null; setPeriodNote(null); }
+  }, [range.from, range.to]);
+  function choosePeriod(p: Period) {
+    const current = rangeFromParams(latestParams.current, firstDate);
+    if (!effectiveGrouping(current, p).coarsened) {
+      setPeriodNote(null);
+      writeParams(params => writeRangeParams(params, rangeFromParams(params, firstDate), p));
+      return;
+    }
+    const from = fittingFrom(p, current.to);
+    noteRange.current = `${from}|${current.to}`;
+    applyRange('custom', from, current.to, p);
+    setPeriodNote(`${PERIOD_LABELS[p]} shows up to ${MAX_BUCKETS} bars, so the range now starts ${formatDate(from, profile.dateFormat)}.`);
   }
 
   function applyRange(preset: RangePreset, from: string, to: string, grouping?: Period) {
@@ -209,9 +230,21 @@ export default function Reports() {
           <SegRail<Period>
             label="Report period"
             value={period}
-            onChange={p => writeParams(current => writeRangeParams(current, rangeFromParams(current, firstDate), p))}
+            onChange={choosePeriod}
             options={GROUPINGS.map(p => ({ value: p, label: PERIOD_LABELS[p] }))}
           />
+          {/* v10.149.0 (owner critique #2) — say what the grouping did to the range, where the person is looking. */}
+          <div role="status" aria-live="polite" data-testid="period-note" className="basis-full text-meta text-ink-mid">
+            {periodNote ?? (coarsened ? (
+              <>
+                {PERIOD_LABELS[requestedGrouping]} would need more than {MAX_BUCKETS} bars for this range, so it shows {PERIOD_LABELS[period].toLowerCase()}s.{' '}
+                <button type="button" className="underline font-medium" style={{ color: 'var(--accent-text)' }}
+                  onClick={() => choosePeriod(requestedGrouping)}>
+                  Show {PERIOD_LABELS[requestedGrouping].toLowerCase()}s for a shorter range
+                </button>
+              </>
+            ) : null)}
+          </div>
         </div>
         )}
       />
@@ -283,7 +316,7 @@ export default function Reports() {
 
       {/* v9.4.2 — Savings rate contextual banner (navigated from Dashboard savings card). */}
       {fromSavings && (
-        <div className="mb-4 bg-honey/8 border border-honey/30 rounded-xl px-5 py-4 flex items-start gap-3">
+        <div className="mb-4 bg-honey/10 border border-honey/30 rounded-r2 px-5 py-4 flex items-start gap-3">
           <span className="text-title flex-shrink-0">💡</span>
           <div className="flex-1 text-body text-ink-mid">
             <span className="font-semibold text-ink">Savings rate {savingsRate}%</span>
@@ -366,7 +399,7 @@ export default function Reports() {
               container's overflow-hidden to clip square corners into shape)
               and the wants segment fills via flex-1 instead of an explicit
               percent width, so independent per-child pixel rounding can never
-              leave a 1px gap/seam or bleed past the pill's rounded ends. */}
+              leave a 1px gap/seam or bleed past the pill's rounded-sm ends. */}
           {(needsWants.needs > 0 || needsWants.wants > 0 || needsWants.unclassified > 0) && (() => {
             const total = needsWants.needs + needsWants.wants || 1;
             const nPct = (needsWants.needs / total) * 100;
@@ -415,7 +448,7 @@ export default function Reports() {
                   <div key={i} className="grid grid-cols-4 gap-2 px-4 py-2 border-b border-line last:border-b-0 text-small">
                     <div className="truncate min-w-0" title={`${d.start} to ${d.end}`}>{d.label}{d.partial ? ' (partial)' : ''}</div>
                     <div className="text-right min-w-0"><Money amount={d.income} currency={baseCur} maxChars={8} className="text-sage" /></div>
-                    <div className="text-right min-w-0"><Money amount={d.expense} currency={baseCur} maxChars={8} className="text-terra" /></div>
+                    <div className="text-right min-w-0"><Money amount={d.expense} currency={baseCur} maxChars={8} className="text-ink" /></div>
                     <div className="text-right min-w-0"><Money amount={d.net} currency={baseCur} maxChars={8} signed className={d.net >= 0 ? 'text-sage' : 'text-terra'} /></div>
                   </div>
                 ))}
@@ -510,7 +543,7 @@ function BreakoutTable(props: {
         <div key={r.id || 'unassigned'} className="grid grid-cols-4 gap-2 px-4 py-2 border-b border-line last:border-b-0 text-small">
           <div className="truncate min-w-0">{r.name}</div>
           <div className="text-right min-w-0"><Money amount={r.income} currency={currency} maxChars={8} className="text-sage" /></div>
-          <div className="text-right min-w-0"><Money amount={r.expense} currency={currency} maxChars={8} className="text-terra" /></div>
+          <div className="text-right min-w-0"><Money amount={r.expense} currency={currency} maxChars={8} className="text-ink" /></div>
           <div className="text-right min-w-0"><Money amount={r.net} currency={currency} maxChars={8} signed className={r.net >= 0 ? 'text-sage' : 'text-terra'} /></div>
         </div>
       ))}

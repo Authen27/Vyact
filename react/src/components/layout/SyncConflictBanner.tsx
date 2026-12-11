@@ -112,7 +112,7 @@ export default function SyncConflictBanner() {
             type="button"
             onClick={reapply}
             disabled={busy}
-            className="rounded-r2 min-h-[36px] border border-coral/40 bg-coral/10 px-2 py-1 text-meta font-medium text-coral hover:bg-coral/20 disabled:opacity-60"
+            className="rounded-r2 min-h-[36px] border border-coral/40 bg-coral/10 px-2 py-1 text-meta font-medium text-coral hover:bg-coral/15 disabled:opacity-60"
           >
             {busy ? 'Re-applying…' : 'Refresh & re-apply'}
           </button>
@@ -120,7 +120,7 @@ export default function SyncConflictBanner() {
             type="button"
             onClick={dismiss}
             disabled={busy}
-            className="rounded-r2 min-h-[36px] border border-ink/20 px-2 py-1 text-meta font-medium hover:bg-ink/5 disabled:opacity-60"
+            className="rounded-r2 min-h-[36px] border border-ink/15 px-2 py-1 text-meta font-medium hover:bg-ink/10 disabled:opacity-60"
           >
             Dismiss
           </button>

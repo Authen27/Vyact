@@ -102,7 +102,7 @@ export default function FlippableCardDetail({ infographicUrl, fallbackVisual, ti
         {/* Back face — video or text, whichever was chosen. */}
         <div className="absolute inset-0 bg-bg" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
           <button onClick={() => setSide('front')} aria-label="Back to infographic"
-            className="absolute top-4 left-4 z-10 w-10 h-10 rounded-full bg-ink/10 hover:bg-ink/20 text-ink flex items-center justify-center backdrop-blur-sm">
+            className="absolute top-4 left-4 z-10 w-10 h-10 rounded-full bg-ink/10 hover:bg-ink/15 text-ink flex items-center justify-center backdrop-blur-sm">
             <RotateCcw size={20} />
           </button>
 

@@ -94,9 +94,14 @@ test.describe('§ Recurring · create · delete · regression', () => {
     await page.getByRole('button', { name: 'Add schedule', exact: true }).last().click();
     await expect(page.getByText('E2E Doomed').first()).toBeVisible();
 
-    // Aurora 4.0 CF7 — the row's Delete opens a sheet (past entries stay; future ones stop).
+    // v10.149.0 (interaction audit #1) — the row's Delete asks nothing: the schedule goes at once with Undo.
     await page.getByRole('button', { name: 'Delete schedule' }).first().click();
-    await page.getByRole('dialog', { name: /^Delete .* schedule\?$/ }).getByRole('button', { name: 'Delete schedule', exact: true }).click();
+    await expect(page.getByText(/E2E Doomed schedule deleted · past entries stay/)).toBeVisible();
+    await expect(page.getByTestId('schedule-row').filter({ hasText: 'E2E Doomed' })).toHaveCount(0);
+    // Leaving the page commits the held delete at once (DeferredFlush), so the reload below sees it gone.
+    await page.getByRole('link', { name: 'Budgets', exact: true }).first().click();
+    await page.waitForURL('**/budgets');
+    await page.goto('/recurring');
     await expect(page.getByText('E2E Doomed')).toHaveCount(0);
 
     // THE ACTUAL COMPLAINT — "toast says deleted, refresh brings it back". The

@@ -4,7 +4,7 @@ import {
 } from 'react';
 
 const baseClass =
-  'field-control w-full bg-bg3 border border-line text-ink rounded-md px-3 py-2.5 ' +
+  'field-control w-full bg-bg3 border border-line text-ink rounded-r2 px-3 py-2.5 ' +
   'font-ui text-body outline-none transition-all ' +
   // v10.148.0 (design audit L1) — the focus ring is teal (.field-control:focus in index.css), not the coral of
   // errors and the primary button, so a fresh form no longer looks like it already has a mistake.

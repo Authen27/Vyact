@@ -11,7 +11,7 @@ import EmptyState from '../ui/EmptyState';
 import CardVisual from './CardVisual';
 import EvergreenReel from './EvergreenReel';
 import {
-  filterEvergreen, readingChip, EVERGREEN_CATEGORIES,
+  filterEvergreen, readingChip, evergreenCategories,
   loadFavorites, saveFavorites, type EvergreenCard,
 } from '../../lib/evergreen';
 import { shareEvergreen } from '../../lib/share';
@@ -95,12 +95,12 @@ export default function EvergreenLearn({ openId, onConsumedOpen, suggested = [],
             <div className="relative min-w-0 max-w-xl">
               <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-dim pointer-events-none" />
               <input value={query} onChange={e => setQuery(e.target.value)} aria-label="Search lessons"
-                placeholder="Search lessons — saving, EMI, SIP, runway…" className="input has-leading-icon w-full pl-9" />
+                placeholder="Search lessons: saving, debt, emergency fund…" className="input has-leading-icon w-full pl-9" />
             </div>
             <div className="flex gap-1.5 flex-nowrap overflow-x-auto -mx-4 px-4 pb-1 sm:flex-wrap sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
               style={{ scrollbarWidth: 'none' }} role="group" aria-label="Filter lessons" data-testid="learn-chips">
               <Chip active={category === 'all'} onClick={() => setCategory('all')}>All</Chip>
-              {EVERGREEN_CATEGORIES.map(c => <Chip key={c} active={category === c} onClick={() => setCategory(c)}>{c}</Chip>)}
+              {evergreenCategories().map(c => <Chip key={c} active={category === c} onClick={() => setCategory(c)}>{c}</Chip>)}
               <Chip active={favOnly} onClick={() => setFavOnly(v => !v)}><Heart size={14} className={favOnly ? 'fill-current' : ''} /> Saved</Chip>
             </div>
           </div>
@@ -159,7 +159,7 @@ export default function EvergreenLearn({ openId, onConsumedOpen, suggested = [],
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active}
-      className="flex-shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-pill text-small font-medium whitespace-nowrap transition-[box-shadow,color]"
+      className="flex-shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full text-small font-medium whitespace-nowrap transition-[box-shadow,color]"
       style={active
         ? { background: 'var(--accent)', color: 'var(--accent-ink)', boxShadow: 'var(--neu-sm)' }
         : { background: 'var(--canvas)', color: 'hsl(var(--ink-mid))', boxShadow: 'var(--neu-sm)' }}>

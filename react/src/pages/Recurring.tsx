@@ -31,8 +31,7 @@ import { loanEmiRows, type LoanEmiRow } from '../lib/loanRecurring';
 import { clearsLabel } from '../lib/loanSchedule';
 import PageHead from '../components/ui/PageHead';
 import { writeSetupFlag } from '../lib/setupChecklist';
-import { confirmSheet } from '../lib/confirmSheet';
-import { deleteScheduleRequest } from '../lib/confirmCopy';
+import { useHeldRemovals } from '../lib/useHeldRemovals';
 import { METRIC } from '../lib/glossary';
 import { ListDetail } from '../components/layout/PageShapes';
 
@@ -77,17 +76,13 @@ export default function Recurring() {
   const upsert = useStore(s => s.upsertRecurring);
   const remove = useStore(s => s.removeRecurring);
   // CF7 — one delete for the row (desktop) and the editor (FIT2: on phones the editor holds it).
+  // v10.149.0 (interaction audit #1) — no question first: the schedule goes at once with Undo and is deleted
+  // when Undo's time is up. Entries it already made stay; future ones stop (as the old sheet said).
+  const { hidden: heldSchedules, hold } = useHeldRemovals();
   async function deleteSchedule(s: RecurringSchedule): Promise<boolean> {
-    const made = useStore.getState().transactions.filter(t => t.recurringScheduleId === s.id).length;
-    if (!(await confirmSheet(deleteScheduleRequest({ name: s.transactionTemplate.description || getCat(s.transactionTemplate.category).label, made })))) return false;
-    try {
-      await remove(s.id);
-      toast('Schedule deleted', 'info');
-      return true;
-    } catch (e) {
-      toast(`Could not delete: ${(e as Error).message}`, 'error');
-      return false;
-    }
+    const name = s.transactionTemplate.description || getCat(s.transactionTemplate.category).label;
+    hold(s.id, `${name} schedule deleted · past entries stay`, () => remove(s.id));
+    return true;
   }
   const baseCur = useStore(s => s.profile.baseCurrency);
   const dateFormat = useStore(s => s.profile.dateFormat);
@@ -103,7 +98,7 @@ export default function Recurring() {
   const openAddDebt = useStore(s => s.openAddDebt);
   const loanRows = useMemo(() => loanEmiRows(debts, accounts, transactions, baseCur), [debts, accounts, transactions, baseCur]);
   // E-3: the leftover EMI schedules are retired — never listed beside the loan's own EMI.
-  const listed = useMemo(() => schedules.filter(s => !isLoanEmiSchedule(s)), [schedules]);
+  const listed = useMemo(() => schedules.filter(s => !isLoanEmiSchedule(s) && !heldSchedules.has(s.id)), [schedules, heldSchedules]);
   const switchSlot = useRef(false);
 
   /** "Record automatically" is the LOAN's switch; turning it on needs the paying account and the next EMI date. */
@@ -439,7 +434,7 @@ export default function Recurring() {
             return (
               <div key={row.debt.id} data-testid="loan-emi-row"
                 className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 border-b border-line last:border-b-0">
-                <div className="w-9 h-9 rounded-md flex items-center justify-center text-lead flex-shrink-0" style={{ background: cat.color + '22' }}>
+                <div className="w-9 h-9 rounded-r2 flex items-center justify-center text-lead flex-shrink-0" style={{ background: cat.color + '22' }}>
                   {cat.icon}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -454,7 +449,7 @@ export default function Recurring() {
                   </div>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <div className="text-body font-medium text-terra">
+                  <div className="text-body font-medium text-ink">
                     <Money amount={row.amount} currency={baseCur} className="font-medium" />
                   </div>
                   {row.date && <div className="text-meta text-ink-dim">{shortDate(row.date, dateFormat)}</div>}
@@ -465,7 +460,7 @@ export default function Recurring() {
                     aria-label={`Record each ${row.debt.name} EMI automatically`}
                     title={row.needs.length && !row.autoRecord ? 'Needs the paying account and the next EMI date — opens the loan' : 'Record each EMI automatically'}
                     onClick={() => toggleAutoRecord(row)}
-                    className="relative w-[44px] h-[26px] rounded-pill border-none cursor-pointer flex-shrink-0"
+                    className="relative w-[44px] h-[26px] rounded-full border-none cursor-pointer flex-shrink-0"
                     style={{ background: row.autoRecord ? 'color-mix(in srgb, hsl(var(--sage)) 40%, var(--sunken))' : 'var(--sunken)', boxShadow: 'var(--neu-inset)' }}>
                     <i aria-hidden className="absolute top-[3px] w-5 h-5 rounded-full transition-[left] duration-150"
                       style={{ left: row.autoRecord ? 21 : 3, background: row.autoRecord ? 'hsl(var(--sage))' : 'var(--ff-ink-3)', boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
@@ -509,11 +504,11 @@ export default function Recurring() {
                         try { return describeRRule(ruleOf(s)); }
                         catch { return s.frequency; }
                       })()}</span>
-                      {!s.autoConfirm && <span className="flex-shrink-0 text-caption px-1.5 rounded-full" style={{ color: 'var(--info-text)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, hsl(var(--denim)) 40%, transparent)' }}>asks first</span>}
+                      {!s.autoConfirm && <span className="flex-shrink-0 text-caption px-1.5 rounded-full" style={{ color: 'var(--info-text)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, hsl(var(--denim)) 30%, transparent)' }}>asks first</span>}
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <div className={`text-body font-medium ${s.transactionTemplate.type === 'income' ? 'text-sage' : 'text-terra'}`}>
+                    <div className={`text-body font-medium ${s.transactionTemplate.type === 'income' ? 'text-sage' : 'text-ink'}`}>
                       <Money amount={s.transactionTemplate.amount} currency={baseCur} className="font-medium" signed={s.transactionTemplate.type === 'income'} />
                     </div>
                     <div className="text-meta text-ink-dim" title={formatDate(s.nextDueDate, dateFormat)}>next {shortDate(s.nextDueDate, dateFormat)}</div>
@@ -742,7 +737,7 @@ export default function Recurring() {
               </Select>
             </Field>
             {freq !== 'yearly' && shortMonthPolicy === 'next_month_first' && (
-              <div className="mt-1.5 text-meta text-terra">
+              <div className="mt-1.5 text-meta text-honey">
                 Some months will have two: the {dayOfMonth}th of a shorter month moves to the 1st of the next, which still has its own {dayOfMonth}th.
               </div>
             )}

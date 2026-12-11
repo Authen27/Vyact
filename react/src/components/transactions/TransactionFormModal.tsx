@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { usualAccount } from '../../lib/usualAccount';
+import { haptic } from '../../lib/haptics';
 import { ChevronDown } from 'lucide-react';
 import FormPage from '../ui/FormPage';
 import FormFooter from '../ui/FormFooter';
@@ -10,7 +12,7 @@ import CategoryPicker from '../ui/CategoryPicker';
 import { AmountField } from '../ui/NumericKeypad';
 import { parseAmount } from '../../lib/amountInput';
 import { useStore } from '../../store';
-import { nowTime, uid, today, addDaysISO, fmt } from '../../lib/format';
+import { nowTime, uid, today, addDaysISO, fmt, displayTime } from '../../lib/format';
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -171,11 +173,11 @@ export default function TransactionFormModal(props: Props) {
   const [saving, setSaving] = useState(false);
   const loanOperation = useRef<string | null>(null);
   const [showTimeDial, setShowTimeDial] = useState(false); // v10.17 — circular 24h picker panel
-  // Aurora 4.0 FRM2 — member and the exclude switch sit behind one "More details" row.
-  const [showDetails, setShowDetails] = useState(false);
   // CAT2 — the suggestion from the description, until the person picks a category themselves.
   const [suggestion, setSuggestion] = useState<CategorySuggestion | null>(null);
   const [catPicked, setCatPicked] = useState(false);
+  // v10.149.0 (interaction audit #11) — the account follows the household's habit until the person picks one.
+  const [acctPicked, setAcctPicked] = useState(false);
   const [catMissing, setCatMissing] = useState(false);
   // v10.147.0 (UX audit D) — every missing field is shown under it at once (was: the first, as a corner toast).
   const [fieldErr, setFieldErr] = useState<Partial<Record<TxnField, string>>>({});
@@ -267,11 +269,11 @@ export default function TransactionFormModal(props: Props) {
     if (!open) return;
     loanOperation.current = null;
     setShowTimeDial(false);
-    setShowDetails(false);
     setSuggestion(null);
     setCatMissing(false);
     // An opened row or a seed that names a category keeps it: only a blank pick takes suggestions.
     setCatPicked(Boolean(initial || seedProp?.category));
+    setAcctPicked(Boolean(initial || seedProp?.accountId));
     if (initial) {
       const initialTime = deriveInitialTime(initial);
       setForm({
@@ -342,6 +344,7 @@ export default function TransactionFormModal(props: Props) {
     // does not carry over.
     const next = suggestCategory(form.description, type);
     setCatPicked(false);
+    setAcctPicked(false);
     setCatMissing(false);
     setSuggestion(next);
     setForm(f => ({ ...f, type, category: next?.category ?? DEFAULT_CAT_BY_TYPE[type] }));
@@ -366,6 +369,17 @@ export default function TransactionFormModal(props: Props) {
   const cats = categoriesFor(form.type);
   // CAT3 — the household's most used categories of this type, listed first.
   const recent = useMemo(() => recentCategories(transactions, form.type, today()), [transactions, form.type]);
+
+  // v10.149.0 (interaction audit #11) — a NEW expense or income offers the account last used for its category (or
+  // for its type), as long as the person has not chosen one and nothing seeded it. Editing never changes it.
+  useEffect(() => {
+    if (!open || initial || acctPicked || seedProp?.accountId) return;
+    if (form.type !== 'expense' && form.type !== 'income') return;
+    const usual = usualAccount(transactions, form.type, form.category, accountsState, accounts.map(a => a.value));
+    if (usual && usual !== form.paymentMethod) setForm(f => ({ ...f, paymentMethod: usual }));
+    // form.paymentMethod is read, not a trigger: a deliberate change sets acctPicked instead.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initial, acctPicked, seedProp?.accountId, form.type, form.category, transactions, accountsState, accounts]);
 
   // Reset category to a valid one if type change orphans it ('' is "Choose category", never orphaned).
   useEffect(() => {
@@ -393,6 +407,7 @@ export default function TransactionFormModal(props: Props) {
     // Save card refuses and builds exactly what this form does.
     const missing = txnFieldErrors(form);
     if (Object.keys(missing).length) {
+      haptic('warning');   // v10.149.0 (interaction audit #2)
       setFieldErr(missing);
       setCatMissing(!!missing.category);
       const first = (['amount', 'category', 'account', 'destination'] as const).find(k => missing[k]);
@@ -446,6 +461,7 @@ export default function TransactionFormModal(props: Props) {
       // create linked legs, so we never one-tap-undo them.
       const undoable = undoableNewTxn(initial, form.type, form.category);
       const createdId = txn.id;
+      haptic('success');   // v10.149.0 (interaction audit #2)
       toast(
         initial ? 'Transaction updated' : 'Transaction added',
         'success',
@@ -491,15 +507,11 @@ export default function TransactionFormModal(props: Props) {
       destructive={initial ? { label: 'Delete', onClick: () => void del() } : undefined}
     />
   );
-  const member = members.find(m => m.id === form.memberId);
-  const detailsLine = [
-    member ? (member.id === defaultMemberId ? 'You' : member.name) : 'No member',
-    form.excluded ? 'not in totals' : 'counted in totals',
-  ].join(' · ');
 
   return (
     <FormPage open={open} onClose={onClose} title={modalTitle} footer={footer} className="ui-pilot" helpTopicId={helpTopicId}>
-      <div className="ui-form-stack">
+      {/* v10.149.0 (owner critique, open item 1) — no extra padding above the amount: FormPage already pads. */}
+      <div className="ui-form-stack !pt-0">
       {/* Aurora 4.0 F1 — the amount first: most entries never change the type. */}
       <div className="py-1 mb-1">
         <AmountField value={form.amount} currencySymbol={currencySymbol} error={fieldErr.amount}
@@ -571,12 +583,15 @@ export default function TransactionFormModal(props: Props) {
           slot (bound to `paymentMethodTo`); every other track puts the
           bank/cash source here (bound to `paymentMethod`, investment walled). */}
       <div className="mt-4">
-        <div className="mono-label mb-related">Date and time</div>
-        {/* Aurora 4.0 FRM1 — the shortcuts on their own row, then date and time as two equal 44px fields
-            (they shared one wrapping row, and the time dropped to its own line on phones). */}
-        <div className="flex gap-1.5 items-center mb-2">
-          <Chip on={form.date === todayStr} onClick={() => setForm(f => ({ ...f, date: todayStr }))}>Today</Chip>
-          <Chip on={form.date === yStr} onClick={() => setForm(f => ({ ...f, date: yStr }))}>Yesterday</Chip>
+        {/* v10.149.0 (owner critique, open item 1) — the Today/Yesterday chip row repeated what the date field shows.
+            The field now says "Today · Dec 11"; the one shortcut left is the next most common date, beside the label. */}
+        <div className="flex items-center justify-between mb-related">
+          <span className="ui-label">Date and time</span>
+          {form.date !== yStr
+            ? <button type="button" className="text-small font-medium min-h-[32px]" style={{ color: 'var(--accent-text)' }}
+                onClick={() => setForm(f => ({ ...f, date: yStr }))}>Yesterday</button>
+            : <button type="button" className="text-small font-medium min-h-[32px]" style={{ color: 'var(--accent-text)' }}
+                onClick={() => setForm(f => ({ ...f, date: todayStr }))}>Today</button>}
         </div>
         <div className="grid grid-cols-2 gap-2">
           {/* v10.148.0 (design audit H6) — shown in the household's date format, not the browser's mm/dd/yyyy. */}
@@ -584,7 +599,7 @@ export default function TransactionFormModal(props: Props) {
           <button type="button" onClick={() => setShowTimeDial(v => !v)}
             className="input h-[44px] py-0 px-3 w-full min-w-0 flex items-center justify-center gap-1.5 num"
             aria-label="Pick a time" aria-expanded={showTimeDial}>
-            <span aria-hidden>🕑</span>{form.time || '--:--'}
+            <span aria-hidden>🕑</span>{form.time ? displayTime(form.time, profile.dateFormat) : '--:--'}
           </button>
         </div>
         {showTimeDial && (
@@ -597,8 +612,8 @@ export default function TransactionFormModal(props: Props) {
 
       <Field label={isWithdraw ? 'Investment' : accountLabel} error={fieldErr.account}>
         <Select data-testid="txn-source" value={isWithdraw ? form.paymentMethodTo : form.paymentMethod}
-          required={accountRequired} onChange={e => setForm(f => isWithdraw
-            ? { ...f, paymentMethodTo: e.target.value } : { ...f, paymentMethod: e.target.value })}>
+          required={accountRequired} onChange={e => { setAcctPicked(true); setForm(f => isWithdraw
+            ? { ...f, paymentMethodTo: e.target.value } : { ...f, paymentMethod: e.target.value }); }}>
           <option value="">{isWithdraw ? 'Choose investment' : 'Choose account'}</option>
           {isWithdraw
             ? investmentAssets.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)
@@ -632,44 +647,30 @@ export default function TransactionFormModal(props: Props) {
       {isInvestment && investmentAssets.length === 0 &&
         <button type="button" onClick={() => openAddAsset()} className="btn-ghost">Add an investment</button>}
 
-      {/* Aurora 4.0 FRM2 — the member (almost always you) and the exclude switch are rarely changed:
-          one "More details" row shows their current values and opens in place. */}
-      <div className="mt-4">
-        <button type="button" data-testid="txn-all-details" aria-expanded={showDetails}
-          onClick={() => setShowDetails(v => !v)}
-          className="well w-full min-h-[48px] px-3.5 py-2 flex items-center justify-between gap-3 text-left">
-          <span className="min-w-0">
-            <span className="block text-body font-medium text-ink">More details</span>
-            <span className="block text-meta text-ink-dim truncate">{detailsLine}</span>
-          </span>
-          <ChevronDown size={16} aria-hidden className={`text-ink-dim flex-shrink-0 transition-transform ${showDetails ? 'rotate-180' : ''}`} />
-        </button>
-        {showDetails && (
-          <div className="mt-3">
-            <Field label="Member" hint={isTransfer ? 'Optional' : undefined}>
-              <Select data-testid="txn-member" value={form.memberId} onChange={e => setForm(f => ({ ...f, memberId: e.target.value }))}>
-                <option value="">{isTransfer ? 'None' : 'Choose member'}</option>
-                {members.map(member => <option key={member.id} value={member.id}>{member.name}{member.id === defaultMemberId ? ' (You)' : ''}</option>)}
-              </Select>
-            </Field>
+      {/* v10.149.0 (owner critique #4) — "More details" hid two controls behind a third. They are shown in place:
+          who it was is only asked when there is more than one person to choose from (otherwise it is you), and leaving
+          an entry out of the totals is one switch. Nothing hides, and the form is shorter than with the toggle. */}
+      {members.length > 1 && (
+        <div className="mt-4">
+          <Field label="Who" hint={isTransfer ? 'Optional' : undefined}>
+            <Select data-testid="txn-member" value={form.memberId} onChange={e => setForm(f => ({ ...f, memberId: e.target.value }))}>
+              <option value="">{isTransfer ? 'None' : 'Choose member'}</option>
+              {members.map(member => <option key={member.id} value={member.id}>{member.name}{member.id === defaultMemberId ? ' (You)' : ''}</option>)}
+            </Select>
+          </Field>
+        </div>
+      )}
 
-            {/* W3b (v10.66.0; owner decision D14) — every transaction is in the household's currency; an
-                edited legacy row is saved in it too (it already counted at face value). Nothing converts. */}
-            <div className="mt-4">
-              <label className="flex items-center gap-2 text-body text-ink-mid cursor-pointer select-none min-h-[44px]">
-                <input type="checkbox" checked={form.excluded}
-                  onChange={e => setForm(f => ({ ...f, excluded: e.target.checked }))} />
-                <span>Exclude from household totals and charts</span>
-              </label>
-              {/* W0 (FE-PUB-01) — this used to say "🔒 Private", but the entry stays visible to
-                  every member; only the totals leave it out. Say exactly that. */}
-              <p className="ml-6 text-meta text-ink-dim leading-snug">
-                Everyone in the household can still see this entry.
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* W3b (v10.66.0; owner decision D14) — every transaction is in the household's currency. W0 (FE-PUB-01) — the
+          entry stays visible to every member; only the totals leave it out. Say exactly that. */}
+      <label className="mt-3 flex items-start gap-2.5 cursor-pointer select-none min-h-[44px] py-2">
+        <input type="checkbox" checked={form.excluded} className="mt-1 accent-coral"
+          onChange={e => setForm(f => ({ ...f, excluded: e.target.checked }))} />
+        <span>
+          <span className="block text-body text-ink">Leave out of household totals</span>
+          <span className="block text-meta text-ink-dim leading-snug">Everyone in the household can still see it.</span>
+        </span>
+      </label>
 
       </div>
     </FormPage>

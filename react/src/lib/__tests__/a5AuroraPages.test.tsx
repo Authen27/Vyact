@@ -20,7 +20,8 @@ describe('A5 · Plan and Track pages', () => {
     expect(out).toMatch(/aria-haspopup="menu"/);
     expect(out).toMatch(/aria-expanded="false"/);
     expect(out).toMatch(/aria-label="More actions for Car loan"/);
-    expect(out).toMatch(/> More<\/button>/);
+    // v10.149.0 (owner critique): the trigger is the ⋯ icon alone; the accessible name carries the words.
+    expect(out).not.toMatch(/> More<\/button>/);
     expect(out).not.toMatch(/role="menu"/);
     expect(renderToStaticMarkup(<OverflowMenu items={[]} />)).toBe('');
     const menu = read('components/ui/OverflowMenu.tsx');
@@ -46,14 +47,16 @@ describe('A5 · Plan and Track pages', () => {
   it('A5-T1-T2-001 · Transactions: no separate count/net strip; the month pill is 12px with entries', () => {
     const s = read('pages/Transactions.tsx');
     expect(s).not.toMatch(/'transaction' : 'transactions'/);
-    expect(s).toMatch(/className="sticky top-0 z-10 flex items-center gap-2\.5 px-3\.5 py-2\.5 rounded-r2"/);
+    // v10.149.0 (audit #13): the pill wraps at large text sizes.
+    expect(s).toMatch(/className="sticky top-0 z-10 flex flex-wrap items-center gap-x-2\.5 gap-y-1 px-3\.5 py-2\.5 rounded-r2"/);
     expect(s).toMatch(/'entry' : 'entries'/);
   });
 
   it('A5-BG1-BG2-001 · Budgets: every bar is the inset trough; the hero has Edit and Delete like the cards', () => {
     const s = read('pages/Budgets.tsx');
     expect(s).not.toMatch(/bg-bg3 rounded-full/);
-    expect(s.match(/className="trough h-/g)?.length).toBeGreaterThanOrEqual(4);
+    // v10.149.0: spending outside the budget lost its red full bar, so one trough fewer.
+    expect(s.match(/className="trough h-/g)?.length).toBeGreaterThanOrEqual(3);
     expect(s).not.toMatch(/edit ▸/);
     // v10.148.0 (Android UX audit #12) — the hero carries no Edit / Delete beside its figure; each card keeps Edit
     // and puts Delete behind its ⋯ menu.
@@ -65,7 +68,7 @@ describe('A5 · Plan and Track pages', () => {
   it('A5-R1-R2-FIT2-001 · Recurring: shared category tile, Edit before Delete, phones open the editor with Delete', () => {
     const tile = renderToStaticMarkup(<CategoryTile icon="🏠" color="#c08040" />);
     expect(tile).toMatch(/width:34px;height:34px/);
-    expect(tile).toMatch(/color-mix\(in srgb, #c08040 15%, transparent\)/);
+    expect(tile).toMatch(/color-mix\(in srgb, #c08040 16%, transparent\)/);
     expect(tile).toMatch(/box-shadow:var\(--neu-sm\)/);
     const s = read('pages/Recurring.tsx');
     expect(s).toMatch(/<CategoryTile icon=\{cat\.icon\} color=\{cat\.color\} \/>/);

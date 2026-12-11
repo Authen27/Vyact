@@ -21,8 +21,7 @@ import BudgetPaceChart from '../components/budgets/BudgetPaceChart';
 import { sortBudgetsForDisplay } from '../lib/budgetOrdering';
 import PageHead from '../components/ui/PageHead';
 import EmptyState from '../components/ui/EmptyState';
-import { confirmSheet } from '../lib/confirmSheet';
-import { deleteBudgetRequest } from '../lib/confirmCopy';
+import { useHeldRemovals } from '../lib/useHeldRemovals';
 import { budgetTitle } from '../lib/budgetForm';
 import { ListDetail } from '../components/layout/PageShapes';
 
@@ -87,18 +86,13 @@ export default function Budgets() {
     && r.b.periodYear === now.getFullYear() && r.b.periodMonth === now.getMonth() + 1);
 
   // Aurora 4.0 CF6 — names the budget, its allocations, and that the spending stays.
-  async function del(id: string) {
+  // v10.149.0 (interaction audit #1) — no question first: the card goes at once with Undo, and the budget is
+  // deleted when Undo's time is up (lib/useHeldRemovals). Spending is never touched, as before.
+  const { hidden, hold } = useHeldRemovals();
+  function del(id: string) {
     const row = rows.find(r => r.b.id === id);
     if (!row) return;
-    const ok = await confirmSheet(deleteBudgetRequest({
-      label: budgetTitle(row.b),
-      allocations: row.allocationCount,
-      spent: row.p.spent > 0 ? fmt(row.p.spent, cur) : undefined,
-      period: row.b.scope === 'annual' ? `${row.b.periodYear} spending` : `${budgetTitle(row.b)} spending`,
-    }));
-    if (!ok) return;
-    await removeBudget(id);
-    toast('Budget removed', 'info');
+    hold(id, `${budgetTitle(row.b)} budget deleted · its spending stays`, () => removeBudget(id));
   }
 
   return (
@@ -117,7 +111,7 @@ export default function Budgets() {
       <ListDetail asideLabel="This month’s budget" aside={<>
       {/* §4.2 — create nudge for the current month (owner/admin only) */}
       {!hasCurrentMonth && canManage && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-coral/30 bg-coral/[0.06] px-4 py-3">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-r3 border border-coral/30 bg-coral/[0.06] px-4 py-3">
           <span className="text-body text-ink">
             <Sparkles size={14} className="inline mr-1.5 -mt-0.5 text-coral" />
             No budget for {MONTHS[now.getMonth()]} {now.getFullYear()} yet.
@@ -160,7 +154,7 @@ export default function Budgets() {
                 <div className="num font-bold text-display leading-tight tracking-tight text-ink">{fmt(Math.max(remaining, 0), cur)}</div>
               </div>
               <div className="text-right flex-shrink-0">
-                <span className={`inline-flex items-center px-2.5 py-1 rounded-pill text-meta font-display font-semibold text-${status.tone}`}
+                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-meta font-display font-semibold text-${status.tone}`}
                   style={{ background: `color-mix(in srgb, hsl(var(--${status.tone})) 16%, transparent)` }}>
                   {status.label}
                 </span>
@@ -200,7 +194,7 @@ export default function Budgets() {
         </Panel>
       ) : (
         <div className="grid sm:grid-cols-2 gap-3 mt-3">
-          {rows.map(({ b, p }) => {
+          {rows.filter(r => !hidden.has(r.b.id)).map(({ b, p }) => {
             const { limit: totalBase, spent, lines: allocs, notPlanned } = p;
             const overall = p.pct;
             return (
@@ -214,7 +208,7 @@ export default function Budgets() {
                     <div className="flex gap-1 flex-shrink-0 items-center">
                       <button onClick={() => openEditBudget(b)} className="row-action" aria-label="Edit budget" title="Edit"><Pencil size={14} /></button>
                       {/* v10.148.0 (Android UX audit #12) — the destructive action behind ⋯ ("hide the ejector seat"). */}
-                      <OverflowMenu ariaLabel={`More actions for the ${budgetTitle(b)} budget`} label="⋯"
+                      <OverflowMenu ariaLabel={`More actions for the ${budgetTitle(b)} budget`} label=""
                         items={[{ label: 'Delete budget', onSelect: () => { void del(b.id); } }]} />
                     </div>
                   )}
@@ -255,25 +249,34 @@ export default function Budgets() {
                         </button>
                       );
                     })}
-                    {/* E5 (owner): spending in a category with nothing allocated — always over, after the plan. */}
-                    {notPlanned.map(a => {
-                      const c = getCat(a.category);
-                      return (
-                        <button key={`np-${a.category}`} data-testid="budget-not-planned"
-                          onClick={() => navigate(`/transactions?budgetId=${b.id}&cat=${a.category}`)}
-                          className="w-full text-left group">
-                          <div className="flex justify-between items-center text-meta mb-0.5 gap-2">
-                            <span className="text-ink-mid group-hover:text-coral truncate">{c.icon} {c.label}</span>
-                            <span className="text-terra flex-shrink-0">
-                              <Money amount={a.spent} currency={cur} maxChars={7} /> over · not planned
-                            </span>
-                          </div>
-                          <div className="trough h-1.5">
-                            <div className="h-full rounded-full chart-grow bg-terra" style={{ width: '100%' }} />
-                          </div>
-                        </button>
-                      );
-                    })}
+                    {/* E5 (owner): spending in a category with nothing allocated. v10.149.0 (owner critique, copy sweep):
+                        said ONCE, calmly — it is not "over" anything, nothing was planned for it. One group with its total,
+                        plain rows (no red, no bars), and the next step. Red stays for lines past their limit. */}
+                    {notPlanned.length > 0 && (
+                      <div data-testid="budget-outside" className="mt-3 pt-2.5 border-t border-line">
+                        <div className="flex justify-between items-center text-meta text-ink-mid mb-1">
+                          <span>Outside this budget · {notPlanned.length} {notPlanned.length === 1 ? 'category' : 'categories'}</span>
+                          <Money amount={notPlanned.reduce((t, a) => t + a.spent, 0)} currency={cur} maxChars={8} className="text-ink" />
+                        </div>
+                        {notPlanned.map(a => {
+                          const c = getCat(a.category);
+                          return (
+                            <button key={`np-${a.category}`} data-testid="budget-not-planned"
+                              onClick={() => navigate(`/transactions?budgetId=${b.id}&cat=${a.category}`)}
+                              className="w-full text-left flex justify-between items-center text-meta py-0.5 gap-2 group">
+                              <span className="text-ink-dim group-hover:text-coral truncate">{c.icon} {c.label}</span>
+                              <span className="text-ink-dim flex-shrink-0"><Money amount={a.spent} currency={cur} maxChars={7} /></span>
+                            </button>
+                          );
+                        })}
+                        {canManage && (
+                          <button type="button" onClick={() => openEditBudget(b)} className="text-meta font-medium mt-1 min-h-[32px]"
+                            style={{ color: 'var(--accent-text)' }}>
+                            Add {notPlanned.length === 1 ? 'it' : 'them'} to the budget
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
