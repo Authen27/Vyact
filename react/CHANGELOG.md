@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.149.0`** (consumer)
+> **Current production version: `v10.150.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -22,6 +22,21 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.150 — Fix it where you see it, and progress you can feel
+
+### v10.150.0 — The open v10.149 items *(2026-12-11)*
+
+- **Pip's proposal is edited on the card.** Amount, category and date are chips: tap one, change it right there,
+  Save. No trip to the form to fix one detail; "Edit in form" and the saved receipt carry what you changed.
+- **A debt milestone, once.** After a payment, Debts marks real progress with one calm card: a loan paid off, a loan
+  half paid off, or a clear date that moved sooner (for the loan that clears last: "Your debt-free date moved 2
+  months closer"). One per visit, never repeated, and nothing for loans paid off long ago.
+- **Reports names a range that ends today.** Day over a long range shows "Last 60 days" in the picker and above the
+  chart; a longer custom range reads "Since 3 Feb 2025".
+- **"Loan payment" everywhere.** The loan category is named the same for every household, in the app, in Pip's
+  answers and in WhatsApp. Entries and budgets keep their category; "EMI" stays where rupee households see their
+  instalments.
 
 ## v10.149 — Faster, kinder to use, and it feels shared
 

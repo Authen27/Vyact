@@ -449,7 +449,7 @@ const CAT_LABEL: Record<string, string> = {
   holiday_outstay: 'Holiday & Outstay', electronics_decor: 'Electronics & Decor',
   personal_care: 'Personal Care', repairs_maintenance: 'Repairs & Maintenance',
   gifts_donations: 'Gifts & Donations',
-  childcare: 'Childcare', insurance: 'Insurance', loan_emi: 'Loan / EMI', other_expense: 'Other',
+  childcare: 'Childcare', insurance: 'Insurance', loan_emi: 'Loan payment', other_expense: 'Other',
   salary: 'Salary', freelance: 'Freelance', gift_bonus: 'Gift / Bonus',
   rental_income: 'Rental income', business_revenue: 'Business revenue', other_income: 'Other income',
 };

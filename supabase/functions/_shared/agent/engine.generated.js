@@ -167,7 +167,7 @@ const EXPENSE_CATEGORIES = [
 	},
 	{
 		id: "loan_emi",
-		label: "Loan / EMI payment",
+		label: "Loan payment",
 		icon: "💳",
 		color: "#C44536"
 	},

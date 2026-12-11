@@ -165,7 +165,7 @@ describe('Track E · E3: a loan payment counts in full as Loan / EMI spending', 
     const intent = (entities: Record<string, unknown>): IntentResult => ({ id: 'interpret.lookup', bucket: 'interpret', confidence: 0.9, entities: { text: 'q', ...entities } });
     const sept = resolveIntent(intent({ period: 'last month' }), ctx).facts as { total_spent: string; categories_in_period: Record<string, string>[] };
     expect(sept.total_spent).toBe('₹70,000');
-    expect(sept.categories_in_period[0]).toEqual(expect.objectContaining({ category: 'Loan / EMI payment', spent: '₹65,000', entries: '2' }));
+    expect(sept.categories_in_period[0]).toEqual(expect.objectContaining({ category: 'Loan payment', spent: '₹65,000', entries: '2' }));
   });
 
   it('TE3-006 · WhatsApp says the same: one large-spend alert per payment at its full amount (E-10); the digest counts it once', () => {
@@ -191,6 +191,6 @@ describe('Track E · E3: a loan payment counts in full as Loan / EMI spending', 
     const row = readFileSync(resolve(__dirname, '../../components/transactions/TxnRow.tsx'), 'utf8');
     // v10.148.0 (Part B) — the row says "Loan principal"; "Counted in Loan / EMI spending" is its tooltip, so the
     // meta line no longer truncates on a phone.
-    expect(row).toMatch(/loanSpend \? <span title="Counted in Loan \/ EMI spending">Loan principal<\/span>/);
+    expect(row).toMatch(/loanSpend \? <span title="Counted in Loan payment spending">Loan principal<\/span>/);
   });
 });

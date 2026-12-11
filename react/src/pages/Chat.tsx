@@ -821,8 +821,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
                   onEdit={() => { const seed = m.capture!.seed; if (embedded) closeAsk(); openAddTxn(seed); }} />
               ) : (
                 <CaptureCard seed={m.capture.seed} saved={!!m.capture.saved}
-                  onSaved={() => { noteCardOutcome(i, 'saved'); patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, saved: true } } : row)); }}
-                  onEdit={() => { const seed = m.capture!.seed; if (embedded) closeAsk(); openAddTxn(seed); }} />
+                  onSaved={edited => { noteCardOutcome(i, 'saved'); patchRow(i, row => (row.capture ? { ...row, capture: { ...row.capture, seed: edited, saved: true } } : row)); }}
+                  onEdit={edited => { if (embedded) closeAsk(); openAddTxn(edited); }} />
               ))}
               {m.action && !streaming && (
                 <ActionCard action={m.action.proposal} status={m.action.status}
