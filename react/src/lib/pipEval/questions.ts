@@ -319,7 +319,7 @@ const EXPLAIN: EvalCase[] = [
     { alsoOk: ['interpret.lookup'] }),
   c('X04', 'explain', 'F', 'Your statements were confusing. It is best that you rephrase.',
     { id: 'interpret.diagnostic', entities: {} }, { outcome: 'answered', rubric: ['simpler'] },
-    { earlier: [{ question: 'Why is spending up this month?', reply: 'This month, you spent ₹28,375 on Loan / EMI payment, which is ₹16,463 more than usual.' }],
+    { earlier: [{ question: 'Why is spending up this month?', reply: 'This month, you spent ₹28,375 on Loan payment, which is ₹16,463 more than usual.' }],
       wordings: ['that was confusing, say it more simply', 'I didn’t understand, rephrase please'] }),
   c('X05', 'explain', 'F', 'Am I paying for anything twice?',
     { id: 'interpret.diagnostic', entities: {} }, { outcome: 'answered' },

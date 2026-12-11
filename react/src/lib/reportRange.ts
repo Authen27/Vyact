@@ -161,6 +161,20 @@ export function rangeLabel(range: { from: string; to: string }): string {
   return `${formatRangeDay(range.from)} – ${formatRangeDay(range.to)}`;
 }
 
+/** Past this many days a custom range ending today is named by its start ("Since 3 Feb 2025"), not its length. */
+export const NAMED_DAYS_MAX = 120;
+
+/**
+ * v10.150.0 — a name for a custom range that ends today: "Last 60 days" (what Day narrows to), or "Since 3 Feb 2025"
+ * for a longer one. Null for a range that ends on another day: its dates are its name.
+ */
+export function customRangeName(range: { from: string; to: string }, now: string = today()): string | null {
+  if (range.to !== now || range.from > range.to) return null;
+  const days = Math.round((Date.parse(`${range.to}T00:00:00Z`) - Date.parse(`${range.from}T00:00:00Z`)) / 86_400_000) + 1;
+  if (days === 1) return "Today";
+  return days <= NAMED_DAYS_MAX ? `Last ${days} days` : `Since ${formatRangeDay(range.from)}`;
+}
+
 // URL contract: /reports?range=last-6m&group=month, or range=custom&start=…&end=….
 // `start`/`end`, not `from`/`to`: Reports already reads `from=savings`.
 export function rangeFromParams(params: URLSearchParams, firstDate: string | null, now: string = today()): ReportRange {

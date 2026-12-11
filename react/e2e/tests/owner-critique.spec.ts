@@ -49,6 +49,9 @@ test.describe('Owner critique #2 · Reports does what the period tab says', () =
     await expect(rail.getByRole('tab', { name: 'Day' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('chart-window')).toContainText('grouped by day');
     await expect(page.getByTestId('period-note')).toContainText(/Day shows up to 60 bars, so the range now starts /);
+    // v10.150.0 — the narrowed range has a name, in the picker and above the chart.
+    await expect(page.getByTestId('chart-window')).toContainText('Last 60 days');
+    await expect(page.getByLabel('Date range').locator('option:checked')).toHaveText('Last 60 days');
   });
 
   test('OC-005 · a range too long for the chosen period says why, and offers the way back', async ({ page }) => {

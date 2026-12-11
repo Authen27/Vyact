@@ -55,7 +55,7 @@ test.describe('§ Budgets · the editor holds what you type, and offers every ca
       'Food & Dining', 'Groceries', 'Rent / Mortgage', 'Utilities', 'Travel',
       'Holiday & Outstay', 'Shopping', 'Electronics & Decor', 'Personal Care',
       'Health & Wellness', 'Repairs & Maintenance', 'Entertainment', 'Education',
-      'Childcare', 'Gifts & Donations', 'Insurance', 'Loan / EMI payment', 'Other',
+      'Childcare', 'Gifts & Donations', 'Insurance', 'Loan payment', 'Other',
     ];
     for (const label of expected) {
       await expect(

@@ -63,7 +63,7 @@ export const EXPENSE_CATEGORIES = [
   { id: 'childcare',            label: 'Childcare',             icon: '👶', color: '#F4B6A8' },
   { id: 'gifts_donations',      label: 'Gifts & Donations',     icon: '💝', color: '#C98BA0' },
   { id: 'insurance',            label: 'Insurance',             icon: '🛡️', color: '#6B635C' },
-  { id: 'loan_emi',             label: 'Loan / EMI payment',    icon: '💳', color: '#C44536' }, // SYSTEM_SPLIT §6.3
+  { id: 'loan_emi',             label: 'Loan payment',          icon: '💳', color: '#C44536' }, // SYSTEM_SPLIT §6.3
   { id: 'other_expense',        label: 'Other',                 icon: '📦', color: '#6B635C' },
 ] as const;
 

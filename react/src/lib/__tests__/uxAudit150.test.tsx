@@ -88,3 +88,27 @@ describe('Finding 7 · the debt milestone, once', () => {
     expect(src('lib/debtMilestone.ts')).toMatch(/fault-ok: storage unavailable; the card shows again/);
   });
 });
+
+import { customRangeName } from '../reportRange';
+
+describe('Reports · a custom range ending today has a name', () => {
+  it('UXA150-RPT-001 · "Last 60 days", "Since …", "Today", or nothing when it ends on another day', () => {
+    expect(customRangeName({ from: '2026-10-13', to: '2026-12-11' }, '2026-12-11')).toBe('Last 60 days');
+    expect(customRangeName({ from: '2025-02-03', to: '2026-12-11' }, '2026-12-11')).toBe('Since 3 Feb 2025');
+    expect(customRangeName({ from: '2026-12-11', to: '2026-12-11' }, '2026-12-11')).toBe('Today');
+    expect(customRangeName({ from: '2026-02-01', to: '2026-02-28' }, '2026-12-11')).toBeNull();
+    expect(src('pages/Reports.tsx')).toMatch(/customRangeName\(range\) \?\? option\.label/);
+  });
+});
+
+import { getCat } from '../../constants';
+
+describe('Global wording · the loan-payment category', () => {
+  it('UXA150-WORD-001 · the category reads "Loan payment" in the app and in the server copies (id unchanged)', () => {
+    expect(getCat('loan_emi').label).toBe('Loan payment');
+    const rules = readFileSync(resolve(__dirname, '../../../../supabase/functions/_shared/whatsapp-dispatch-rules.ts'), 'utf8');
+    expect(rules).toContain("loan_emi: 'Loan payment'");
+    const webhook = readFileSync(resolve(__dirname, '../../../../supabase/functions/whatsapp-webhook/index.ts'), 'utf8');
+    expect(webhook).toContain("loan_emi: 'Loan payment'");
+  });
+});

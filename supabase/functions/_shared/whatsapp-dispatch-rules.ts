@@ -30,7 +30,7 @@ export const EXPENSE_LABEL: Record<string, string> = {
   electronics_decor: 'Electronics & Decor', personal_care: 'Personal Care', health: 'Health & Wellness',
   repairs_maintenance: 'Repairs & Maintenance', entertainment: 'Entertainment', education: 'Education',
   childcare: 'Childcare', gifts_donations: 'Gifts & Donations', insurance: 'Insurance',
-  loan_emi: 'Loan / EMI payment', other_expense: 'Other',
+  loan_emi: 'Loan payment', other_expense: 'Other',
 };
 
 export interface PlannedSend {

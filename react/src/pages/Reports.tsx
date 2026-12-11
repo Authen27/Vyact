@@ -18,7 +18,7 @@ import { computeNetWorth } from '../lib/netWorth';
 import { reportAccountId, type ReportPeriod } from '../lib/reportsModel';
 import {
   GROUPINGS, MAX_BUCKETS, RANGE_PRESETS, effectiveGrouping, firstReportableDate, fittingFrom, groupingFromParam, inRange, rangeBuckets,
-  rangeFromParams, rangeLabel, resolveRange, writeRangeParams, type RangePreset,
+  customRangeName, rangeFromParams, rangeLabel, resolveRange, writeRangeParams, type RangePreset,
 } from '../lib/reportRange';
 import { budgetTrends, type BudgetTrendRow } from '../lib/budgetTrends';
 import { baselineLabel, essentialRunway, RUNWAY_BASELINE_MONTHS } from '../lib/essentialRunway';
@@ -208,7 +208,8 @@ export default function Reports() {
               <span className="block mb-1">Date range</span>
               <Select value={range.preset} className="min-h-[44px]"
                 onChange={event => applyRange(event.target.value as RangePreset, range.from, range.to)}>
-                {RANGE_PRESETS.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+                {/* v10.150.0 — a custom range ending today reads as what it is: "Last 60 days". */}
+                {RANGE_PRESETS.map(option => <option key={option.id} value={option.id}>{option.id === 'custom' && range.preset === 'custom' ? (customRangeName(range) ?? option.label) : option.label}</option>)}
               </Select>
             </label>
             {range.preset === 'custom' && (
@@ -287,7 +288,7 @@ export default function Reports() {
               <li>{runway.baselineMonths.length
                 ? `Based on ${runway.baselineMonths.length} completed month${runway.baselineMonths.length === 1 ? '' : 's'} with recorded spending: ${baselineLabel(runway.baselineMonths)}.`
                 : `Uses up to ${RUNWAY_BASELINE_MONTHS} completed months with recorded spending.`} The current month is never included.</li>
-              <li>Essential spending is reportable spending in categories classified as needs. Wants, categories with no classification, transfers, investments and private entries are excluded, and so are bills or minimum payments that are not recorded. A loan payment counts in full as Loan / EMI.</li>
+              <li>Essential spending is reportable spending in categories classified as needs. Wants, categories with no classification, transfers, investments and private entries are excluded, and so are bills or minimum payments that are not recorded. A loan payment counts in full as Loan payment spending.</li>
               <li>Net Worth shows the other figure, at your usual spending (all spending), from the same months. Pip uses both and says which.</li>
               <li>Cash available is cash, bank accounts and other liquid assets from the household position; credit limits and investments are not counted.</li>
               </ul>
@@ -340,7 +341,7 @@ export default function Reports() {
           the method sits behind the ⓘ. */}
       <div className="flex items-center gap-1.5 mb-3">
         <p className="text-body text-ink-dim" data-testid="chart-window">
-          {rangeLabel(range)} · grouped by {PERIOD_LABELS[period].toLowerCase()}
+          {range.preset === 'custom' && customRangeName(range) ? `${customRangeName(range)} · ` : ''}{rangeLabel(range)} · grouped by {PERIOD_LABELS[period].toLowerCase()}
         </p>
         <InfoNote line="" label="About the chart range">
           <p>Every panel below uses this range; the household position above stays current. The first and last
