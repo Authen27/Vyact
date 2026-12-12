@@ -243,7 +243,7 @@ describe('the landing page (#9, #12, #19)', () => {
 
   it('CON-UNIT-PUB-012 · middleware serves "/" from the pre-rendered landing, keeping the query', async () => {
     const mw = await import('../../../middleware.js');
-    const res = mw.default(new Request('https://vyact.app/?ref=ig'));
+    const res = await mw.default(new Request('https://vyact.app/?ref=ig'));   // v10.152.0: async (the A/B split)
     expect(res.headers.get('x-middleware-rewrite')).toBe('https://vyact.app/landing.html?ref=ig');
   });
 
@@ -314,7 +314,7 @@ describe('the landing page (#9, #12, #19)', () => {
     for (const p of ['/onboarding', '/auth/sign-up', '/invite/abc', '/transactions/new', '/about', '/private']) expect(mw.routeFor(p), p).toBe('next');
     // Made-up paths are a real 404 with noindex.
     for (const p of ['/this-page-does-not-exist', '/vyact-finance', '/blog']) expect(mw.routeFor(p), p).toBe('not-found');
-    const res = mw.default(new Request('https://vyact.app/this-page-does-not-exist'));
+    const res = await mw.default(new Request('https://vyact.app/this-page-does-not-exist'));
     expect(res.status).toBe(404);
     expect(res.headers.get('x-robots-tag')).toBe('noindex');
     expect(await res.text()).toContain('<meta name="robots" content="noindex">');
@@ -666,10 +666,10 @@ describe('video short links, Start here paths, the Shorts strip and the guest de
 
     // The demo host opens the demo household, not the landing page; vyact.app is unchanged.
     const mw = await import('../../../middleware.js');
-    const r = mw.default(new Request('https://demo.vyact.app/?utm_source=x'));
+    const r = await mw.default(new Request('https://demo.vyact.app/?utm_source=x'));
     expect(r.status).toBe(302);
     expect(r.headers.get('location')).toBe('https://demo.vyact.app/dashboard?utm_source=x');
-    expect(mw.default(new Request('https://vyact.app/')).headers.get('x-middleware-rewrite')).toContain('/landing.html');
+    expect((await mw.default(new Request('https://vyact.app/'))).headers.get('x-middleware-rewrite')).toContain('/landing.html');
     // v10.57.1 — every address of the demo project counts (vyact-demo.vercel.app has no host rule).
     expect(mw.isDemoHost('vyact-demo.vercel.app', { VYACT_DEMO: '1' })).toBe(true);
     expect(mw.isDemoHost('vyact.app', {})).toBe(false);

@@ -1,7 +1,7 @@
 {
   "name": "vyact-react",
   "private": true,
-  "version": "10.150.1",
+  "version": "10.151.0",
   "type": "module",
   "engines": {
     "node": "22.x"
@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@dinero.js/currencies": "^2.0.0-alpha.14",
+    "@growthbook/growthbook": "^2.2.0",
     "@radix-ui/react-dialog": "^1.1.23",
     "@supabase/supabase-js": "^2.117.2",
     "@tanstack/react-virtual": "^3.13.25",

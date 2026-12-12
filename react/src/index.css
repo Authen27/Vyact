@@ -650,8 +650,17 @@ body[data-consent-open] [data-install-banner] { display: none; }
   @media (prefers-reduced-motion: no-preference) {
     [data-promo][data-loading] .promo-play { animation: vy-sk 1s ease-in-out infinite; }
   }
+  /* v10.152.0 — landing variant B's living loop: four moments lit in turn over 8s (opacity only, so no layout shift).
+     With reduced motion every frame stays fully shown: a static strip. */
+  @media (prefers-reduced-motion: no-preference) {
+    .landing-loop .landing-loop-frame { animation: vy-loop 8s ease-in-out infinite; opacity: .4; }
+    .landing-loop .landing-loop-frame:nth-child(2) { animation-delay: 2s; }
+    .landing-loop .landing-loop-frame:nth-child(3) { animation-delay: 4s; }
+    .landing-loop .landing-loop-frame:nth-child(4) { animation-delay: 6s; }
+  }
 }
 @keyframes vy-sk { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes vy-loop { 0% { opacity: .4; } 6%, 25% { opacity: 1; } 31%, 100% { opacity: .4; } }
 
 /* Graph/chart entrance animations (board vy-grow/vy-ringfill) — bars and rings
    across Dashboard/Budgets/Debts/NetWorth/Reports render their final value

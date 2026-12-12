@@ -139,7 +139,7 @@
       ]
     },
     {
-      "source": "/(landing.html|site.css)",
+      "source": "/(landing.html|landing-b.html|site.css)",
       "headers": [
         {
           "key": "Cache-Control",
