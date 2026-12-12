@@ -1433,6 +1433,24 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/landingAbTest.test.ts",
+      "feature": "Formatting and structured content",
+      "availability": "available",
+      "layer": "unit",
+      "owner": "format / learnJsonLd",
+      "count": 7,
+      "tests": [
+        "the split (middleware.js) UXA152-AB-001 · the same id always gets the same page; 10,000 ids split close to 50/50",
+        "the split (middleware.js) UXA152-AB-002 · crawlers get A with no cookie; ?lv= forces a page; no client key means A for everyone (ships dark)",
+        "the split (middleware.js) UXA152-AB-003 · a new visitor gets a random HttpOnly id, the page cookie and the exposure; a returning one keeps their id",
+        "the split (middleware.js) UXA152-AB-004 · GrowthBook unreachable is A, quickly",
+        "the two pages UXA152-AB-005 · A is today's page; B leads with the new thesis, the loop, the three jobs and the demo as an equal button",
+        "the two pages UXA152-AB-006 · B never mentions WhatsApp or \"Vyact Finance\", says the bank-message reader is on Android, and frames its figures as an example",
+        "the two pages UXA152-AB-007 · each pre-rendered page tells the app which it is; the boot script sends the exposure and the variant with clicks"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/learnJsonLd.test.ts",
       "feature": "Formatting and structured content",
       "availability": "available",
