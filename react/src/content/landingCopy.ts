@@ -150,3 +150,61 @@ export const FAQ: [string, string][] = [
   ['Does it work on my phone?', 'Yes. Vyact runs in any modern browser and can be added to your home screen on Android and iPhone, where it opens like an app and can send bill and budget alerts.'],
   ['Who can see my household’s data?', 'Only the people you invite to your household, with the access you give them. Your data is never sold or used for advertising, and the privacy policy explains exactly what is stored and why.'],
 ];
+
+// ── v10.152.0 — landing A/B test, variant B (owner, 12 Dec 2026) ─────────────────────────────────────────────────────
+// Thesis picked by the owner from four options: the felt loss every household knows, answered by three jobs shown as
+// product moments (PFD strategy, Downloads/vyact-competitive/vyact-impact-strategy-2026-12-11.md). Variant A is the
+// page above, unchanged. Rules as above: every claim true for a new sign-up; WhatsApp not advertised; global (no
+// India-only framing); the bank-message reader is Android-only and says so; figures are an example household.
+export const VARIANT_B = {
+  hero: {
+    title: 'No more “where did all the money go?”',
+    lede: 'Vyact turns your bank’s texts into entries, reminds the whole home before bills are due, and tells you what you can spend today.',
+    fine: 'Free to start · No card needed · Android and web',
+    demo: 'Try the demo household',
+  },
+  /** The hero's living loop: four moments of one example household, played in turn (a static strip with reduced motion). */
+  loop: {
+    caption: 'Example household',
+    sms: { label: 'Bank text, on Android', body: 'Card ••4821: $64.20 spent at FreshMart' },
+    entry: { name: 'Groceries', meta: 'Card ••4821', amount: '−$64.20', action: 'Save' },
+    shared: 'Sam added Groceries · just now',
+    pip: 'Yes, a weekend away fits. After bills you’d still have $1,180 this month.',
+  },
+  jobsTitle: 'Three jobs Vyact does for your home.',
+  jobs: [
+    {
+      title: 'It keeps track for you.',
+      body: 'On Android, your bank’s text messages become entries you confirm in a tap. The message never leaves your phone. Or type it like a text: “640 groceries on HDFC”.',
+      moment: { label: 'From your bank’s texts', lines: ['Fuel · $48.00 · Confirm', 'Pharmacy · $12.40 · Confirm'] },
+    },
+    {
+      title: 'It speaks up before it’s too late.',
+      body: 'Reminders for the whole home before bills are due and budgets run low, what you can spend each day to stay on track, and a recap when the month closes.',
+      moment: { label: 'Reminders', lines: ['Rent is due Friday · $1,200', 'Food budget is at 90%', 'Spend up to $38 a day to stay on budget'] },
+    },
+    {
+      title: 'It answers like someone who knows your money.',
+      body: 'Ask Pip. It answers from your own bills, budgets and loans, with the figures. Tap a question to see an answer.',
+      moment: null,
+    },
+  ],
+  /** "Ask Pip" sample: pre-written answers from the example household (captioned), so a visitor experiences it. */
+  askPip: {
+    caption: 'Example household. Pip answers from yours once you start.',
+    qa: [
+      { q: 'Can we afford a weekend away?', a: 'Yes. A $400 weekend fits: after bills you’d still have $1,180 left this month.' },
+      { q: 'Plan to clear our loans faster', a: 'Put $900 a month extra on the card first (19%), then the car loan. Debt-free by March 2028, 14 months sooner, about $2,300 less interest.' },
+      { q: 'What bills are left this month?', a: 'Two: internet $45 on the 20th and the car loan $310 on the 28th. $355 in all.' },
+    ],
+  },
+  together: {
+    title: 'Everyone sees the same numbers.',
+    points: ['Invite your partner or housemates; choose who can edit and who can only view.', 'Split a bill with anyone; your totals count only your part.', 'See what others added this week, without asking.'],
+  },
+  learn: {
+    title: 'A free money school for your home.',
+    body: 'One-minute videos and 100+ plain-English lessons. Free, no sign-up to read.',
+  },
+  final: 'Know where the money goes. Together.',
+};

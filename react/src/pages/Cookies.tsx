@@ -17,6 +17,8 @@ const COOKIE_TABLE: { category: string; purpose: string; examples: string; reten
   { category: 'Preferences', purpose: 'Remember theme, language, currency, and layout choices, and your analytics choice', examples: 'theme, locale, number-system preference, vt_analytics_consent', retention: 'Until changed or storage cleared', optional: true },
   { category: 'Functional / cache', purpose: 'Offline-friendly local cache of household data for fast reloads', examples: 'LocalStorageAdapter cache, onboarding state cache', retention: 'Until sign-out or manual clear', optional: false },
   { category: 'Analytics', purpose: 'Count which pages and features are used, in aggregate, to improve Vyact. Never the money you record.', examples: 'Google Analytics (_ga, _ga_<id>), only after you allow it on the web; in the Vyact Android app, part of the app\'s permissions', retention: 'Up to 2 years (the cookies\' lifetime), or until you turn analytics off', optional: true },
+  // v10.152.0 — the landing A/B test (middleware.js). Set only while a comparison runs; never for crawlers.
+  { category: 'Home page version', purpose: 'While we compare two versions of the home page, keep you on the same one. A random ID, not used for ads or tracking across sites; whether a visit is counted still follows your analytics choice.', examples: 'vy_aid (a random ID), vy_lv (which version), vy_exp (which comparison)', retention: 'vy_aid up to 1 year; the others up to 90 days', optional: false },
 ];
 
 export default function Cookies() {

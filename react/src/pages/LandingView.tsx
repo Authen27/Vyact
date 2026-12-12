@@ -12,13 +12,17 @@
 //
 // Illustrative content is captioned (the Help.tsx honesty convention): nothing shown to an
 // anonymous visitor is real user data.
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, CalendarClock, Split, LineChart, ShieldCheck, BookOpen, Play, Check, X, ArrowRight } from 'lucide-react';
+import { Users, CalendarClock, Split, LineChart, ShieldCheck, BookOpen, Play, Check, X, ArrowRight, MessageSquare, Bell, Sparkles } from 'lucide-react';
 import { Pip } from '../components/layout/Brand';
 import {
   HERO, PROOF, THREE_APPS, STEPS, CLOSEUPS, PIP, AUDIENCES, TRUST, LESSONS, FAQ, SHORTS, YOUTUBE_CHANNEL, DEMO_URL,
-  PROMO, promoWatchUrl, promoEmbedUrl,
+  PROMO, promoWatchUrl, promoEmbedUrl, VARIANT_B,
 } from '../content/landingCopy';
+
+/** v10.152.0 — the landing A/B test: 'a' is the page as it was, 'b' the "where did the money go?" page. */
+export type LandingVariant = 'a' | 'b';
 
 type Icon = typeof Users;
 
@@ -50,6 +54,227 @@ export interface LandingViewProps {
   /** Tapping the poster. Without it (pre-rendered) the poster is a plain link to the video on YouTube,
    *  and the boot script in landing.html handles a tap made before the app is up. */
   onPlayPromo?: () => void;
+  /** v10.152.0 — which page of the landing A/B test (middleware.js picks it; default 'a'). */
+  variant?: LandingVariant;
+}
+
+// ── Shared by both variants ──────────────────────────────────────────────────────────────────────────────────────────
+
+function TrustSection() {
+  return (
+    <section className="pb-16" aria-labelledby="trust">
+      <div className={`${CARD} p-6 md:p-8 grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 items-start`}>
+        <div className="flex items-start gap-3.5">
+          <IconBadge icon={ShieldCheck} />
+          <h2 id="trust" className={H2}>{TRUST.title}</h2>
+        </div>
+        <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5">
+          {TRUST.points.map(p => (
+            <li key={p} className="flex items-start gap-2 text-body text-ink-mid"><Check size={16} aria-hidden className="text-sage mt-0.5 flex-shrink-0" /> {p}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** FAQ — mirrored exactly by the FAQPage JSON-LD in dist/landing.html. */
+function FaqSection() {
+  return (
+    <section className="pb-16" aria-labelledby="faq">
+      <h2 id="faq" className={`${H2} mb-6`}>Questions, answered.</h2>
+      <div className="grid lg:grid-cols-2 gap-2.5 items-start">
+        {FAQ.map(([q, a]) => (
+          <details key={q} className={`${CARD} px-5 py-4 group`}>
+            <summary className="text-[0.95rem] font-semibold text-ink cursor-pointer">{q}</summary>
+            <p className="text-body leading-6 text-ink-mid mt-2">{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** v10.57.0 (B18) — three one-minute Shorts. Plain links + lazy thumbnails: no player loads. */
+function ShortsStrip({ cta }: { cta: (placement: string) => () => void }) {
+  return (
+    <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-5 -mx-5 px-5 pb-1 mb-4 sm:scroll-px-0 sm:grid sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,260px))] sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+      style={{ scrollbarWidth: 'none' }} data-testid="landing-shorts">
+      {SHORTS.map(s => (
+        <div key={s.id} className="w-[150px] flex-shrink-0 snap-start sm:w-auto min-w-0">
+          <a href={`https://www.youtube.com/shorts/${s.id}`} target="_blank" rel="noopener" data-cta={`short_${s.slug.slice(3, 6)}`} onClick={cta(`short_${s.slug.slice(3, 6)}`)}
+            className="relative block rounded-xl overflow-hidden border border-line bg-black" style={{ aspectRatio: '9 / 16' }}
+            aria-label={`Watch on YouTube: ${s.title}`}>
+            {/* v10.148.0 — the Short's own vertical frame (406×720). hqdefault is a 480×360 landscape frame with the
+                Short ~200px wide in the middle: cropped to this 9:16 tile it was stretched ~1.5× and looked blurry. */}
+            <img src={`https://i.ytimg.com/vi/${s.id}/oardefault.jpg`} alt="" loading="lazy" width={406} height={720}
+              className="absolute inset-0 w-full h-full object-cover opacity-85" />
+            <span className="absolute inset-x-0 bottom-0 p-2.5 text-small font-semibold text-white leading-snug"
+              style={{ background: 'linear-gradient(transparent, rgba(0,0,0,.8))' }}>▶ {s.title}</span>
+          </a>
+          <a href={`/learn/${s.slug}`} className="block mt-1.5 text-small font-medium text-coral hover:underline min-h-[44px] sm:min-h-0">Read the lesson →</a>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Variant B (v10.152.0) ────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The hero's living loop: a bank text becomes an entry, a partner sees it, Pip answers. Four frames lit in turn by CSS
+ *  (`.landing-loop` in index.css); with reduced motion every frame shows at once, as a static strip. */
+function LivingLoop() {
+  const L = VARIANT_B.loop;
+  const frame = 'landing-loop-frame rounded-r3 px-3.5 py-2.5';
+  return (
+    <figure className="mx-auto w-full max-w-[360px]" aria-label="An example household: a bank text becomes an entry, a partner sees it, Pip answers">
+      <div className="rounded-[30px] p-3" style={{ background: 'var(--sunken)', boxShadow: 'var(--neu)', border: '1px solid var(--line)' }}>
+        <div className="landing-loop rounded-[22px] p-3 space-y-2" style={{ background: 'var(--canvas)' }} data-testid="landing-loop">
+          <div className={frame} style={{ background: 'var(--sunken)' }}>
+            <div className="flex items-center gap-1.5 text-caption text-ink-dim"><MessageSquare size={13} aria-hidden /> {L.sms.label}</div>
+            <div className="text-small text-ink mt-0.5">{L.sms.body}</div>
+          </div>
+          <div className={`${frame} ${CARD} flex items-center gap-2`}>
+            <span className="flex-1 min-w-0">
+              <span className="block text-small font-semibold text-ink">{L.entry.name}</span>
+              <span className="block text-caption text-ink-dim">{L.entry.meta}</span>
+            </span>
+            <span className="num text-small font-medium text-ink">{L.entry.amount}</span>
+            <span className="text-small font-semibold text-coral">{L.entry.action}</span>
+          </div>
+          <div className={`${frame} ${CARD} flex items-center gap-2 text-small text-ink`}>
+            <Users size={15} aria-hidden className="text-sage flex-shrink-0" /> {L.shared}
+          </div>
+          <div className={`${frame} ${CARD} text-small text-ink`}>
+            <span className="inline-flex items-center gap-1 font-semibold text-coral mr-1"><Pip size={16} /> Pip</span>{L.pip}
+          </div>
+        </div>
+      </div>
+      <figcaption className="text-meta text-ink-dim text-center mt-2">{L.caption}</figcaption>
+    </figure>
+  );
+}
+
+/** "Ask Pip" sample: tap a question, see a pre-written answer from the example household (captioned as such). */
+function AskPipSample() {
+  const [at, setAt] = useState(0);
+  const { qa, caption } = VARIANT_B.askPip;
+  return (
+    <div data-testid="landing-ask-pip">
+      <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label="Example questions for Pip">
+        {qa.map((x, i) => (
+          <button key={x.q} type="button" onClick={() => setAt(i)} aria-pressed={at === i}
+            className={`min-h-[40px] px-3.5 rounded-full text-small font-medium border ${at === i ? 'border-coral text-coral' : 'border-line text-ink'}`}
+            style={{ background: 'var(--canvas)' }}>
+            {x.q}
+          </button>
+        ))}
+      </div>
+      <p className="rounded-r3 px-4 py-3 text-body text-ink" style={{ background: 'var(--sunken)' }} aria-live="polite">
+        <span className="inline-flex items-center gap-1 font-semibold text-coral mr-1"><Pip size={16} /> Pip</span>{qa[at].a}
+      </p>
+      <p className="text-meta text-ink-dim mt-2">{caption}</p>
+    </div>
+  );
+}
+
+interface MainProps {
+  primary: (ref: string) => string;
+  primaryLabel: string;
+  cta: (placement: string) => () => void;
+  demoOffered: boolean;
+}
+
+function MainB({ primary, primaryLabel, cta, demoOffered }: MainProps) {
+  const H = VARIANT_B.hero;
+  const JOB_ICONS: Icon[] = [MessageSquare, Bell, Sparkles];
+  return (
+    <main className={FRAME}>
+      <section className="pt-12 pb-12 md:pt-16 md:pb-14 grid md:grid-cols-[minmax(0,1fr)_minmax(0,400px)] gap-10 md:gap-14 items-center">
+        <div className="max-w-xl">
+          <h1 className="display-italic text-[2.5rem] md:text-[3.25rem] text-ink mb-5 leading-[1.06]">{H.title}</h1>
+          <p className="text-lead leading-7 text-ink mb-8">{H.lede}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link to={primary('landing_hero_b')} onClick={cta('hero')} data-cta="hero" className="btn-primary inline-flex items-center gap-2 px-6 py-3.5 text-lead font-semibold rounded-full">
+              {primaryLabel} <ArrowRight size={16} aria-hidden />
+            </Link>
+            {demoOffered && (
+              <a href={DEMO_URL} onClick={cta('demo')} data-cta="demo"
+                className="inline-flex items-center px-6 py-3.5 text-lead font-semibold rounded-full border border-coral text-coral hover:bg-[color-mix(in_srgb,hsl(var(--coral))_10%,transparent)]">
+                {H.demo}
+              </a>
+            )}
+          </div>
+          <p className="text-small text-ink-mid mt-3">{H.fine}</p>
+        </div>
+        <LivingLoop />
+      </section>
+
+      <section aria-label="At a glance" className="pb-14">
+        <ul className="flex flex-wrap gap-x-8 gap-y-2 text-body text-ink-mid">
+          {PROOF.map(p => <li key={p} className="inline-flex items-center gap-2"><Check size={16} aria-hidden className="text-sage" /> {p}</li>)}
+        </ul>
+      </section>
+
+      <section className="pb-16" aria-labelledby="jobs" data-testid="landing-jobs">
+        <h2 id="jobs" className={`${H2} mb-6`}>{VARIANT_B.jobsTitle}</h2>
+        <div className="space-y-4">
+          {VARIANT_B.jobs.map((j, i) => (
+            <div key={j.title} className={`${CARD} p-6 md:p-8 grid md:grid-cols-2 gap-6 items-center`}>
+              <div className={i % 2 === 1 ? 'md:order-2' : ''}>
+                <div className="flex items-center gap-3 mb-2"><IconBadge icon={JOB_ICONS[i]} /><h3 className="text-title font-semibold text-ink">{j.title}</h3></div>
+                <p className="text-body leading-7 text-ink-mid">{j.body}</p>
+              </div>
+              {j.moment ? (
+                <div className="rounded-r3 p-4 space-y-1.5" style={{ background: 'var(--sunken)' }}>
+                  <div className="text-caption text-ink-dim">{j.moment.label}</div>
+                  {j.moment.lines.map(l => <div key={l} className="text-small text-ink">{l}</div>)}
+                </div>
+              ) : <AskPipSample />}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="pb-16" aria-labelledby="together">
+        <div className="rounded-r4 p-6 md:p-8" style={{ background: 'color-mix(in srgb, hsl(var(--coral)) 10%, var(--canvas))', boxShadow: 'var(--neu-sm)' }}>
+          <h2 id="together" className={`${H2} mb-4`}>{VARIANT_B.together.title}</h2>
+          <ul className="grid md:grid-cols-3 gap-4">
+            {VARIANT_B.together.points.map(p => (
+              <li key={p} className="flex items-start gap-2 text-body text-ink"><Check size={16} aria-hidden className="text-sage mt-1 flex-shrink-0" /> {p}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="pb-16" aria-labelledby="learn">
+        <div className="flex items-end justify-between gap-4 flex-wrap mb-6">
+          <div>
+            <h2 id="learn" className={`${H2} mb-2`}>{VARIANT_B.learn.title}</h2>
+            <p className="text-body leading-6 text-ink-mid">{VARIANT_B.learn.body}</p>
+          </div>
+          <a href="/learn" className="text-body font-semibold text-coral hover:underline">Browse the library →</a>
+        </div>
+        <ShortsStrip cta={cta} />
+      </section>
+
+      <TrustSection />
+      <FaqSection />
+
+      <section className="pb-16 text-center">
+        <h2 className={`${H2} mb-5`}>{VARIANT_B.final}</h2>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link to={primary('landing_footer_b')} onClick={cta('footer')} data-cta="footer" className="btn-primary inline-flex items-center gap-2 px-6 py-3.5 text-lead font-semibold rounded-full">
+            {primaryLabel} <ArrowRight size={16} aria-hidden />
+          </Link>
+          {demoOffered && (
+            <a href={DEMO_URL} onClick={cta('demo_footer')} data-cta="demo_footer"
+              className="inline-flex items-center px-6 py-3.5 text-lead font-semibold rounded-full border border-coral text-coral">{H.demo}</a>
+          )}
+        </div>
+      </section>
+    </main>
+  );
 }
 
 /** v10.108.0 — the promo: a poster in a 16:9 box (no layout shift), and the player only after a tap.
@@ -144,7 +369,7 @@ function HeroPhone() {
   );
 }
 
-export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying = false, onPlayPromo }: LandingViewProps) {
+export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying = false, onPlayPromo, variant = 'a' }: LandingViewProps) {
   const toApp = !cloudMode || signedIn;
   const primary = (ref: string) => (toApp ? '/dashboard' : `/auth/sign-up?ref=${ref}`);
   const primaryLabel = !cloudMode ? 'Open Vyact' : signedIn ? 'Go to Dashboard' : 'Start free';
@@ -152,7 +377,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
   const demoOffered = cloudMode && !signedIn;
 
   return (
-    <div className="min-h-[100dvh]" style={{ background: 'var(--canvas)' }}>
+    <div className="min-h-[100dvh]" style={{ background: 'var(--canvas)' }} data-variant={variant}>
       <header className="border-b border-line">
         <div className={`${FRAME} py-3.5 flex items-center justify-between`}>
           <Link to="/" className="flex items-center gap-2" aria-label="Vyact home">
@@ -174,6 +399,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
         </div>
       </header>
 
+      {variant === 'b' ? <MainB primary={primary} primaryLabel={primaryLabel} cta={cta} demoOffered={demoOffered} /> : (
       <main className={FRAME}>
         {/* Hero — the promise on the left, the product on the right (below the buttons on phones). */}
         <section className="pt-12 pb-12 md:pt-16 md:pb-16 grid md:grid-cols-[minmax(0,1fr)_minmax(0,400px)] gap-10 md:gap-14 items-center">
@@ -303,19 +529,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
         </section>
 
         {/* Trust */}
-        <section className="pb-16" aria-labelledby="trust">
-          <div className={`${CARD} p-6 md:p-8 grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 items-start`}>
-            <div className="flex items-start gap-3.5">
-              <IconBadge icon={ShieldCheck} />
-              <h2 id="trust" className={H2}>{TRUST.title}</h2>
-            </div>
-            <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5">
-              {TRUST.points.map(p => (
-                <li key={p} className="flex items-start gap-2 text-body text-ink-mid"><Check size={16} aria-hidden className="text-sage mt-0.5 flex-shrink-0" /> {p}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <TrustSection />
 
         {/* Learn — plain <a>: /learn is a server-rendered page, not an app route */}
         <section className="pb-16" aria-labelledby="learn">
@@ -326,25 +540,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
             </div>
             <a href="/learn" className="text-body font-semibold text-coral hover:underline">Browse the library →</a>
           </div>
-          {/* v10.57.0 (B18) — three one-minute Shorts. Plain links + lazy thumbnails: no player loads. */}
-          <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-5 -mx-5 px-5 pb-1 mb-4 sm:scroll-px-0 sm:grid sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,260px))] sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
-            style={{ scrollbarWidth: 'none' }} data-testid="landing-shorts">
-            {SHORTS.map(s => (
-              <div key={s.id} className="w-[150px] flex-shrink-0 snap-start sm:w-auto min-w-0">
-                <a href={`https://www.youtube.com/shorts/${s.id}`} target="_blank" rel="noopener" data-cta={`short_${s.slug.slice(3, 6)}`} onClick={cta(`short_${s.slug.slice(3, 6)}`)}
-                  className="relative block rounded-xl overflow-hidden border border-line bg-black" style={{ aspectRatio: '9 / 16' }}
-                  aria-label={`Watch on YouTube: ${s.title}`}>
-                  {/* v10.148.0 — the Short's own vertical frame (406×720). hqdefault is a 480×360 landscape frame with the
-                      Short ~200px wide in the middle: cropped to this 9:16 tile it was stretched ~1.5× and looked blurry. */}
-                  <img src={`https://i.ytimg.com/vi/${s.id}/oardefault.jpg`} alt="" loading="lazy" width={406} height={720}
-                    className="absolute inset-0 w-full h-full object-cover opacity-85" />
-                  <span className="absolute inset-x-0 bottom-0 p-2.5 text-small font-semibold text-white leading-snug"
-                    style={{ background: 'linear-gradient(transparent, rgba(0,0,0,.8))' }}>▶ {s.title}</span>
-                </a>
-                <a href={`/learn/${s.slug}`} className="block mt-1.5 text-small font-medium text-coral hover:underline min-h-[44px] sm:min-h-0">Read the lesson →</a>
-              </div>
-            ))}
-          </div>
+          <ShortsStrip cta={cta} />
           <p className="text-body text-ink-mid mb-6">
             New one-minute lessons on <a href={YOUTUBE_CHANNEL} target="_blank" rel="noopener" className="font-semibold text-coral hover:underline">YouTube · @askvyact</a>
           </p>
@@ -360,19 +556,8 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
           </div>
         </section>
 
-        {/* FAQ — mirrored exactly by the FAQPage JSON-LD in dist/landing.html. v10.148.0 — the full frame width like every
-            other section (it was a narrower 768px column), in two columns from 1024px so answers keep a readable length. */}
-        <section className="pb-16" aria-labelledby="faq">
-          <h2 id="faq" className={`${H2} mb-6`}>Questions, answered.</h2>
-          <div className="grid lg:grid-cols-2 gap-2.5 items-start">
-            {FAQ.map(([q, a]) => (
-              <details key={q} className={`${CARD} px-5 py-4 group`}>
-                <summary className="text-[0.95rem] font-semibold text-ink cursor-pointer">{q}</summary>
-                <p className="text-body leading-6 text-ink-mid mt-2">{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        {/* FAQ — v10.148.0: the full frame width like every other section, two columns from 1024px. */}
+        <FaqSection />
 
         {/* Final CTA */}
         <section className="pb-16 text-center">
@@ -387,6 +572,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
           )}
         </section>
       </main>
+      )}
 
       <footer className="border-t border-line">
         <div className={`${FRAME} py-8 flex flex-wrap justify-between gap-6`}>

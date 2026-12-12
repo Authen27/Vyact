@@ -96,6 +96,22 @@ learn_card_view / landing visit
                   └─ whatsapp_linked / pwa_install
 ```
 
+## Landing A/B test (v10.152.0, owner 12 Dec 2026)
+
+`/` serves `landing.html` (A, today's page) or `landing-b.html` (B, "No more 'where did all the money go?'"), picked by
+`react/middleware.js` with GrowthBook (feature `landing-thesis`, 50/50 on a random first-party id `vy_aid`). Crawlers
+always get A. With no `GROWTHBOOK_CLIENT_KEY` everyone gets A (it ships dark); `?lv=a|b` forces a page for review.
+
+| Event / parameter | Sent by | Notes |
+|---|---|---|
+| `experiment_viewed` {experiment_id, variation_id} | landing.html boot script, once per session | Only when the visitor is in the running experiment (`vy_exp` cookie) and GA is loaded (consent). GrowthBook reads it from GA4's BigQuery export |
+| `landing_cta_click` + `variant` (a / b) | boot script and `Landing.tsx` | Goal metric: visitor → any landing CTA click |
+| `sign_up` `ref` | sign-up links | B's links end in `_b` (`landing_hero_b`, `landing_footer_b`), so sign-ups split by page |
+
+GrowthBook metrics (created in its UI from the GA4 data source): **goal** landing CTA click (proportion); **secondary**
+sign-up, demo open (`landing_cta_click` placement = demo), first entry within 24 h, Learn click; **guardrail**
+engaged-session rate. Register `variant` as an event-scoped custom dimension in GA4 (below).
+
 ## GA4 admin checklist (one-time, owned by Product Analytics)
 
 Each item below corresponds to clicks in **GA4 → Admin** for property

@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.150.1`** (consumer)
+> **Current production version: `v10.151.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -22,6 +22,34 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.151 — A home page that says what Vyact does (and a fair test of it)
+
+### v10.151.0 — Landing A/B test: “No more ‘where did all the money go?’” *(2026-12-12)*
+
+The owner's Rupewise review and the perception-first strategy found the home page hid most of what Vyact does. A second
+home page now runs against today's, and the numbers decide.
+- **Variant B:** the headline names a feeling every household knows, “No more ‘where did all the money go?’”, and the
+  page shows Vyact doing three jobs instead of listing features:
+  - *it keeps track for you*: on Android, your bank's text messages become entries you confirm, and the message never
+    leaves your phone;
+  - *it speaks up before it's too late*: reminders before bills and budget limits, the daily allowance, the month's
+    recap;
+  - *it answers like someone who knows your money*: an Ask Pip sample you can tap.
+
+  The hero plays a short loop: a bank text, then an entry, then a partner seeing it, then Pip answering. It shows as a
+  still strip with reduced motion. “Try the demo household” sits beside “Start free”, and Learn moves up. WhatsApp
+  isn't advertised (number linking isn't open to everyone yet).
+- **The test:**
+  - **Split:** `/` is split 50/50 at the edge by GrowthBook (`middleware.js`, feature `landing-thesis`), so the page
+    never flickers.
+  - **Measurement:** GA4 records `experiment_viewed` and the variant on every call-to-action click, and B's sign-up
+    links carry `_b`.
+  - **Safety:** crawlers always get today's page. `?lv=a` or `?lv=b` shows either one for review. If GrowthBook is
+    slow or not set up, everyone gets today's page.
+  - **Starting it:** it ships dark, and starts when the GrowthBook client key is set and the experiment is running.
+- **Cookies:** the Cookies page lists the three cookies the comparison uses (a random ID, the version, the
+  comparison), set only while it runs.
 
 ## v10.150 — Fix it where you see it, and progress you can feel
 
