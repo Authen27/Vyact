@@ -149,7 +149,8 @@ describe('consent is recorded with the account, and asked again on change (XC-PR
     await signUp({ email: 'a@example.com', password: 'longenough', displayName: 'Asha' });
     expect(sbMock.signUp.mock.calls[0][0].options.data).toMatchObject({ display_name: 'Asha', policy_version: POLICY_VERSION });
     // Moved to 2026-10-25 by Q4 (v10.132.0): Privacy names Sentry. Moved to 2026-12-08 by v10.146.0: bank messages.
-    expect(POLICY_VERSION).toBe('2026-12-08');
+    // Moved to 2026-12-16 by v10.152.1: Firebase Analytics, Remote Config and Crashlytics in the Android app.
+    expect(POLICY_VERSION).toBe('2026-12-16');
   });
 
   it('T4B-005 · the sheet says what changed and asks to accept (18 or older); AuthGate asks only when the record is older, never over the legal pages', () => {
@@ -172,7 +173,8 @@ describe('the pages say what is true (XC-PRV-10, XC-PRV-11, XC-PRV-03)', () => {
     const privacy = read('react/src/pages/Privacy.tsx');
     for (const s of ['Amazon Web Services', 'Sydney, Australia', 'OpenRouter', 'do not keep or train', 'Google Analytics',
       'Digital Personal Data Protection Act', 'Grievance Officer', 'Data Protection Board of India', 'nominate another person',
-      '72 hours', '18 or older', 'The names of your accounts and assets', 'Speed Insights']) expect(privacy, s).toContain(s);
+      '72 hours', '18 or older', 'The names of your accounts and assets', 'Speed Insights',
+      'Google Analytics for Firebase', 'Firebase Remote Config', 'never your advertising ID', 'Firebase Crashlytics']) expect(privacy, s).toContain(s);
     for (const s of ['Exactly two things', 'under 16', '"child" member profile']) expect(privacy, s).not.toContain(s);
     const cookies = read('react/src/pages/Cookies.tsx');
     expect(cookies).not.toContain('We only enable these integrations you explicitly opt into');

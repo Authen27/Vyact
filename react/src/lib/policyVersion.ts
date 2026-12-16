@@ -24,12 +24,15 @@
 // 2026-12-08: v10.146.0 (owner, 3 Nov 2026) — bank messages in the Android app: read on the phone, the message text
 // never leaves it; if you turn it on, the ones left unfinished go to Vyact (what was read, never the text) to finish
 // on WhatsApp, and are deleted within 8 days.
-export const POLICY_VERSION = '2026-12-08';
+// 2026-12-16: v10.152.1 (owner, 16 Dec 2026) — the Android app: usage counts through Google Analytics for Firebase,
+// experiments with Firebase Remote Config (never the advertising ID, never ads), and opt-in crash reports through
+// Firebase Crashlytics.
+export const POLICY_VERSION = '2026-12-16';
 
 /** What changed in POLICY_VERSION, one sentence each: the re-consent sheet lists them. */
 export const POLICY_CHANGES: readonly string[] = [
-  'In the Vyact Android app you can turn on bank message detection: new payment messages are read on your phone, and the message itself never leaves it.',
-  'If you also choose to finish them on WhatsApp, what the app read from the ones you have not finished (amount, merchant, date, account digits) is sent to Vyact and deleted within 8 days.',
+  'In the Vyact Android app, usage counts go through Google Analytics for Firebase, and we may show two versions of a feature to different groups of people to learn which works better. It never uses your advertising ID.',
+  'If you turn on crash reports in the Android app, a crash sends Google\'s Firebase Crashlytics where in the app it happened, the app version and your phone model, never your entries or figures.',
 ];
 
 /** POLICY_VERSION (an ISO date) as people read it: "Oct 19, 2026". */

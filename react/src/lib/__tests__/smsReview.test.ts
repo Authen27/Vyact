@@ -203,7 +203,8 @@ describe('the Privacy Policy says what is read, sent and kept (v10.146.0)', () =
     expect(privacy).toContain('It never reads your inbox, and the text of a message never leaves your phone');
     expect(privacy).toContain('never the message itself');
     expect(privacy).toMatch(/after 8 days in any case/);
-    expect(POLICY_VERSION).toBe('2026-12-08');
-    expect(POLICY_CHANGES.join(' ')).toMatch(/bank message detection/);
+    // Bank messages came in with 2026-12-08; later versions keep the text (v10.152.1 moved the version on).
+    expect(POLICY_VERSION >= '2026-12-08').toBe(true);
+    expect(POLICY_CHANGES.length).toBeGreaterThan(0);
   });
 });

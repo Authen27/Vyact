@@ -25,7 +25,7 @@ The numbering history has some non-monotonic stretches that we keep documented h
 
 ## v10.152 — Pip learns where it makes people work
 
-### v10.152.1 — Page transitions without the loading flash *(2026-12-16)*
+### v10.152.1 — Page transitions without the loading flash; the Privacy Policy names Firebase for the Android app *(2026-12-16)*
 
 From the Android app's re-audit (16 Dec), which recorded each transition on an emulator.
 
@@ -39,7 +39,11 @@ From the Android app's re-audit (16 Dec), which recorded each transition on an e
   the right.
 - **Another section fades through** (a fade with a slight settle from 98.5%, 210 ms, Material's emphasized decelerate)
   instead of a 180 ms linear fade. Reduced motion keeps its 150 ms crossfade.
-- Tests: RM-001..003 (`routeMotion.test.ts`); UXA148-MO-001 updated.
+- **Privacy Policy (2026-12-16; people who accepted the earlier text are asked again).** In the Android app, usage
+  counts go through Google Analytics for Firebase, and Firebase Remote Config lets us show two versions of a feature to
+  different groups of people to learn which works better; never the advertising ID, never ads. Crash reports, if you
+  turn them on in the Android app, go to Firebase Crashlytics without your entries or figures.
+- Tests: RM-001..003 (`routeMotion.test.ts`); UXA148-MO-001, T4B-004/006 and SMS-REV-050 updated.
 
 ### v10.152.0 — Pip learning P1: friction signals, codes only *(2026-12-16)*
 
