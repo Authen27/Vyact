@@ -36,6 +36,8 @@ const Recurring    = React.lazy(() => import('./pages/Recurring'));
 const Chat         = React.lazy(() => import('./pages/Chat'));
 // v10.144.1 — staff only (admin_roles): Pip's eval against the real model.
 const StaffPipEval = React.lazy(() => import('./pages/StaffPipEval'));
+// v10.152.0 — staff only: where Pip makes people work hardest (friction signals, codes only).
+const StaffPipLearning = React.lazy(() => import('./pages/StaffPipLearning'));
 const Onboarding   = React.lazy(() => import('./pages/Onboarding'));
 const NudgeBanner  = React.lazy(() => import('./components/onboarding/NudgeBanner'));
 const Households   = React.lazy(() => import('./pages/Households'));
@@ -291,6 +293,7 @@ function AppShell() {
           <Route path="/planner"      element={<Navigate to="/insights?tab=for-you" replace />} />
           <Route path="/chat"         element={<Chat />} />
           <Route path="/staff/pip-eval" element={<StaffPipEval />} />
+          <Route path="/staff/pip-learning" element={<StaffPipLearning />} />
           <Route path="/households"   element={<Households />} />
           <Route path="/budgets"      element={<Budgets />} />
           <Route path="/splits"       element={<Splits />} />

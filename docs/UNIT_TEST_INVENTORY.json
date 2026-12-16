@@ -2374,6 +2374,26 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/pipSignals.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 9,
+      "tests": [
+        "cardEdits: what the person changed on a capture card (v10.152.0) UXA152-SIG-106 · amount, category and date changes are each a code; untouched fields are not",
+        "summariseFriction: the staff page totals (v10.152.0) UXA152-SIG-107 · totals per intent across weeks, worst first, with a weekly trend",
+        "summariseFriction: the staff page totals (v10.152.0) UXA152-SIG-108 · a thumbs-up and a saved card are never listed as friction",
+        "summariseFriction: the staff page totals (v10.152.0) UXA152-SIG-109 · every code has a plain-words label",
+        "turnSignals: what went wrong in one turn (v10.152.0) UXA152-SIG-101 · \"that doesn't match\" counts only as a follow-up",
+        "turnSignals: what went wrong in one turn (v10.152.0) UXA152-SIG-102 · asking for simpler words is a rephrase",
+        "turnSignals: what went wrong in one turn (v10.152.0) UXA152-SIG-103 · the same kind of answer asked for again is a re-ask; a capture repeated is not",
+        "turnSignals: what went wrong in one turn (v10.152.0) UXA152-SIG-104 · outcomes and unavailability map to one code each",
+        "turnSignals: what went wrong in one turn (v10.152.0) UXA152-SIG-105 · a clean answer records nothing"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/pipThrottleFixes.test.ts",
       "feature": "Pip confirmed actions",
       "availability": "conditional",
@@ -2402,6 +2422,22 @@
         "the staff Pip transcript (v10.141.0) PIP-TR-001 · kept only when the server says staff and on; the turn goes to record_pip_transcript as asked",
         "the staff Pip transcript (v10.141.0) PIP-TR-002 · nothing is sent when off, when not staff, for the local household, or when status cannot be read",
         "the staff Pip transcript (v10.141.0) PIP-TR-003 · the status is asked once; switching updates it; a failed write never throws into the chat"
+      ]
+    },
+    {
+      "app": "react",
+      "file": "react/src/lib/__tests__/pipTurnsSql.test.ts",
+      "feature": "Pip confirmed actions",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "v10.141.0: Pip proposes (reconcile, account change, new debt), never writes; no phrase call; WhatsApp points to the app; the shared debt and split builders keep the forms' rules (21 Nov 2026)",
+      "count": 5,
+      "tests": [
+        "pip_turns: codes per turn, never text (v10.152.0) UXA152-SIG-005 · the app's codes and the database's are the same list",
+        "pip_turns: codes per turn, never text (v10.152.0) UXA152-SQL-001 · a member records a turn; unknown codes are dropped; an outsider cannot record for the household",
+        "pip_turns: codes per turn, never text (v10.152.0) UXA152-SQL-002 · later signals merge into the person's own turn only",
+        "pip_turns: codes per turn, never text (v10.152.0) UXA152-SQL-003 · nobody reads the table directly; staff read the friction report; others are refused",
+        "pip_turns: codes per turn, never text (v10.152.0) UXA152-SQL-004 · no column can hold what was asked or answered; old rows go after 180 days"
       ]
     },
     {

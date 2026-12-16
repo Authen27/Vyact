@@ -96,7 +96,7 @@ learn_card_view / landing visit
                   └─ whatsapp_linked / pwa_install
 ```
 
-## Landing A/B test (v10.152.0, owner 12 Dec 2026)
+## Landing A/B test (v10.151.0, owner 12 Dec 2026)
 
 `/` serves `landing.html` (A, today's page) or `landing-b.html` (B, "No more 'where did all the money go?'"), picked by
 `react/middleware.js` with GrowthBook (feature `landing-thesis`, 50/50 on a random first-party id `vy_aid`). Crawlers
@@ -111,6 +111,57 @@ always get A. With no `GROWTHBOOK_CLIENT_KEY` everyone gets A (it ships dark); `
 GrowthBook metrics (created in its UI from the GA4 data source): **goal** landing CTA click (proportion); **secondary**
 sign-up, demo open (`landing_cta_click` placement = demo), first entry within 24 h, Learn click; **guardrail**
 engaged-session rate. Register `variant` as an event-scoped custom dimension in GA4 (below).
+
+**GrowthBook setup (16 Dec 2026).** Account and project "Vyact"; SDK client key in Vercel `GROWTHBOOK_CLIENT_KEY`
+(Production; live since the 16 Dec deploy: visitors get `vy_aid` + `vy_lv`). Feature `landing-thesis` (string, default
+`a`, Production) exists with **no rule yet**, so everyone gets A. GA4 → BigQuery daily export linked to Cloud project
+`green-segment-465801-b7` (US); dataset `analytics_536874437` appears with the first export. Data source
+"GA4 BigQuery (Vyact)" is the read-only **Custom** kind (not Event Forwarder), via service account
+`growthbook-reader` (BigQuery Data Viewer + Job User only). Identifier type `id` = GA4 `user_pseudo_id`. The owner
+approved the Cookies page row (`vy_aid`, `vy_lv`, `vy_exp`) on 16 Dec.
+
+GrowthBook validates every query against BigQuery, so the next two need the dataset to exist:
+
+Experiment assignment query (identifier `id`):
+
+```sql
+SELECT
+  user_pseudo_id AS id,
+  TIMESTAMP_MICROS(event_timestamp) AS timestamp,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'experiment_id') AS experiment_id,
+  (SELECT COALESCE(value.string_value, CAST(value.int_value AS STRING)) FROM UNNEST(event_params) WHERE key = 'variation_id') AS variation_id,
+  device.category AS device,
+  geo.country AS country
+FROM `green-segment-465801-b7.analytics_536874437.events_*`
+WHERE event_name = 'experiment_viewed'
+  AND _TABLE_SUFFIX BETWEEN '{{date startDateISO "yyyyMMdd"}}' AND '{{date endDateISO "yyyyMMdd"}}'
+```
+
+Fact table "GA4 events" (identifier `id`), with the metrics below as filters on it:
+
+```sql
+SELECT
+  user_pseudo_id AS id,
+  TIMESTAMP_MICROS(event_timestamp) AS timestamp,
+  event_name,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'placement') AS placement,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'ref') AS ref,
+  (SELECT COALESCE(value.string_value, CAST(value.int_value AS STRING)) FROM UNNEST(event_params) WHERE key = 'session_engaged') AS session_engaged
+FROM `green-segment-465801-b7.analytics_536874437.events_*`
+WHERE _TABLE_SUFFIX BETWEEN '{{date startDateISO "yyyyMMdd"}}' AND '{{date endDateISO "yyyyMMdd"}}'
+```
+
+| Metric (proportion) | Filter | Role |
+|---|---|---|
+| Landing CTA click | `event_name = 'landing_cta_click'` | goal |
+| Demo open | `event_name = 'landing_cta_click' AND placement LIKE 'demo%'` | secondary |
+| Sign-up | `event_name = 'sign_up'` | secondary |
+| First entry | `event_name = 'first_transaction_logged'` (window 24 h) | secondary |
+| Learn click | `event_name = 'learn_cta_click'` | secondary |
+| Engaged session | `session_engaged = '1'` | guardrail (must not drop) |
+
+Then: experiment rule on `landing-thesis` (tracking key `landing-thesis`, variations `a` / `b`, 50/50, hashed on `id`
+= `vy_aid`), check `?lv=b` and a stable variant per `vy_aid`, and start only on the owner's go-ahead.
 
 ## GA4 admin checklist (one-time, owned by Product Analytics)
 

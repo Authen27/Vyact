@@ -37,7 +37,8 @@ describe('Finding 10 · Pip\'s proposal is edited on the card', () => {
     expect(card).toMatch(/onClick=\{\(\) => onEdit\(edited\(\)\)\}/);
     const chat = src('pages/Chat.tsx');
     expect(chat).toMatch(/capture: \{ \.\.\.row\.capture, seed: edited, saved: true \}/);
-    expect(chat).toMatch(/onEdit=\{edited => \{ if \(embedded\) closeAsk\(\); openAddTxn\(edited\); \}\}/);
+    // v10.152.0: the card's edits are reported as signal codes first (Pip learning P1); the edited values still go to the form.
+    expect(chat).toMatch(/onEdit=\{edited => \{ .*if \(embedded\) closeAsk\(\); openAddTxn\(edited\); \}\}/);
   });
 });
 

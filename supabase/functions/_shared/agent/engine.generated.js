@@ -4894,7 +4894,6 @@ function unsupportedReply(text) {
 /** Not about money: one line, and what Pip does instead (the chips). Never a lecture. */
 /** v10.144.0 — the person asks for the last answer again, more simply. */
 const REPHRASE_WORDS = /\b(rephrase|re-phrase|confusing|confused|simpler|simply|plain(er)? (words|english)|say (that|it) again|explain (that|it) again|didn'?t (get|understand)|don'?t understand|not clear|unclear)\b/;
-/** v10.145.2 — a message that only asks for the last answer again: rephrase words, no figure, and short. */
 function isRephraseOnly(utterance) {
 	const t = normalise(utterance);
 	return REPHRASE_WORDS.test(t) && !/\d/.test(t) && t.split(" ").filter(Boolean).length <= 14;
@@ -7384,7 +7383,8 @@ async function runAssistantTurn(utterance, ctx, backend = selectAssistantBackend
 		intentId: effective.id,
 		chips: normaliseChips(result.chips),
 		clarify: true,
-		allowedFigures: []
+		allowedFigures: [],
+		resolved: { outcome: "needs_category" }
 	};
 	if (effective.id === "unsupported") return {
 		reply: unsupportedReply(asked),
@@ -7425,7 +7425,8 @@ async function runAssistantTurn(utterance, ctx, backend = selectAssistantBackend
 		resolved: {
 			outcome: result.outcome,
 			...result.amounts ? { amounts: result.amounts } : {}
-		}
+		},
+		phrased: true
 	};
 }
 const UNAVAILABLE_COPY = {
@@ -7450,7 +7451,8 @@ function limitTurn(err) {
 		reply: limitCopy(err.limit, err.retryAfterSec),
 		bucket: "none",
 		intentId: "unavailable",
-		clarify: true
+		clarify: true,
+		unavailable: "limit"
 	};
 }
 function unavailableTurn(reason) {
@@ -7458,7 +7460,8 @@ function unavailableTurn(reason) {
 		reply: UNAVAILABLE_COPY[reason],
 		bucket: "none",
 		intentId: "unavailable",
-		clarify: true
+		clarify: true,
+		unavailable: reason
 	};
 }
 const DAY_MS = 864e5;

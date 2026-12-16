@@ -235,7 +235,9 @@ const SERVER_ONLY = ['admin_audit', 'ai_limits', 'invite_email_log', 'job_alerts
   'push_subscriptions', 'split_email_log', 'whatsapp_identities', 'whatsapp_inbound_messages', 'whatsapp_pending_turns', 'whatsapp_preferences',
   'whatsapp_rule_state', 'whatsapp_verification_otps', 'sms_devices', 'sms_review_items',
   // v10.141.0 (owner, 22 Nov 2026): the staff Pip transcript — read and written only through its functions.
-  'ai_transcripts', 'pip_transcript_optins'];
+  'ai_transcripts', 'pip_transcript_optins',
+  // v10.152.0: Pip learning signals — codes only, written and read only through their functions.
+  'pip_turns'];
 
 // ── Seeding ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -449,6 +451,9 @@ const SIGNED_IN_CALLABLE: Record<string, 'household' | 'caller' | 'staff' | 'pol
   // v10.141.0: the staff Pip transcript (a non-staff caller gets status off, a refusal or false).
   'pip_transcript_status()': 'caller', 'set_pip_transcript(boolean)': 'staff',
   'record_pip_transcript(uuid,text,text,text,text,text)': 'caller', 'admin_pip_transcripts(integer)': 'staff',
+  // v10.152.0: Pip learning. The two writers check membership / ownership themselves (pipTurnsSql UXA152-SQL-001/002).
+  'record_pip_turn(uuid,text,text,text,text,text[],integer)': 'caller', 'add_pip_turn_signals(text,text[])': 'caller',
+  'pip_signal_codes()': 'caller', 'pip_clean_signals(text[])': 'caller', 'admin_pip_friction(integer)': 'staff',
   'is_admin(text)': 'policy helper', 'is_split_participant(uuid)': 'policy helper', 'owns_shared_split(uuid)': 'policy helper',
   'agent_conversation_in_household(uuid,uuid)': 'policy helper',
 };
@@ -511,6 +516,8 @@ const RPCS = (): RpcCase[] => [
   // v10.141.0 (owner, 22 Nov 2026): the staff Pip transcript. Switching it on is staff only; the review read is super only.
   { name: 'set_pip_transcript', sql: `select set_pip_transcript(true)`, expect: { superAdmin: 'ok', rolesAdmin: 'ok', contentAdmin: 'ok' } },
   { name: 'admin_pip_transcripts', sql: `select * from admin_pip_transcripts(10)`, expect: { superAdmin: 'empty' } },
+  // v10.152.0: the Pip learning report is codes only, so any staff role reads it.
+  { name: 'admin_pip_friction', sql: `select * from admin_pip_friction(8)`, expect: { superAdmin: 'empty', rolesAdmin: 'empty', contentAdmin: 'empty' } },
   { name: 'grant_admin_role', sql: `select grant_admin_role('${UID.outsider}', 'content')`, expect: { superAdmin: 'ok' } },
   { name: 'revoke_admin_role', sql: `select revoke_admin_role('${UID.contentAdmin}')`, expect: { superAdmin: 'ok' } },
 ];
