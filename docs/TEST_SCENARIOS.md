@@ -25,7 +25,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1766 passing deterministic cases in 208 files. Zero failed, skipped or TODO cases at generation.**
+**1769 passing deterministic cases in 209 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
@@ -39,7 +39,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | react | storage-integration | available | 28 |
 | react | store-integration | available | 77 |
 | react | store-integration | conditional | 44 |
-| react | unit | available | 512 |
+| react | unit | available | 515 |
 | react | unit | conditional | 432 |
 | react | unit | infrastructure | 2 |
 
@@ -202,6 +202,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/recurringPostSql.test.ts](../react/src/lib/__tests__/recurringPostSql.test.ts) | Server posting SQL | sql-integration | conditional | 3 |
 | [react/src/lib/__tests__/reportRange.test.ts](../react/src/lib/__tests__/reportRange.test.ts) | Reports consultation | unit | available | 6 |
 | [react/src/lib/__tests__/reportsModel.test.ts](../react/src/lib/__tests__/reportsModel.test.ts) | Reports and Ask guidance | unit | available | 6 |
+| [react/src/lib/__tests__/routeMotion.test.ts](../react/src/lib/__tests__/routeMotion.test.ts) | Page transitions | unit | available | 3 |
 | [react/src/lib/__tests__/rrule.test.ts](../react/src/lib/__tests__/rrule.test.ts) | Recurring and budgets | unit | available | 11 |
 | [react/src/lib/__tests__/serverEngine.test.ts](../react/src/lib/__tests__/serverEngine.test.ts) | Ask Vyact on the server | unit | conditional | 4 |
 | [react/src/lib/__tests__/serverNudgeParity.test.ts](../react/src/lib/__tests__/serverNudgeParity.test.ts) | Server nudges on the app rules (T5c) | contract-unit | conditional | 2 |

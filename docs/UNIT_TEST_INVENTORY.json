@@ -2916,6 +2916,20 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/routeMotion.test.ts",
+      "feature": "Page transitions",
+      "availability": "available",
+      "layer": "unit",
+      "owner": "RouteTransition (sub-tab direction by order, fade-through, inside the route Suspense)",
+      "count": 3,
+      "tests": [
+        "Route motion (v10.153.0) RM-001 · sub-tabs slide by their order, whatever history says",
+        "Route motion (v10.153.0) RM-002 · another section fades through; other pages follow history; nothing on the first page",
+        "Route motion (v10.153.0) RM-003 · the transition is inside the route Suspense, not around it"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/rrule.test.ts",
       "feature": "Recurring and budgets",
       "availability": "available",

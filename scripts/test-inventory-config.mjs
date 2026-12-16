@@ -10,6 +10,7 @@ export const groups = [
   group('Reports consultation', 'available', 'unit', ['reportRange', 'budgetTrends', 'essentialRunway'], 'reportRange / budgetTrends / essentialRunway (range, scope-matched budgets, stated-baseline runway)'),
   group('Help and adoption guidance', 'available', 'contract-unit', ['helpContent'], 'helpContent / captured media (not deployed service verification)'),
   group('Navigation and category selection', 'available', 'unit', ['navigationVisibility', 'categoryOptions', 'formRoutes'], 'navModel / categoryOptions / formRoutes'),
+  group('Page transitions', 'available', 'unit', ['routeMotion'], 'RouteTransition (sub-tab direction by order, fade-through, inside the route Suspense)'),
   { feature: 'v10.150 open items (Pip card edits, debt milestone, range name, loan wording)', availability: 'available', layer: 'contract-unit', owner: 'CaptureCard / debtMilestone / reportRange / constants', files: [`${consumer}uxAudit150.test.tsx`] },
   { feature: 'Dashboard MVP presentation', availability: 'available', layer: 'contract-unit', owner: 'Dashboard / feature flags (static rendering, not browser geometry)', files: [`${consumer}dashboardPresentation.test.tsx`] },
   group('Money model', 'available', 'unit', ['money', 'moneyModel.engines', 'moneyModel.invariants', 'moneyModel.regression', 'calculations', 'netWorthProjection', 'fxCentralization', 'pulseBudget'], 'calculations / money / netWorth'),

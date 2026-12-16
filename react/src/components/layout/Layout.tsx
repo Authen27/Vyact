@@ -8,7 +8,6 @@ import SubNav from './SubNav';
 // v10.148.0 — loaded on first open: the one search carries every tab's matcher and the Help library, which pushed
 // the entry chunk past its 350 KB budget (GATE-06) when it was part of every page.
 const CommandPalette = lazy(() => import('./CommandPalette'));
-import RouteTransition from './RouteTransition';
 import MobileTabBar from './MobileTabBar';
 import FloatingTools from './FloatingTools';
 import AddFab from './AddFab';
@@ -57,8 +56,9 @@ export default function Layout({ children }: { children: ReactNode }) {
           <SyncConflictBanner />
           {/* Aurora 4.0 OF1 — offline, and how many changes wait on this device. */}
           <OfflineStrip />
-          {/* v10.148.0 (motion spec A) — push / pop / tab-crossfade between pages. */}
-          <RouteTransition>{children}</RouteTransition>
+          {/* v10.148.0 (motion spec A) — push / pop / tab-crossfade between pages: RouteTransition, which since
+              v10.153.0 App.tsx renders inside the route Suspense boundary. */}
+          {children}
         </div>
       </main>
 

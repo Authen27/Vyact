@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.152.0`** (consumer)
+> **Current production version: `v10.152.1`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,22 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.152 — Pip learns where it makes people work
+
+### v10.152.1 — Page transitions without the loading flash *(2026-12-16)*
+
+From the Android app's re-audit (16 Dec), which recorded each transition on an emulator.
+
+- **No more "Loading your household…" on the first visit to a page.** The page transition was keyed by the page and
+  wrapped the route's loading boundary, so every navigation made a new boundary. React Router applies each location
+  change as a transition, which keeps the current page up while the next one's code loads, but only for a boundary
+  that already exists. The transition now sits inside the boundary (`App.tsx`): the old page stays until the new one
+  can draw, and the new one animates in whole instead of its skeleton.
+- **Sub-tabs slide the way you went.** Budgets · Recurring · Debts · Accounts (and each section's other tabs) slide by
+  their order: a tab to the left comes in from the left. Every tap pushed history, so each one used to slide in from
+  the right.
+- **Another section fades through** (a fade with a slight settle from 98.5%, 210 ms, Material's emphasized decelerate)
+  instead of a 180 ms linear fade. Reduced motion keeps its 150 ms crossfade.
+- Tests: RM-001..003 (`routeMotion.test.ts`); UXA148-MO-001 updated.
 
 ### v10.152.0 — Pip learning P1: friction signals, codes only *(2026-12-16)*
 
