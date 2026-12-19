@@ -223,6 +223,7 @@ function MainB({ primary, primaryLabel, cta, demoOffered }: MainProps) {
             <div key={j.title} className={`${CARD} p-6 md:p-8 grid md:grid-cols-2 gap-6 items-center`}>
               <div className={i % 2 === 1 ? 'md:order-2' : ''}>
                 <div className="flex items-center gap-3 mb-2"><IconBadge icon={JOB_ICONS[i]} /><h3 className="text-title font-semibold text-ink">{j.title}</h3></div>
+                {'tag' in j && j.tag && <span className="inline-block mb-2 rounded-full px-2.5 py-0.5 text-caption font-medium text-ink-mid" style={{ background: 'var(--sunken)' }} data-testid="landing-job-tag">{j.tag}</span>}
                 <p className="text-body leading-7 text-ink-mid">{j.body}</p>
               </div>
               {j.moment ? (

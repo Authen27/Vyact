@@ -87,6 +87,14 @@ describe('the two pages', () => {
     expect(b).toContain(VARIANT_B.loop.caption);
     expect(b).toContain(VARIANT_B.askPip.caption);
   });
+  it('UXA1521-AB-008 · while the Android app is in internal testing, B says the bank-text reader is coming soon and leads with what works today', () => {
+    const b = render('b');
+    expect(VARIANT_B.hero.lede).toMatch(/^Vyact reminds the whole home/);
+    expect(VARIANT_B.hero.lede).toMatch(/Soon on Android/);
+    expect(VARIANT_B.jobs[0]).toMatchObject({ tag: 'Coming soon on Android' });
+    expect(b).toContain('Coming soon on Android');
+    expect(b).toContain('data-testid="landing-job-tag"');
+  });
   it('UXA152-AB-007 · each pre-rendered page tells the app which it is; the boot script sends the exposure and the variant with clicks', () => {
     // A built index.html in miniature: everything landingHtml() replaces, so the test never skips.
     const index = ['<!doctype html><html><head><title>x</title>',

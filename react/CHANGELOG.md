@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.152.0`** (consumer)
+> **Current production version: `v10.152.1`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,16 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.152 — Pip learns where it makes people work
+
+### v10.152.1 — Page B says the bank-text reader is coming soon on Android *(2026-12-19)*
+
+The Android app is still in internal testing, so page B of the home-page test no longer promises a feature a new
+visitor can't use the same day (Ravi persona review, IMP-04; owner decision 19 Dec).
+
+- The hero now leads with what works today: "Vyact reminds the whole home before bills are due and tells you what you
+  can spend today. Soon on Android, your bank's texts become entries on their own."
+- The first job card ("It keeps track for you.") carries a "Coming soon on Android" tag.
+- Test: `landingAbTest.test.ts` UXA1521-AB-008.
 
 ### v10.152.0 — Pip learning P1: friction signals, codes only *(2026-12-16)*
 
