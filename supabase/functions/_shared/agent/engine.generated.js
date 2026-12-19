@@ -30,6 +30,7 @@
 //   react/src/lib/budgetOrdering.ts
 //   react/src/lib/budgetProgress.ts
 //   react/src/lib/calculations.ts
+//   react/src/lib/fixedCategories.ts
 //   react/src/lib/format.ts
 //   react/src/lib/householdTypes.ts
 //   react/src/lib/loanSchedule.ts
@@ -40,6 +41,7 @@
 //   react/src/lib/pipAnswerRules.ts
 //   react/src/lib/pipEntry.ts
 //   react/src/lib/pipLoans.ts
+//   react/src/lib/ratios.ts
 //   react/src/lib/recurring.ts
 //   react/src/lib/rrule.ts
 //   react/src/lib/serverEngine.ts
@@ -50,7 +52,7 @@
 // @ts-nocheck
 // react/src/constants.ts
 const NEEDS_WANTS_MAP = {
-	food_dining: "need",
+	food_dining: "want",
 	groceries: "need",
 	rent_mortgage: "need",
 	utilities: "need",
@@ -1022,13 +1024,21 @@ function convert(amount, from, to, _rates) {
 	if (!amount || from === to) return amount;
 	return fromDinero(convertViaUsdRates(toDinero(amount, from), to));
 }
+/**
+* v10.153.0 (owner decision 19 Dec 2026) — amounts follow the app's language (English today), not the currency's home
+* country, so a euro household reads "€2,262.20" and "€2.3K" everywhere instead of three styles on one screen.
+* Rupees keep lakh/crore grouping while the household's number system is Indian (the default for INR).
+*/
+function displayLocale(currency, system) {
+	return (system ?? (_numberSystemSet ? _numberSystem : defaultNumberSystem(currency))) === "indian" ? "en-IN" : "en-US";
+}
 function fmt(amount, currency = "USD") {
 	const cur = CURRENCIES[currency] ?? CURRENCIES.USD;
 	const n = Math.abs(amount || 0);
 	const factor = 10 ** cur.decimals;
 	const digits = Math.round(n * factor) % factor !== 0 ? cur.decimals : 0;
 	try {
-		return new Intl.NumberFormat(cur.locale, {
+		return new Intl.NumberFormat(displayLocale(currency), {
 			style: "currency",
 			currency,
 			minimumFractionDigits: digits,
@@ -1041,6 +1051,17 @@ function fmt(amount, currency = "USD") {
 		});
 	}
 }
+/** v7.4.0 — module-scope number-system selection. The store calls
+*  `setNumberSystem` whenever the active profile changes so that
+*  non-React utilities (Money component, fmt-short usages in tooltips)
+*  pick up the user's choice without prop-drilling. Defaults to western. */
+let _numberSystem = "western";
+/** v10.148.0 (design audit M1) — the number system when the household has not chosen one: lakh/crore for
+*  rupees, thousands/millions for everything else. The setting overrides it either way. */
+function defaultNumberSystem(currency) {
+	return (currency ?? "").toUpperCase() === "INR" ? "indian" : "western";
+}
+let _numberSystemSet = false;
 // react/src/lib/rrule.ts
 /** The date a day-of-month lands on in a given month under a policy; null = skip (no policy). */
 function landDay(year, month0, dom, policy) {
@@ -1382,19 +1403,16 @@ function reportableTxns(transactions) {
 	const out = [];
 	for (const t of transactions) {
 		if (t.excluded) continue;
-		if (isLoanPrincipalRow(t)) {
-			out.push({
-				...t,
-				type: "expense",
-				category: "loan_emi"
-			});
-			continue;
-		}
+		if (isLoanPrincipalRow(t)) continue;
 		if ((t.type === "income" || t.type === "expense") && t.category !== "transfer" && t.category !== "balance_adjustment") out.push(t);
 	}
 	return out;
 }
 /** Track E — a loan payment's principal row: a transfer carrying the payment's `emiSplit`. */
+/** v10.153.0 — the principal rows of loan payments (money moved to pay down a loan; counted as saved). */
+function loanPrincipalRows(transactions) {
+	return transactions.filter((t) => !t.excluded && isLoanPrincipalRow(t));
+}
 function isLoanPrincipalRow(t) {
 	return t.type === "transfer" && !!t.emiSplit;
 }
@@ -1585,7 +1603,9 @@ function creditAccountOf(t) {
 *  into the account it was paid into (lib/splitMoney.ts); the server folds the same (account_ledger_balance). */
 function computeAccountBalance(account, txns, baseCurrency, rates) {
 	let bal = (account.openingBalance ?? 0) + (account.reconciliationOffset ?? 0);
+	const asOf = account.openingAsOf;
 	for (const t of txns) {
+		if (asOf && t.date < asOf) continue;
 		const amt = effectiveAmount(t, baseCurrency, rates);
 		if (t.type === "income") {
 			if (matches(account, creditAccountOf(t))) bal += amt;
@@ -1764,6 +1784,7 @@ const rowToBudget = (r) => ({
 	scope: r.scope || void 0,
 	periodYear: r.period_year ?? void 0,
 	periodMonth: r.period_month ?? void 0,
+	...r.set_aside != null ? { setAside: parseMoneyFromCloud(r.set_aside) } : {},
 	updated_at: r.updated_at,
 	...rowToProv(r)
 });
@@ -1847,6 +1868,7 @@ const rowToAccount = (r) => ({
 	isDefault: r.is_default,
 	isArchived: r.is_archived,
 	openingBalance: r.opening_balance != null ? parseMoneyFromCloud(r.opening_balance) : 0,
+	...r.opening_as_of ? { openingAsOf: String(r.opening_as_of).slice(0, 10) } : {},
 	reconciliationOffset: r.reconciliation_offset != null ? parseMoneyFromCloud(r.reconciliation_offset) : 0,
 	reconciliationLog: r.reconciliation_log ?? [],
 	..."payment_modes" in r ? { paymentModes: r.payment_modes ?? [] } : {},
@@ -1918,6 +1940,15 @@ function profileFromRows(prof, hh, email) {
 		pipAnswerLength: prof.pip_answer_length === "detailed" ? "detailed" : "short"
 	};
 }
+// react/src/lib/fixedCategories.ts
+const FIXED_CATEGORIES = /* @__PURE__ */ new Set([
+	"rent_mortgage",
+	"insurance",
+	"utilities",
+	"loan_emi",
+	"education",
+	"gifts_donations"
+]);
 // react/src/lib/budgetIntel.ts
 const EXPENSE_IDS$1 = new Set(EXPENSE_CATEGORIES.map((c) => c.id));
 /**
@@ -2099,11 +2130,50 @@ function budgetLinesNow(budgets, allocations, transactions, opts) {
 	};
 }
 const isLoanExpense = (t) => t.category === "loan_emi" || !!t.linkedDebtId || !!t.emiSplit;
+/** A one-off: more than this many times the median day-to-day entry… */
+const LUMP_MEDIAN_MULTIPLE = 3;
+/** …and at least this share of the month's income. */
+const LUMP_INCOME_SHARE = .05;
 /** True when an entry is a bill: made by a schedule, a loan instalment, or matching an active schedule. */
 function isBill(t, schedules) {
 	if (t.recurringScheduleId || t.recurring || isLoanExpense(t)) return true;
 	return schedules.some((s) => s.active && s.transactionTemplate?.type === "expense" && s.transactionTemplate.category === t.category && Math.abs((s.transactionTemplate.amount ?? 0) - t.amount) <= Math.max(1, t.amount * .01));
 }
+const median = (xs) => {
+	if (!xs.length) return 0;
+	const s = [...xs].sort((a, b) => a - b);
+	const mid = Math.floor(s.length / 2);
+	return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+};
+/** A month's spending split into fixed (bills, fixed categories, one-off lumps) and day-to-day. */
+function splitMonth(txns, from, to, schedules, baseCurrency, rates) {
+	let spent = 0, income = 0, fixed = 0;
+	const everyday = [];
+	for (const t of reportableTxns(txns)) {
+		if (t.date < from || t.date > to) continue;
+		const amt = effectiveAmount(t, baseCurrency, rates);
+		if (t.type === "income") {
+			income += amt;
+			continue;
+		}
+		if (t.type !== "expense") continue;
+		spent += amt;
+		if (isBill(t, schedules) || FIXED_CATEGORIES.has(t.category)) fixed += amt;
+		else everyday.push(amt);
+	}
+	const med = median(everyday);
+	let lumps = 0, dayToDay = 0;
+	for (const amt of everyday) if (everyday.length > 1 && amt > LUMP_MEDIAN_MULTIPLE * med && amt >= LUMP_INCOME_SHARE * income) lumps += amt;
+	else dayToDay += amt;
+	return {
+		spent,
+		income,
+		fixed,
+		lumps,
+		dayToDay
+	};
+}
+const isoDay$2 = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function monthOutlook(input) {
 	const now = input.now ?? today();
 	const { baseCurrency, rates } = input;
@@ -2113,13 +2183,9 @@ function monthOutlook(input) {
 	const start = `${now.slice(0, 7)}-01`;
 	const end = `${now.slice(0, 7)}-${String(daysInMonth).padStart(2, "0")}`;
 	const daysLeft = daysInMonth - d;
-	let spent = 0, billsPaid = 0;
-	for (const t of reportableTxns(input.transactions)) {
-		if (t.type !== "expense" || t.date < start || t.date > now) continue;
-		const amt = effectiveAmount(t, baseCurrency, rates);
-		spent += amt;
-		if (isBill(t, schedules)) billsPaid += amt;
-	}
+	const month = splitMonth(input.transactions, start, now, schedules, baseCurrency, rates);
+	const spent = month.spent;
+	const billsPaid = month.fixed + month.lumps;
 	let billsDue = 0;
 	for (const s of schedules) {
 		const tpl = s.transactionTemplate;
@@ -2138,11 +2204,28 @@ function monthOutlook(input) {
 		const last = reportableTxns(input.transactions).filter((t) => t.type === "expense" && isLoanExpense(t) && (t.linkedDebtId === debt.id || t.emiSplit?.debt_id === debt.id)).sort((a, b) => a.date < b.date ? 1 : -1)[0];
 		if (last) billsDue += effectiveAmount(last, baseCurrency, rates);
 	}
-	const everyday = Math.max(0, spent - billsPaid);
-	const dailyEveryday = d > 0 ? everyday / d : 0;
+	const first = input.transactions.reduce((a, t) => t.excluded ? a : !a || t.date < a ? t.date : a, null);
+	const firstDay = first && first > start ? Number(first.slice(8, 10)) : 1;
+	const dataDays = Math.max(0, d - firstDay + 1);
+	let basis = "this-month";
+	let dailyEveryday = 0;
+	if (dataDays >= 7) dailyEveryday = month.dayToDay / dataDays;
+	else {
+		const prevEnd = new Date(y, m - 1, 0);
+		const prevStart = isoDay$2(new Date(prevEnd.getFullYear(), prevEnd.getMonth(), 1));
+		const prev = !!first && first <= isoDay$2(prevEnd) ? splitMonth(input.transactions, prevStart, isoDay$2(prevEnd), schedules, baseCurrency, rates) : null;
+		if (prev && prev.dayToDay > 0) {
+			const prevFirst = first > prevStart ? Number(first.slice(8, 10)) : 1;
+			dailyEveryday = prev.dayToDay / Math.max(1, prevEnd.getDate() - prevFirst + 1);
+			basis = "last-month";
+		} else if (input.dayToDayBudget != null && input.dayToDayBudget > 0) {
+			dailyEveryday = input.dayToDayBudget / daysInMonth;
+			basis = "budget";
+		} else basis = "none";
+	}
 	const projected = round2$5(spent + billsDue + dailyEveryday * daysLeft);
 	const limit = input.limit != null && input.limit > 0 ? input.limit : null;
-	const verdict = limit == null ? null : spent > limit || projected > limit ? "over" : projected > limit * .9 ? "close" : "under";
+	const verdict = limit == null ? null : spent > limit ? "over" : basis === "none" ? null : projected > limit ? "over" : projected > limit * .9 ? "close" : "under";
 	return {
 		spent: round2$5(spent),
 		billsPaid: round2$5(billsPaid),
@@ -2152,7 +2235,11 @@ function monthOutlook(input) {
 		daysLeft,
 		limit,
 		verdict,
-		gap: limit == null ? 0 : round2$5(Math.abs(limit - projected))
+		gap: limit == null ? 0 : round2$5(Math.abs(limit - projected)),
+		basis,
+		early: basis !== "this-month",
+		dayToDaySpent: round2$5(month.dayToDay),
+		lumps: round2$5(month.lumps)
 	};
 }
 // react/src/lib/netWorth.ts
@@ -2193,6 +2280,15 @@ const round2$4 = (n) => Math.round(n * 100) / 100;
 */
 function cardDues(projection) {
 	return round2$4(projection.liabilityRows.filter((r) => r.source === "account" && r.account?.kind === "credit_card").reduce((s, r) => s + r.value, 0));
+}
+/**
+* v10.153.0 (owner decision 19 Dec 2026) — debt-to-assets as BORROWING: loans and other debts, not this month's card
+* bills, which most households pay in full (Ananya saw half her assets "borrowed" from one card bill). Card bills are
+* still subtracted in net worth and shown on their own as "Card bills due". 0 with no assets.
+*/
+function borrowingToAssetsPct(totalAssets, totalLiabilities, dues) {
+	if (!(totalAssets > 0)) return 0;
+	return round2$4(Math.max(0, totalLiabilities - dues) / totalAssets * 100);
 }
 /**
 * The ONE net-worth projection. Reads only store state; writes nothing.
@@ -2266,12 +2362,39 @@ function spendBaseline(transactions, input) {
 		if (classifications[category] === "need") essential += amount;
 	}
 	const n = keys.length;
+	let principal = 0;
+	for (const t of loanPrincipalRows(transactions)) if (keys.includes(getMonthKey(t.date))) principal += effectiveAmount(t, input.baseCurrency, input.rates);
+	const partial = months.length === 0;
+	const averageMonthly = round2$3(total / n);
+	const averageEssential = round2$3(essential / n);
+	const averagePrincipal = round2$3(principal / n);
+	let committed = averageMonthly + averagePrincipal;
+	let essentialCommitted = averageEssential + averagePrincipal;
+	let dataDays = 0;
+	if (partial) {
+		const now = input.now ?? today();
+		const outlook = monthOutlook({
+			transactions,
+			baseCurrency: input.baseCurrency,
+			rates: input.rates,
+			now
+		});
+		const projectedExtra = Math.max(0, outlook.projected - outlook.spent);
+		committed = averageMonthly + projectedExtra + averagePrincipal;
+		essentialCommitted = averageEssential + (total > 0 ? projectedExtra * (essential / total) : 0) + averagePrincipal;
+		const first = transactions.reduce((a, t) => t.excluded ? a : !a || t.date < a ? t.date : a, null);
+		dataDays = first ? Math.max(1, Number(now.slice(8, 10)) - (first.slice(0, 7) === current ? Number(first.slice(8, 10)) : 1) + 1) : 0;
+	}
 	return {
 		months,
-		partialMonthOnly: months.length === 0,
-		averageMonthly: round2$3(total / n),
-		averageEssential: round2$3(essential / n),
-		averageDiscretionary: round2$3((total - essential) / n)
+		partialMonthOnly: partial,
+		averageMonthly,
+		averageEssential,
+		averageDiscretionary: round2$3((total - essential) / n),
+		averageLoanPrincipal: averagePrincipal,
+		averageCommitted: round2$3(committed),
+		averageEssentialCommitted: round2$3(essentialCommitted),
+		dataDays
 	};
 }
 /**
@@ -2324,7 +2447,10 @@ function spendBasis(txns, baseCurrency, rates, opts = {}) {
 		partialMonthOnly: b.partialMonthOnly,
 		averageMonthly: b.averageMonthly,
 		averageEssential: b.averageEssential,
-		averageDiscretionary: b.averageDiscretionary
+		averageDiscretionary: b.averageDiscretionary,
+		averageCommitted: b.averageCommitted,
+		averageEssentialCommitted: b.averageEssentialCommitted,
+		dataDays: b.dataDays
 	};
 }
 function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, accounts = [], allocations = [], tz, classifications, schedules = []) {
@@ -2353,8 +2479,8 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 		classifications,
 		tz
 	});
-	const liquidityMonths = monthsOfCover(liquid, basis.averageMonthly) ?? 0;
-	const essentialMonths = monthsOfCover(liquid, basis.averageEssential);
+	const liquidityMonths = monthsOfCover(liquid, basis.averageCommitted) ?? 0;
+	const essentialMonths = monthsOfCover(liquid, basis.averageEssentialCommitted);
 	const spend = spendByCategory(txns, mk, cur, rates);
 	const topCategories = Object.entries(spend).sort(([, a], [, b]) => b - a).slice(0, 5).map(([category, amount]) => ({
 		category,
@@ -2420,7 +2546,7 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 			liquidAssets: round2$2(liquid),
 			liquidityMonths,
 			essentialMonths,
-			debtToAssetPct: ta > 0 ? round2$2(tl / ta * 100) : 0,
+			debtToAssetPct: borrowingToAssetsPct(ta, tl, cardDues(nwProjection)),
 			cardDues: cardDues(nwProjection)
 		},
 		spendBasis: basis,
@@ -3603,7 +3729,8 @@ async function phraseViaModel(intent, result, call, prevAllowed = [], channel = 
 	}
 }
 // react/src/lib/txnListTotals.ts
-/** Track E — the list's category filter: "Loan / EMI" lists the principal rows as well. */
+/** The list's category filter: "Loan payment" lists each payment in full, its principal rows as well (they are part of
+*  the payment, though since v10.153.0 only the interest counts as spending). */
 function matchesCategory(t, category) {
 	return t.category === category || category === "loan_emi" && isLoanPrincipalRow(t);
 }
@@ -4133,7 +4260,7 @@ function loanPaymentsIn(ctx, monthKey) {
 function loanPaymentsReply(ctx, monthKey, when) {
 	const rows = loanPaymentsIn(ctx, monthKey);
 	if (!rows.length) return null;
-	const total = spendByCategory(ctx.transactions, monthKey, ctx.baseCurrency, ctx.rates).loan_emi ?? rows.reduce((s, r) => s + r.amount, 0);
+	const total = round2(rows.reduce((s, r) => s + r.amount, 0));
 	const out = [`Your loan payments ${when} come to ${money$1(total, ctx)}:`];
 	for (const r of rows) {
 		const notes = [r.firstRecorded ? "the first one recorded" : "", r.prepaid > 0 ? `includes a ${money$1(r.prepaid, ctx)} prepayment` : ""].filter(Boolean).join(", ");
@@ -4395,6 +4522,24 @@ function isAskVyactEnabled() {
 function isAskVyactBucketEnabled(bucket) {
 	return isAskVyactEnabled() && FEATURES.askVyact[bucket] === true;
 }
+// react/src/lib/ratios.ts
+/** What was kept of this month's income, as a %; null when there is no income this month. */
+function keptThisMonthPct(monthIncome, monthExpense) {
+	if (!(monthIncome > 0)) return null;
+	return (monthIncome - monthExpense) / monthIncome * 100;
+}
+/**
+* v10.153.0 (owner decision 19 Dec 2026) — THE savings rate, everywhere (Dashboard, Net Worth, Reports, Insights,
+* Pip): (income − spending) ÷ income, so far this month, whole percent. Spending is the reportable expense rows:
+* investments and loan principal are not spending, so they count as saved; loan interest is spending. 0 with no
+* income (screens that can say "—" use keptThisMonthPct).
+*/
+function savingsRatePct(monthIncome, monthSpending) {
+	const pct = keptThisMonthPct(monthIncome, monthSpending);
+	return pct == null ? 0 : Math.round(pct);
+}
+/** The basis line every savings-rate figure carries. */
+const SAVINGS_RATE_BASIS = "So far this month · investments count as saved";
 // react/src/lib/askVyactBackend.ts
 const cur = (ctx) => ctx.baseCurrency;
 const money = (n, ctx) => fmt(Math.round(n), cur(ctx));
@@ -4605,7 +4750,7 @@ function coverFacts(ctx) {
 	return {
 		months_of_cover_at_usual_spending: s.netWorth.liquidityMonths.toFixed(1),
 		months_of_cover_on_essentials_only: s.netWorth.essentialMonths != null ? s.netWorth.essentialMonths.toFixed(1) : "no essential spending recorded in these months",
-		cover_basis: `liquid savings divided by typical monthly spending of ${money(b.averageMonthly, ctx)} (all spending) or ${money(b.averageEssential, ctx)} (essentials only: categories classified as needs), averaged over ${basisLabel(ctx)}`
+		cover_basis: `liquid savings divided by typical monthly spending and loan payments of ${money(b.averageCommitted, ctx)} (all spending) or ${money(b.averageEssentialCommitted, ctx)} (essentials only: categories classified as needs, plus loan payments), averaged over ${basisLabel(ctx)}`
 	};
 }
 /**
@@ -4618,7 +4763,7 @@ function coverFacts(ctx) {
 * which part is flexible.
 */
 function emergencyFloor(ctx) {
-	return basisOf(ctx).averageEssential * 3;
+	return basisOf(ctx).averageEssentialCommitted * 3;
 }
 /**
 * The household position, shared by `interpret.status` and `forecast.prescriptive`.
@@ -6162,7 +6307,6 @@ function resolveCore(intent, ctx) {
 					detail: `Roughly ${s.netWorth.liquidityMonths.toFixed(1)} months of your usual spending in liquid savings.`
 				}
 			};
-			const kept = s.thisMonth.income - s.thisMonth.projectedExpense;
 			const thinCushion = basisOf(ctx).averageMonthly > 0 && s.netWorth.liquidityMonths < 3;
 			const overLines = s.budgets.filter((b) => !b.annual && b.spentPct > 100);
 			const limit = s.monthBudget?.limit ?? 0;
@@ -6178,7 +6322,10 @@ function resolveCore(intent, ctx) {
 					month_budget: money(limit, ctx),
 					month_verdict: verdict
 				} : {},
-				...s.thisMonth.income > 0 ? { share_of_income_kept_by_month_end: `${Math.round(s.thisMonth.projectedSavingsRate * 100)}%` } : {},
+				...s.thisMonth.income > 0 ? {
+					share_of_income_kept_so_far: `${savingsRatePct(s.thisMonth.income, s.thisMonth.expense)}%`,
+					savings_rate_basis: SAVINGS_RATE_BASIS
+				} : {},
 				...overLines.length ? { budgets_over: overLines.map((b) => getCat(b.category).label) } : {},
 				...loggingFacts(ctx)
 			};
@@ -6196,8 +6343,8 @@ function resolveCore(intent, ctx) {
 					...analysis
 				],
 				vars: {
-					headline: verdict ? `This month is ${verdict}: spending heads for about ${money(projected, ctx)} of your ${money(limit, ctx)} budget, bills included.` : s.thisMonth.income > 0 ? kept >= 0 ? `This month heads for about ${Math.round(s.thisMonth.projectedSavingsRate * 100)}% of your income kept, bills included.` : `At this pace, spending passes income by ${money(-kept, ctx)} this month.` : `So far this month you've spent ${money(s.thisMonth.expense, ctx)}.`,
-					detail: thinCushion ? `Your cushion is thin — about ${s.netWorth.liquidityMonths.toFixed(1)} months at your usual spending.` : overLines.length ? `${overLines.length} ${overLines.length === 1 ? "budget is" : "budgets are"} over: ${overLines.map((b) => getCat(b.category).label).join(", ")}.` : `About ${s.netWorth.liquidityMonths.toFixed(1)} months of liquid cover at your usual spending.`
+					headline: verdict ? `This month is ${verdict}: spending heads for about ${money(projected, ctx)} of your ${money(limit, ctx)} budget, bills included.` : s.thisMonth.income > 0 ? s.thisMonth.income - s.thisMonth.expense >= 0 ? `So far this month you've kept about ${savingsRatePct(s.thisMonth.income, s.thisMonth.expense)}% of your income. Investments count as saved.` : `So far this month, spending is ${money(s.thisMonth.expense - s.thisMonth.income, ctx)} more than income.` : `So far this month you've spent ${money(s.thisMonth.expense, ctx)}.`,
+					detail: thinCushion ? `Your cushion is thin — about ${s.netWorth.liquidityMonths.toFixed(1)} months of your spending and loan payments.` : overLines.length ? `${overLines.length} ${overLines.length === 1 ? "budget is" : "budgets are"} over: ${overLines.map((b) => getCat(b.category).label).join(", ")}.` : `About ${s.netWorth.liquidityMonths.toFixed(1)} months of liquid cover at your usual spending.`
 				}
 			};
 		}
@@ -6633,7 +6780,7 @@ function resolveCore(intent, ctx) {
 					prompt: "what is my net worth"
 				}]
 			};
-			const burn = basis.averageMonthly;
+			const burn = basis.averageCommitted;
 			const months = ctx.summary.netWorth.liquidityMonths;
 			const essentialMonths = ctx.summary.netWorth.essentialMonths;
 			return {
@@ -6641,10 +6788,11 @@ function resolveCore(intent, ctx) {
 				outcome: "ok",
 				facts: {
 					months_money_would_last: months.toFixed(1),
-					which_figure: "months_money_would_last is at your usual spending (all spending); months_on_essentials_only assumes only essential spending continued",
+					which_figure: "months_money_would_last is at your usual spending and loan payments; months_on_essentials_only assumes only essential spending and loan payments continued",
 					months_on_essentials_only: essentialMonths != null ? essentialMonths.toFixed(1) : "no essential spending recorded in these months",
 					liquid_savings: netMoney(liquid, ctx),
-					typical_monthly_spending: money(burn, ctx),
+					typical_monthly_spending_and_loan_payments: money(burn, ctx),
+					typical_monthly_spending: money(basis.averageMonthly, ctx),
 					typical_essential_monthly: money(basis.averageEssential, ctx),
 					typical_discretionary_monthly: money(basis.averageDiscretionary, ctx),
 					months_considered: basisLabel(ctx),
@@ -6890,7 +7038,7 @@ function resolveCore(intent, ctx) {
 				outcome: c.gap > 0 ? "building" : "reached",
 				facts: {
 					target: money(c.target, ctx),
-					target_is: `three months of your typical essential spending, ${money(basis.averageEssential, ctx)} a month, averaged over ${basisLabel(ctx)}`,
+					target_is: `three months of your typical essential spending and loan payments, ${money(basis.averageEssentialCommitted, ctx)} a month, averaged over ${basisLabel(ctx)}`,
 					liquid_savings: netMoney(c.liquid, ctx),
 					card_dues_to_pay: money(c.dues, ctx),
 					cushion_after_card_dues: signedMoney(c.free, ctx, "available", "short"),

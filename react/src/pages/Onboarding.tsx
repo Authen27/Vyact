@@ -37,6 +37,7 @@ import { track } from '../lib/analytics';
 import { wireOnboardingToMoney } from '../lib/onboardingWiring';
 import { groupDigits, groupedValue } from '../lib/groupDigits';
 import { isCloudEnabled } from '../lib/supabase';
+import { guessCurrency } from '../lib/localeCurrency';
 
 type Step = 0 | 1 | 2 | 3 | 4 | 5;
 
@@ -93,8 +94,8 @@ export default function Onboarding() {
   // then shows pay only, and the Dashboard's setup checklist keeps "Add your fixed bills" open.
   const [billsLater, setBillsLater] = useState(false);
   const [billAmounts, setBillAmounts] = useState<Record<string, string>>({});
-  const [currency, setCurrency] = useState<string>(() => onboardedCurrency
-    ?? (navigator.language?.includes('IN') ? 'INR' : navigator.language?.includes('GB') ? 'GBP' : 'USD'));
+  // v10.153.0 — the device's region decides (lib/localeCurrency), not only India and the UK.
+  const [currency, setCurrency] = useState<string>(() => onboardedCurrency ?? guessCurrency());
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {

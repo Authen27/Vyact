@@ -633,7 +633,8 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
       // v10.49.0 (marketing #32) — right after the household's first entry, invite a partner:
       // money shared is money tracked. Cloud only (local mode has no one to invite), and only
       // for someone allowed to invite.
-      if (get().cloudEnabled && can(get().myRole, 'invite_member')) {
+      // v10.153.0 (owner decision 19 Dec 2026): never in a Personal household, which is just for one person.
+      if (get().cloudEnabled && can(get().myRole, 'invite_member') && get().profile.household !== 'personal') {
         get().toast('First entry saved. Invite your partner so you both see the same money.', 'success', {
           label: 'Invite', run: () => appNavigate('/households?invite=1'),
         });

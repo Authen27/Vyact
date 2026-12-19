@@ -28,7 +28,8 @@ test.describe('§20 ONB-FC · onboarding', () => {
 
     await expect(page).not.toHaveURL(/\/onboarding$/);
     await expect(dashboard.heading).toBeVisible();
-    await expect(page.getByText(/^Family finance overview/)).toBeVisible();
+    // v10.153.0: the subtitle follows the household type (Your / Our / Household money).
+    await expect(page.getByText(/^(Your|Our|Household) money · /)).toBeVisible();
     // An empty local household gets the demo data on first run (dataSlice first-run seed),
     // so the dashboard is populated rather than empty.
     await expect(page.getByRole('heading', { level: 2, name: 'Budget progress' })).toBeVisible();

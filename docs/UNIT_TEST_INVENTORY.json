@@ -3377,7 +3377,7 @@
         "one budget-progress basis (Track E, E5; owner E-6) TE5-003 · Reports' budget vs actual is the Budgets page's figure (total against all spending), every budget with a total compared",
         "one budget-progress basis (Track E, E5; owner E-6) TE5-004 · the Dashboard: lines over their own period (the annual Travel line over the year), not-planned after them, pace on all spending",
         "one budget-progress basis (Track E, E5; owner E-6) TE5-005 · Pip states the month total, its lines and the not-planned spending, from the same figures",
-        "one budget-progress basis (Track E, E5; owner E-6) TE5-006 · a loan payment counts in full in the total and in the Loan / EMI line (Track E)",
+        "one budget-progress basis (Track E, E5; owner E-6) TE5-006 · a loan payment counts its interest in the total and the Loan payment line; the principal is saved (v10.153.0)",
         "one budget-progress basis (Track E, E5; owner E-6) TE5-007 · a legacy category budget stays one line; not-planned spending raises no alert and leaves Pulse unchanged (owner)",
         "one budget-progress basis (Track E, E5; owner E-6) TE5-008 · every surface reads lib/budgetProgress, and the Budgets hero no longer sums allocated spending"
       ]
@@ -3437,16 +3437,16 @@
       "owner": "one definition of spending (spendRows) read by the app and, through the bundled engine, by every WhatsApp spending alert and digest; no server money port; a loan payment counts in full as Loan / EMI spending, one entry per payment, ledger and net worth untouched (Track E, owner decisions 13-14 Oct 2026)",
       "count": 10,
       "tests": [
+        "Loan payments since v10.153.0: the interest is spending, the principal is saved TE3-001 · only the interest is spending; the principal (EMI and prepayment) is saved and reported apart",
+        "Loan payments since v10.153.0: the interest is spending, the principal is saved TE3-002 · the ledger is untouched: balances, the loan's outstanding and net worth are what they were",
+        "Loan payments since v10.153.0: the interest is spending, the principal is saved TE3-003 · a loan payment is ONE entry, though its interest and principal are two rows",
+        "Loan payments since v10.153.0: the interest is spending, the principal is saved TE3-004 · the Loan payment budget line counts the interest, and alerts at 100% of it",
+        "Loan payments since v10.153.0: the interest is spending, the principal is saved TE3-005 · Pip says the same: Loan payment spending is the interest, one entry per payment",
+        "Loan payments since v10.153.0: the interest is spending, the principal is saved TE3-006 · WhatsApp says the same: a loan payment alerts and counts at its interest only (since v10.153.0)",
+        "Loan payments since v10.153.0: the interest is spending, the principal is saved TE3-007 · Transactions: \"Loan payment\" lists the whole payment; \"Expense\" no longer lists the principal; the list total is the spending",
         "Track E · E2: WhatsApp reads the app's spending TE2-001 · a scheduler row becomes the app's own Transaction: loan-payment details, splits and privacy survive",
         "Track E · E2: WhatsApp reads the app's spending TE2-002 · every spending rule counts exactly the app's spending rows",
-        "Track E · E2: WhatsApp reads the app's spending TE2-003 · no server code keeps its own money port; the scheduler loads the columns the app maps",
-        "Track E · E3: a loan payment counts in full as Loan / EMI spending TE3-001 · every loan payment counts: EMI interest + principal, and a prepayment (E-1)",
-        "Track E · E3: a loan payment counts in full as Loan / EMI spending TE3-002 · the ledger is untouched: balances, the loan's outstanding and net worth are what they were",
-        "Track E · E3: a loan payment counts in full as Loan / EMI spending TE3-003 · a loan payment is ONE entry, though its interest and principal are two rows",
-        "Track E · E3: a loan payment counts in full as Loan / EMI spending TE3-004 · the Loan / EMI budget line compares like with like, and still alerts at 100% (E-2)",
-        "Track E · E3: a loan payment counts in full as Loan / EMI spending TE3-005 · Pip says the same: Loan / EMI spending in full, one entry per payment",
-        "Track E · E3: a loan payment counts in full as Loan / EMI spending TE3-006 · WhatsApp says the same: one large-spend alert per payment at its full amount (E-10); the digest counts it once",
-        "Track E · E3: a loan payment counts in full as Loan / EMI spending TE3-007 · Transactions: \"Expense\" and \"Loan / EMI\" list the principal row, and the list total matches"
+        "Track E · E2: WhatsApp reads the app's spending TE2-003 · no server code keeps its own money port; the scheduler loads the columns the app maps"
       ]
     },
     {
@@ -3461,6 +3461,31 @@
         "transactions CSV CON-UNIT-CSV-001 · the first seven columns are unchanged; added-by, accounts and mode follow",
         "transactions CSV CON-UNIT-CSV-002 · quotes and commas in text are escaped; unknown member or account is blank",
         "transactions CSV W6-MNY11-001 · text that a spreadsheet would run as a formula is neutralised; numbers are not (audit FE-MNY-11)"
+      ]
+    },
+    {
+      "app": "react",
+      "file": "react/src/lib/__tests__/uxa153Numbers.test.ts",
+      "feature": "Formatting and structured content",
+      "availability": "available",
+      "layer": "unit",
+      "owner": "format / learnJsonLd",
+      "count": 14,
+      "tests": [
+        "budget bars, card dues, suggestions (UXA153-BUD) UXA153-BUD-001 · green ≤70%, amber up to just under 100%, blue at 100% ±1%, red above 101%",
+        "budget bars, card dues, suggestions (UXA153-BUD) UXA153-BUD-002 · debt-to-assets counts borrowing, not this month's card bill",
+        "budget bars, card dues, suggestions (UXA153-BUD) UXA153-BUD-003 · Suggest: this month's fixed bills at the amount paid; Set aside from investing",
+        "made for the person in front of it (UXA153-FIT) UXA153-FIT-001 · currency guessed from the device: region first, then time zone; USD otherwise",
+        "made for the person in front of it (UXA153-FIT) UXA153-FIT-002 · one euro format, the app language's; rupees keep lakh/crore when chosen",
+        "made for the person in front of it (UXA153-FIT) UXA153-FIT-003 · signed-in tab titles say \"{Page} · Vyact\"; public pages keep the brand line",
+        "made for the person in front of it (UXA153-FIT) UXA153-FIT-004 · nothing recorded is \"No accounts yet\", never \"debts outweigh assets\"",
+        "one savings rule (UXA153-SAVE) UXA153-SAVE-001 · investments and loan principal count as saved; loan interest is spending",
+        "runway and the opening balance (UXA153-RUN) UXA153-RUN-001 · a first month: runway uses the projection + loan payments, and says how many days it rests on",
+        "runway and the opening balance (UXA153-RUN) UXA153-RUN-002 · an opening balance \"as of\" a day keeps the typed balance after back-dated entries",
+        "the cleaned projection (UXA153-PROJ) UXA153-PROJ-001 · Emma & Daan: rent, insurance and energy paid early are counted once — the month lands under budget",
+        "the cleaned projection (UXA153-PROJ) UXA153-PROJ-002 · a one-off lump (>3× the usual entry and ≥5% of income) is spent but never multiplied",
+        "the cleaned projection (UXA153-PROJ) UXA153-PROJ-003 · fewer than 7 days of data: last month's pace, else the budget's, else no projection",
+        "the cleaned projection (UXA153-PROJ) UXA153-PROJ-004 · the daily allowance is the day-to-day budget left ÷ days left (fixed lines out)"
       ]
     },
     {
@@ -3499,10 +3524,10 @@
         "Desktop page shapes (owner-approved 10 Dec) UXA148-PS-001 · list pages put their summary in the panel (first in the DOM, so phones keep it above the list)",
         "Desktop page shapes (owner-approved 10 Dec) UXA148-PS-002 · Settings and Help get a section menu beside one 720px column; Households is one column",
         "Desktop page shapes (owner-approved 10 Dec) UXA148-PS-003 · Pip keeps the chat to 760px and shows the month beside it only from 1200px",
-        "H1 · month-to-date figures are not shown as the month UXA148-H1-001 · the savings chip judges the projected month, not the first days of it",
+        "H1 · month-to-date figures are not shown as the month UXA148-H1-001 · v10.153.0: the savings chip is the one savings rate, so far this month, whatever the projection",
         "H1 · month-to-date figures are not shown as the month UXA148-H1-002 · without a projection the chip reads the month so far (no regression)",
         "H1 · month-to-date figures are not shown as the month UXA148-H1-003 · the Dashboard calls them \"so far\" and leaves the open month out of the average",
-        "H1 · month-to-date figures are not shown as the month UXA148-H1-004 · Pip's proactive banner uses the projected rate and waits for the 10th",
+        "H1 · month-to-date figures are not shown as the month UXA148-H1-004 · Pip's proactive banner uses the one savings rate (so far, v10.153.0) and waits for the 10th",
         "H2/H3/M5 · one form shell, one validation pattern, one verb per object UXA148-H2-001 · every entity form uses FormPage and the shared FormFooter",
         "H2/H3/M5 · one form shell, one validation pattern, one verb per object UXA148-H3-001 · no form disables Save to mean \"not ready\", and none shows an error before input",
         "H2/H3/M5 · one form shell, one validation pattern, one verb per object UXA148-M5-001 · titles are sentence case",

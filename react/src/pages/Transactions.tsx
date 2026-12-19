@@ -25,6 +25,7 @@ import PageHead from '../components/ui/PageHead';
 import { useHeldRemovals } from '../lib/useHeldRemovals';
 import { swipeDeletable } from '../lib/txnDelete';
 import { offerUndo } from '../lib/undoable';
+import { moneyFlow } from '../lib/cashFlow';
 
 type TransactionListItem = {
   txn: Transaction;
@@ -92,6 +93,17 @@ export default function Transactions() {
     () => monthlyData(txns, nowMonthKey(), profile.baseCurrency, rates),
     [txns, profile.baseCurrency, rates],
   );
+  // v10.153.0 (owner decision 19 Dec 2026) — "Out" is spending (loan interest included); what else left the
+  // spending pool is named under it, so nothing is hidden: loan principal, investments, own-account transfers.
+  const railMoved = useMemo(() => {
+    const mk = nowMonthKey();
+    const f = moneyFlow(txns, `${mk}-01`, `${mk}-31`, profile.baseCurrency, rates);
+    return [
+      f.principal > 0 ? `loan principal ${fmt(f.principal, profile.baseCurrency)}` : '',
+      f.invested > 0 ? `invested ${fmt(f.invested, profile.baseCurrency)}` : '',
+      f.transfers > 0 ? `transfers ${fmt(f.transfers, profile.baseCurrency)}` : '',
+    ].filter(Boolean).join(' · ');
+  }, [txns, profile.baseCurrency, rates]);
   const openAddTxn  = useStore(s => s.openAddTxn);
   const openEditTxn = useStore(s => s.openEditTxn);
   const budgets     = useStore(s => s.budgets);
@@ -735,6 +747,7 @@ export default function Transactions() {
               {fmtSigned(railMonth.income - railMonth.expense, profile.baseCurrency)}
             </b>
           </div>
+          {railMoved && <div className="text-caption text-ink-dim pt-1" data-testid="txn-also-moved">Also moved: {railMoved}</div>}
         </div>
         )}
         <div className={searchSummary ? 'opacity-50 transition-opacity' : 'transition-opacity'}>

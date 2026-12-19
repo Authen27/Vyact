@@ -21,7 +21,7 @@ import { parseAmount } from '../../lib/amountInput';
 import { useStore } from '../../store';
 import { fmt } from '../../lib/format';
 import { resolveBudgetPeriod, recurringForecastByCategory } from '../../lib/calculations';
-import { suggestBudget, budgetCategoryOf } from '../../lib/budgetIntel';
+import { suggestBudget, suggestSetAside, budgetCategoryOf } from '../../lib/budgetIntel';
 import { loanEmiForecast } from '../../lib/loanRecurring';
 import { EXPENSE_CATEGORIES, getCat, deterministicColor, CURRENCIES as CURRENCY_MAP } from '../../constants';
 import type { Budget, BudgetScope, BudgetAllocation } from '../../types';
@@ -40,6 +40,8 @@ interface FormState {
   limit: string;
   currency: string;
   allocs: AllocRow[];
+  /** v10.153.0 — "Set aside this month": saving or investing, outside the spending total. */
+  setAside: string;
 }
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -53,6 +55,7 @@ const blank = (currency: string): FormState => {
     limit: '',
     currency,
     allocs: [],
+    setAside: '',
   };
 };
 
@@ -112,6 +115,7 @@ export default function BudgetFormModal(props: Props) {
         limit: String(initial.limit ?? ''),
         currency: profile.baseCurrency,   // W3b: one currency per household
         allocs: rows,
+        setAside: initial.setAside ? String(initial.setAside) : '',
       });
     } else {
       // v10.148.0 (design audit M2) — a new budget opens on the first month that has none (this month usually
@@ -192,10 +196,12 @@ export default function BudgetFormModal(props: Props) {
 
   function applySuggestions() {
     const suggestions = suggestBudget({ transactions, debts, recurring, baseCurrency: form.currency, rates });
-    if (!suggestions.length) { toast('Not enough spending history to suggest yet', 'info'); return; }
+    if (!suggestions.length) { toast('Nothing to suggest yet: add a bill or a month of spending first', 'info'); return; }
     const rows: AllocRow[] = suggestions.map(s => ({ category: s.category, amount: String(s.limit) }));
     const suggestedTotal = suggestions.reduce((sum, s) => sum + s.limit, 0);
-    setForm(f => ({ ...f, allocs: rows, limit: String(suggestedTotal) }));
+    // v10.153.0 — and what the household puts into investments, as the "Set aside" target (never in the total).
+    const setAside = suggestSetAside({ transactions, recurring, baseCurrency: form.currency, rates });
+    setForm(f => ({ ...f, allocs: rows, limit: String(suggestedTotal), setAside: setAside > 0 ? String(setAside) : f.setAside }));
     toast('Allocations suggested from your bills, loans and spending. The total is their sum — change it if you like.', 'info');
   }
 
@@ -234,6 +240,7 @@ export default function BudgetFormModal(props: Props) {
         periodStart: period.periodStart,
         periodEnd: period.periodEnd,
         limit: total,
+        setAside: parseAmount(form.setAside) || 0,
         currency: form.currency,
         color: deterministicColor(form.allocs[0]?.category ?? 'other_expense'),
       }, rows);
@@ -360,6 +367,14 @@ export default function BudgetFormModal(props: Props) {
           <AmountField value={form.limit} currencySymbol={currencySymbol} error={errors.total}
             onChange={v => { setErrors(e => ({ ...e, total: undefined })); setForm(f => ({ ...f, limit: v })); }} />
         </div>
+      </div>
+
+      {/* v10.153.0 (owner decision 19 Dec 2026) — a saving / investing target beside the budget, never inside it. */}
+      <div className="mt-3" data-testid="budget-set-aside">
+        <div className="mono-label mb-1.5">{form.scope === 'annual' ? 'Set aside this year' : 'Set aside this month'} · optional</div>
+        <AmountField value={form.setAside} currencySymbol={currencySymbol} ariaLabel="Set aside amount"
+          onChange={v => setForm(f => ({ ...f, setAside: v }))} />
+        <p className="text-meta text-ink-dim mt-1.5">Saving or investing you plan. It isn&apos;t part of the spending total.</p>
       </div>
 
       {/* Board M2 — allocations as tappable neu rows. v10.148.0 (M2): Suggest is a chip above the list, not a

@@ -28,6 +28,8 @@ import InfoNote from '../components/ui/InfoNote';
 import SegRail from '../components/ui/SegRail';
 import PageHead from '../components/ui/PageHead';
 import { METRIC } from '../lib/glossary';
+import { savingsRatePct, SAVINGS_RATE_BASIS } from '../lib/ratios';
+import { moneyFlow } from '../lib/cashFlow';
 
 type Period = ReportPeriod;
 const PERIOD_LABELS: Record<Period, string> = { day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' };
@@ -38,6 +40,7 @@ export default function Reports() {
   const { t } = useTranslation();
   const txns = useStore(s => s.transactions);
   const profile = useStore(s => s.profile);
+  const personal = profile.household === 'personal';
   const rates = useStore(s => s.rates);
   const members = useStore(s => s.members);
   const accounts = useStore(s => s.accounts);
@@ -106,15 +109,21 @@ export default function Reports() {
     reportableTxns(txns).filter(t => t.type === 'expense' && getMonthKey(t.date) === currentMk)
       .reduce((s, t) => s + effectiveAmount(t, baseCur, rates), 0),
     [txns, baseCur, rates, currentMk]);
-  const savingsRate = savingsIncome > 0 ? Math.round((savingsIncome - savingsExpense) / savingsIncome * 100) : 0;
+  // v10.153.0 — the one savings rate (lib/ratios): so far this month; investments and loan principal count as saved.
+  const savingsRate = savingsRatePct(savingsIncome, savingsExpense);
   const position = useMemo(() => computeNetWorth({ assets, accounts, debts, transactions: txns }, baseCur, rates), [assets, accounts, debts, txns, baseCur, rates]);
   const runway = useMemo(() => essentialRunway({
     transactions: txns, classifications, liquidAssets: position.liquidAssets, baseCurrency: baseCur, rates,
   }), [txns, classifications, position.liquidAssets, baseCur, rates]);
 
   // Flow views: every one of these reads the same range.
-  const data = useMemo(() => rangeBuckets(txns, range, period, baseCur, rates), [txns, range, period, baseCur, rates]);
+  // v10.153.0 (owner decision 19 Dec 2026): buckets that end before the household's first entry are not months it
+  // had — they are left out of the averages and the charts ("Average over 1 month", not "over 12 months").
+  const firstEntry = useMemo(() => txns.reduce<string | null>((a, t) => (t.excluded ? a : !a || t.date < a ? t.date : a), null), [txns]);
+  const data = useMemo(() => rangeBuckets(txns, range, period, baseCur, rates)
+    .filter(b => firstEntry != null && b.end >= firstEntry), [txns, range, period, baseCur, rates, firstEntry]);
   const rangeRows = useMemo(() => inRange(txns, range), [txns, range]);
+  const flow = useMemo(() => moneyFlow(txns, range.from, range.to, baseCur, rates), [txns, range.from, range.to, baseCur, rates]);
 
   const allInc = rangeRows.filter(t => t.type === 'income').reduce((s, t) => s + effectiveAmount(t, baseCur, rates), 0);
   const allExp = rangeRows.filter(t => t.type === 'expense').reduce((s, t) => s + effectiveAmount(t, baseCur, rates), 0);
@@ -321,6 +330,7 @@ export default function Reports() {
           <span className="text-title flex-shrink-0">💡</span>
           <div className="flex-1 text-body text-ink-mid">
             <span className="font-semibold text-ink">Savings rate {savingsRate}%</span>
+            <span className="text-ink-dim"> ({SAVINGS_RATE_BASIS})</span>
             {' — '}
             {savingsIncome > 0
               ? `Income minus spending: ${fmtSigned(savingsIncome - savingsExpense, baseCur)} from ${fmt(savingsIncome, baseCur)} income this month.`
@@ -362,7 +372,7 @@ export default function Reports() {
           { lbl: 'Income · in range',   value: <Money amount={allInc} currency={baseCur} className="num font-bold text-title leading-none text-sage" maxChars={9} />, delta: `avg ${fmt(Math.round(avgIncome), baseCur)}/${per}` },
           { lbl: 'Expenses · in range', value: <Money amount={allExp} currency={baseCur} className="num font-bold text-title leading-none text-ink"  maxChars={9} />, delta: `avg ${fmt(Math.round(avgExpense), baseCur)}/${per}` },
           { lbl: 'Net flow',            value: <Money amount={allInc - allExp} currency={baseCur} className={`num font-bold text-title leading-none ${allInc - allExp >= 0 ? 'text-sage' : 'text-terra'}`} maxChars={9} />, delta: allInc > 0 ? `kept ${kept}%` : 'no income in range' },
-          { lbl: `Avg ${PERIOD_TITLE[period]} net`, value: <Money amount={avgNet} currency={baseCur} className={`num font-bold text-title leading-none ${avgNet >= 0 ? 'text-sage' : 'text-terra'}`} maxChars={9} />, delta: `over ${data.length} ${per}${data.length === 1 ? '' : 's'}` },
+          { lbl: `Avg ${PERIOD_TITLE[period]} net`, value: <Money amount={avgNet} currency={baseCur} className={`num font-bold text-title leading-none ${avgNet >= 0 ? 'text-sage' : 'text-terra'}`} maxChars={9} />, delta: `Average over ${data.length} ${per}${data.length === 1 ? '' : 's'}` },
         ];
         return (
           <div className="flex gap-2.5 overflow-x-auto pb-1 -mx-1 px-1 mb-3.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
@@ -379,10 +389,40 @@ export default function Reports() {
         );
       })()}
 
+      {/* v10.153.0 (owner decision 19 Dec 2026) — Where the money went: income reconciled to the change in cash.
+          Loan principal and investments are kept money (they count as saved); own-account transfers move cash only. */}
+      {flow.income + flow.spending + flow.principal + flow.invested > 0 && (
+        <Panel title="Where the money went" sub="In this range" className="mb-3.5 min-w-0">
+          <div className="space-y-1.5 text-small" data-testid="where-money-went">
+            {([
+              ['Income', flow.income, 'in'],
+              ['Spending', -flow.spending, 'out'],
+              ...(flow.interest > 0 ? [['  of which loan interest', flow.interest, 'note']] : []),
+              ...(flow.principal > 0 ? [['Loan principal paid (saved)', -flow.principal, 'kept']] : []),
+              ...(flow.invested > 0 ? [['Invested (saved)', -flow.invested, 'kept']] : []),
+            ] as [string, number, string][]).map(([label, amount, kind]) => (
+              <div key={label} className={`flex justify-between gap-3 ${kind === 'note' ? 'text-ink-dim pl-4' : 'text-ink-mid'}`}>
+                <span>{label.trim()}</span>
+                <span className="num">{kind === 'note' ? fmt(amount, baseCur) : fmtSigned(amount, baseCur)}</span>
+              </div>
+            ))}
+            {flow.transfers > 0 && (
+              <div className="flex justify-between gap-3 text-ink-dim"><span>Moved between your accounts</span><span className="num">{fmt(flow.transfers, baseCur)}</span></div>
+            )}
+            <div className="flex justify-between gap-3 border-t border-line pt-1.5 font-semibold text-ink">
+              <span>Change in cash</span><span className="num">{fmtSigned(flow.cashChange, baseCur)}</span>
+            </div>
+          </div>
+        </Panel>
+      )}
+
       <Panel title="Income vs Expenses Trend" sub={PERIOD_TITLE[period]} className="mb-3.5 min-w-0">
         {data.length === 0 || data.every(d => d.income === 0 && d.expense === 0)
           ? <EmptyState icon={<BarChart3 size={22} />} title="No data for this period" message="Pick a longer range, or add entries for these dates." />
-          : <IncomeExpenseArea data={data} currency={baseCur} />
+          // v10.153.0: the trend starts at the household's first month; one month is a point, not a trend.
+          : data.length < 2
+            ? <EmptyState icon={<BarChart3 size={22} />} title="Your trend starts next month" message="It appears once a second month of entries exists." />
+            : <IncomeExpenseArea data={data} currency={baseCur} />
         }
       </Panel>
 
@@ -513,11 +553,14 @@ export default function Reports() {
       </Panel>
 
       {/* v7.2 Money Map — By member / By account breakouts. */}
-      {(byMember.length > 0 || byAccount.length > 0) && (
+      {/* v10.153.0: a Personal household has no members to break out. */}
+      {((byMember.length > 0 && !personal) || byAccount.length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 mt-3.5 min-w-0">
-          <Panel title="By member" sub="In range, reportable">
-            <BreakoutTable rows={byMember} currency={baseCur} />
-          </Panel>
+          {!personal && (
+            <Panel title="By member" sub="In range, reportable">
+              <BreakoutTable rows={byMember} currency={baseCur} />
+            </Panel>
+          )}
           <Panel title="By account" sub="In range, reportable">
             <BreakoutTable rows={byAccount} currency={baseCur} />
           </Panel>

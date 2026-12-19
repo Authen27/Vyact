@@ -34,7 +34,8 @@ test('FIN-FC-001 - Reports keeps full Needs and Wants amounts inside narrow cont
     const mix = page.getByRole('region', { name: 'Needs vs Wants', exact: true });
     await expect(mix).toBeVisible();
     await expect(report.locator('.recharts-sector').first()).toBeVisible();
-    await expect(report.locator('.recharts-area-curve').first()).toBeVisible();
+    // v10.153.0: one month of entries is a point, not a trend (the chart starts at the first month).
+    await expect(report.getByText('Your trend starts next month')).toBeVisible();
     expect(await report.locator('.recharts-bar-rectangle').evaluateAll(elements => elements.some(element => element.getBoundingClientRect().height > 1))).toBe(true);
     await expect(mix.locator('dd')).toHaveCount(2);
     await expect(mix.getByText('Unclassified: $25', { exact: true })).toBeVisible();

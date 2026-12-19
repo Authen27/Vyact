@@ -6,8 +6,8 @@ import { Panel } from '../components/ui/Card';
 import { fmt, fmtNet, nowMonthKey } from '../lib/format';
 import Money from '../components/ui/Money';
 import { monthlyData } from '../lib/calculations';
-import { keptThisMonthPct } from '../lib/ratios';
-import { computeNetWorth, cardDues } from '../lib/netWorth';
+import { keptThisMonthPct, SAVINGS_RATE_BASIS } from '../lib/ratios';
+import { computeNetWorth, cardDues, borrowingToAssetsPct } from '../lib/netWorth';
 import { liabilityList as liabilityRowsOwed, liabilityRowLabel } from '../lib/liabilityList';
 // v10.38.1 — the one spend baseline, shared with Ask Vyact so the two screens
 // cannot quote different months of cover for the same household.
@@ -98,14 +98,17 @@ export default function NetWorth() {
     () => spendBasis(transactions, c, rates),
     [transactions, c, rates],
   );
-  const typicalMonthly   = basis.averageMonthly;
+  // v10.153.0 (owner decision 19 Dec 2026): months covered divides by spending + full loan payments, and a first
+  // month shows it too, with the days it rests on.
+  const typicalMonthly   = basis.averageCommitted;
   const monthsOfCover    = coverMonths(la, typicalMonthly) ?? 0;
-  const debtToAsset      = ta > 0 ? tl / ta * 100 : 0;
+  // v10.153.0 (owner decision 19 Dec 2026): borrowing only; this month's card bills are shown apart.
+  const debtToAsset      = borrowingToAssetsPct(ta, tl, dues);
   // W6 (audit FE-UIC-07): with no income yet this month it said "−499,900%"; now it says "—".
   const savingsRatio     = keptThisMonthPct(income, expense);
   const coverBasisLabel  = basis.partialMonthOnly
-    ? 'At your spending so far this month'
-    : `At your usual spending of ${fmt(Math.round(typicalMonthly), c)} a month (${baselineLabel(basis.baselineMonths)})`;
+    ? `Based on ${basis.dataDays} ${basis.dataDays === 1 ? 'day' : 'days'} of entries · spending and loan payments`
+    : `Spending and loan payments of ${fmt(Math.round(typicalMonthly), c)} a month (${baselineLabel(basis.baselineMonths)})`;
 
   // Board C — liquidity stacked bar totals (presentation of existing values).
   const liqMix = { liquid: 0, short: 0, long: 0 };
@@ -235,14 +238,14 @@ export default function NetWorth() {
           {
             label: METRIC.debtToAssets.label,
             value: pctWhole(debtToAsset),
-            sub: METRIC.debtToAssets.definition,
+            sub: dues > 0 ? `Card bills due ${fmt(Math.round(dues), c)} · paid in full each month, not counted` : METRIC.debtToAssets.definition,
             good: debtToAsset < 30,
             warn: debtToAsset < 50,
           },
           {
             label: METRIC.savingsRate.label,
             value: pctWhole(savingsRatio),
-            sub: savingsRatio == null ? 'No income recorded this month' : 'Share of this month’s income saved',
+            sub: savingsRatio == null ? 'No income recorded this month' : SAVINGS_RATE_BASIS,
             good: savingsRatio != null && savingsRatio >= 20,
             warn: savingsRatio != null && savingsRatio >= 10,
             muted: savingsRatio == null,

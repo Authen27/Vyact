@@ -26,10 +26,12 @@ export function sanitizeAmount(raw: string): string {
  *  input pops the OS keyboard immediately on open, and Chrome's own
  *  autofill-candidate outline showed up around it uninvited; the field is
  *  the first, largest control on the page and still an obvious first tap. */
-export function AmountField({ value, currencySymbol = '$', onChange, error }: {
+export function AmountField({ value, currencySymbol = '$', onChange, error, ariaLabel = 'Amount' }: {
   value: string; currencySymbol?: string; onChange: (v: string) => void;
   /** v10.147.0 (UX audit D) — shown under the amount, tied to it for screen readers. */
   error?: string;
+  /** v10.153.0 — the field's accessible name, when a form has more than one amount. */
+  ariaLabel?: string;
 }) {
   const errorId = useId();
   // v10.147.0 (UX audit G): the input is as wide as its figure, so the symbol sits beside it ("$ 0" had a gap).
@@ -40,7 +42,7 @@ export function AmountField({ value, currencySymbol = '$', onChange, error }: {
         <span className="text-headline font-medium text-ink-dim">{currencySymbol}</span>
         <input
           type="text" inputMode="decimal" autoComplete="off" placeholder="0"
-          aria-label="Amount"
+          aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           className="num font-bold text-display sm:text-display leading-none tracking-tight text-ink bg-transparent border-none outline-none text-left"

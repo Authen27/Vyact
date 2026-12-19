@@ -11,9 +11,10 @@ import { useStore } from '../store';
 import { can } from '../lib/permissions';
 import { useTranslation } from '../hooks';
 import { Panel } from '../components/ui/Card';
-import { fmt, fmtShort, today } from '../lib/format';
+import { fmt, today } from '../lib/format';
 import { cumulativeSpendSeries } from '../lib/calculations';
-import { budgetProgress, monthOutlook } from '../lib/budgetProgress';
+import { budgetBarColor, budgetProgress, dayToDayBudgetOf, dayToDayLeftOf, monthOutlook } from '../lib/budgetProgress';
+import { outlookBasisLabel, outlookSentence } from '../lib/outlookCopy';
 
 import { getCat } from '../constants';
 import Money from '../components/ui/Money';
@@ -24,6 +25,7 @@ import EmptyState from '../components/ui/EmptyState';
 import { useHeldRemovals } from '../lib/useHeldRemovals';
 import { budgetTitle } from '../lib/budgetForm';
 import { ListDetail } from '../components/layout/PageShapes';
+import { moneyFlow } from '../lib/cashFlow';
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
@@ -39,7 +41,7 @@ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov
 function pct(spent: number, limit: number) { return limit > 0 ? (spent / limit) * 100 : 0; }
 function barPct(p: number) { return Math.min(p, 100); }
 // v10.147.0 (UX audit C): spending exactly the budget is not over it — amber from 80% to 100%, red only above.
-function barCls(p: number) { return p > 100 ? 'bg-terra' : p >= 80 ? 'bg-honey' : 'bg-sage'; }
+// v10.153.0 — the one bar colour rule (lib/budgetProgress budgetBarColor): green ≤70%, amber, blue at 100%, red over.
 
 export default function Budgets() {
   const { t } = useTranslation();
@@ -131,7 +133,10 @@ export default function Budgets() {
         const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
         const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
         const remaining = p.left;
-        const perDay = remaining / daysLeft;
+        // v10.153.0 (owner decision 19 Dec 2026): the daily allowance is the day-to-day budget left ÷ days left, so rent
+        // and other fixed bills (paid or not) never shrink or inflate it.
+        const dayLeft = dayToDayLeftOf(p) ?? remaining;
+        const perDay = Math.max(0, dayLeft) / daysLeft;
         // Cumulative series of ALL spending (the total's basis, E5), day 1 → today.
         const todayStr = today();
         const upto = todayStr > p.end ? p.end : todayStr;
@@ -139,12 +144,15 @@ export default function Budgets() {
         // v10.147.0 — the badge and the line under it come from ONE projection (monthOutlook), the one the
         // Dashboard, Insights and Pip use: bills count once, bills still due are added. They can no longer
         // say "on pace" above "lands over".
-        const outlook = monthOutlook({ transactions, schedules: recurringSchedules, debts, limit: totalBase, baseCurrency: cur, rates });
+        const outlook = monthOutlook({ transactions, schedules: recurringSchedules, debts, limit: totalBase, baseCurrency: cur, rates,
+          dayToDayBudget: dayToDayBudgetOf(p) });
         const projectedEnd = outlook.projected;
         const projUnder = totalBase - projectedEnd;
+        const sentence = outlookSentence(outlook, cur);
+        const early = outlookBasisLabel(outlook);
         const status = outlook.verdict === 'over' ? { label: 'heading over', tone: 'terra' }
           : outlook.verdict === 'close' ? { label: 'close to limit', tone: 'honey' }
-          : { label: 'on track', tone: 'sage' };
+          : outlook.verdict === 'under' ? { label: 'on track', tone: 'sage' } : null;
         return (
           <div className="card-raised p-5 mb-4 overflow-hidden" data-testid="budget-hero">
             <span className="absolute left-0 top-3.5 bottom-3.5 w-[3px] rounded-full" style={{ background: 'var(--accent)' }} />
@@ -154,10 +162,10 @@ export default function Budgets() {
                 <div className="num font-bold text-display leading-tight tracking-tight text-ink">{fmt(Math.max(remaining, 0), cur)}</div>
               </div>
               <div className="text-right flex-shrink-0">
-                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-meta font-display font-semibold text-${status.tone}`}
+                {status && <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-meta font-display font-semibold text-${status.tone}`}
                   style={{ background: `color-mix(in srgb, hsl(var(--${status.tone})) 16%, transparent)` }}>
                   {status.label}
-                </span>
+                </span>}
                 {/* v10.148.0 (Android UX audit #12) — no Edit / Delete beside the headline figure: this month's budget
                     has its actions once, on its card below (Delete in its ⋯ menu). */}
               </div>
@@ -166,19 +174,31 @@ export default function Budgets() {
               left of <b className="num text-ink-mid">{fmt(totalBase, cur)}</b> ·{' '}
               {remaining <= 0
                 ? <b className="text-terra">{fmt(Math.abs(remaining), cur)} over</b>
-                : <b className="text-sage">spend up to {fmt(perDay, cur)} a day to stay on budget</b>}
+                : <b className="text-sage" data-testid="budget-daily">spend up to {fmt(perDay, cur)} a day to stay on budget</b>}
               {' '}· {daysLeft} day{daysLeft === 1 ? '' : 's'} to go
             </div>
+            {/* v10.153.0 — the "Set aside this month" target, beside the budget and never inside its total. */}
+            {(b.setAside ?? 0) > 0 && (() => {
+              const put = moneyFlow(transactions, p.start, p.end, cur, rates).invested;
+              return (
+                <div className="text-small text-ink-mid mb-2" data-testid="budget-set-aside-progress">
+                  Set aside this month: <b className="num text-ink">{fmt(put, cur)}</b> of {fmt(b.setAside!, cur)}
+                  {put >= b.setAside! ? <span className="text-sage"> · done</span> : null}
+                </div>
+              );
+            })()}
             <BudgetPaceChart series={series} limit={totalBase} daysInMonth={daysInMonth} currency={cur} projectedEnd={projectedEnd} />
-            <div className="flex justify-between gap-2 text-caption text-ink-dim mt-1 mb-2">
+            <div className="flex justify-between gap-2 text-caption text-ink-dim mt-1 mb-1">
               <span>{MONTHS[now.getMonth()]} 1</span>
-              <span className={projUnder >= 0 ? 'text-sage' : 'text-terra'}>
-                projected · lands {fmtShort(Math.abs(projUnder), cur)} {projUnder >= 0 ? 'under' : 'over'}
-              </span>
               <span>{MONTHS[now.getMonth()]} {daysInMonth}</span>
             </div>
+            {sentence && (
+              <p className={`text-small mb-2 ${projUnder >= 0 ? 'text-ink-mid' : 'text-terra'}`} data-testid="budget-outlook">
+                {sentence}{early && <span className="text-ink-dim"> {early}.</span>}
+              </p>
+            )}
             <div className="trough h-1.5">
-              <div className={`h-full rounded-full chart-grow ${barCls(overall)}`} style={{ width: `${barPct(overall)}%` }} />
+              <div className="h-full rounded-full chart-grow" style={{ width: `${barPct(overall)}%`, background: budgetBarColor(overall) }} />
             </div>
           </div>
         );
@@ -223,7 +243,7 @@ export default function Budgets() {
                   <span className={overall > 100 ? 'text-terra font-medium' : 'text-ink-dim'}>{Math.round(overall)}%</span>
                 </div>
                 <div className="trough h-2 mb-3">
-                  <div className={`h-full rounded-full chart-grow transition-all ${barCls(overall)}`} style={{ width: `${barPct(overall)}%` }} />
+                  <div className="h-full rounded-full chart-grow transition-all" style={{ width: `${barPct(overall)}%`, background: budgetBarColor(overall) }} />
                 </div>
                 {/* allocations */}
                 {allocs.length === 0 && (
@@ -244,7 +264,7 @@ export default function Budgets() {
                             </span>
                           </div>
                           <div className="trough h-1.5">
-                            <div className={`h-full rounded-full chart-grow ${barCls(ap)}`} style={{ width: `${barPct(ap)}%`, animationDelay: `${ai * 60}ms` }} />
+                            <div className="h-full rounded-full chart-grow" style={{ width: `${barPct(ap)}%`, animationDelay: `${ai * 60}ms`, background: budgetBarColor(ap) }} />
                           </div>
                         </button>
                       );

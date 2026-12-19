@@ -99,6 +99,7 @@ interface BudgetRow extends ProvenanceRowCols {
   period?: string | null; period_start?: string | null; period_end?: string | null;
   // v9.1 §4 — strict identity columns.
   scope?: string | null; period_year?: number | null; period_month?: number | null; custom_name?: string | null;
+  set_aside?: number | null;   // v10.153.0
   updated_at: string; deleted_at: string | null;
 }
 
@@ -155,6 +156,7 @@ interface AccountRow extends ProvenanceRowCols {
   kind: string; name: string; currency: string;
   is_default: boolean; is_archived: boolean;
   opening_balance?: number | null;            // Money-Model B1.2
+  opening_as_of?: string | null;              // v10.153.0
   reconciliation_offset?: number | null;      // v9 D2
   reconciliation_log?: unknown[] | null;      // v9 D2 quiet log
   payment_modes?: string[] | null;            // v10.24.0 (R2)
@@ -284,6 +286,8 @@ const budgetToRow = (b: Partial<Budget>, hid: string): Partial<BudgetRow> => ({
   period_year: b.periodYear ?? null,
   period_month: b.periodMonth ?? null,
   custom_name: null,   // custom budgets removed; always clear the legacy column
+  // v10.153.0 — only when the form set it, so a lagging schema never gets a column it does not have.
+  ...(b.setAside !== undefined ? { set_aside: b.setAside > 0 ? b.setAside : null } : {}),
 });
 const rowToBudget = (r: BudgetRow): Budget => ({
   id: r.id, category: r.category ?? undefined, limit: parseMoneyFromCloud(r.monthly_limit),
@@ -294,6 +298,7 @@ const rowToBudget = (r: BudgetRow): Budget => ({
   scope: (r.scope as Budget['scope']) || undefined,
   periodYear: r.period_year ?? undefined,
   periodMonth: r.period_month ?? undefined,
+  ...(r.set_aside != null ? { setAside: parseMoneyFromCloud(r.set_aside) } : {}),   // v10.153.0
   updated_at: r.updated_at,   // TD-03 phase B — concurrency precondition
   ...rowToProv(r),
 });
@@ -456,6 +461,7 @@ const accountToRow = (a: Partial<Account>, hid: string): Partial<AccountRow> => 
     is_archived: a.isArchived ?? false,
   };
   if (a.openingBalance !== undefined) row.opening_balance = a.openingBalance;             // Money-Model B1.2
+  if (a.openingAsOf !== undefined) row.opening_as_of = a.openingAsOf || null;              // v10.153.0
   if (a.reconciliationOffset !== undefined) row.reconciliation_offset = a.reconciliationOffset;  // v9 D2
   if (a.reconciliationLog !== undefined) row.reconciliation_log = a.reconciliationLog as unknown[];
   // Audit F2 — explicit debt link. Conditional for the same reason as the
@@ -481,6 +487,8 @@ const rowToAccount = (r: AccountRow): Account => ({
   isDefault: r.is_default,
   isArchived: r.is_archived,
   openingBalance: r.opening_balance != null ? parseMoneyFromCloud(r.opening_balance) : 0,
+  // v10.153.0 — only when the database returned it (a lagging schema must not get the column back on a re-save).
+  ...(r.opening_as_of ? { openingAsOf: String(r.opening_as_of).slice(0, 10) } : {}),
   reconciliationOffset: r.reconciliation_offset != null ? parseMoneyFromCloud(r.reconciliation_offset) : 0,
   reconciliationLog: (r.reconciliation_log ?? []) as Account['reconciliationLog'],
   // v10.24.0 (R2) — a column the database did not RETURN stays undefined, never

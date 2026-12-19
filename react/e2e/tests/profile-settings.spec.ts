@@ -299,14 +299,15 @@ test.describe('§15 PROFILE-FC · Settings profile behavior', () => {
       await page.getByLabel('Household currency').selectOption('EUR');
       await expect.poll(() => storeState(page, 'profile.baseCurrency')).toBe('EUR');
 
-      // A currency change only changes the symbol: the same amounts, now in euros.
+      // A currency change only changes the symbol: the same amounts, now in euros. v10.153.0: written in the app's
+      // language ("€10.25"), not the currency's home country (owner decision 19 Dec 2026).
       await page.goto('/reports');
       await page.waitForURL('**/reports');
-      await expect(summary).toContainText(/10,25\s*€/);
-      await expect(summary).toContainText(/4,10\s*€/);
-      await expect(summary).toContainText(/\+6,15\s*€/);
+      await expect(summary).toContainText('€10.25');
+      await expect(summary).toContainText('€4.10');
+      await expect(summary).toContainText('+€6.15');
       await expect(breakdown).toContainText('Needs');
-      await expect(breakdown).toContainText(/4,10\s*€/);
+      await expect(breakdown).toContainText('€4.10');
     });
   });
 

@@ -148,7 +148,8 @@ test.describe('§5 BDGT-FC · Budgets', () => {
       // because the number alone was the part that used to lie.
       await expect(card).toContainText('117%');
       await expect(card.locator('span.text-terra')).toHaveText('117%');
-      await expect(card.locator('div.bg-terra').first()).toBeVisible();
+      // v10.153.0: bar colours come from one rule as a style (red over 101%).
+      await expect(card.locator('div[style*="--terra"]').first()).toBeVisible();
     });
 
     test('CON-E2E-022 · [BDGT-FC-006] raising the limit recomputes utilisation from over to under', async ({ page, budgets }) => {
