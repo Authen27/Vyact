@@ -25,7 +25,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1766 passing deterministic cases in 208 files. Zero failed, skipped or TODO cases at generation.**
+**1767 passing deterministic cases in 208 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
@@ -39,7 +39,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | react | storage-integration | available | 28 |
 | react | store-integration | available | 77 |
 | react | store-integration | conditional | 44 |
-| react | unit | available | 512 |
+| react | unit | available | 513 |
 | react | unit | conditional | 432 |
 | react | unit | infrastructure | 2 |
 
@@ -122,7 +122,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/invitationInboxSql.test.ts](../react/src/lib/__tests__/invitationInboxSql.test.ts) | Invitation inbox SQL | sql-integration | conditional | 10 |
 | [react/src/lib/__tests__/invitationsInBell.test.ts](../react/src/lib/__tests__/invitationsInBell.test.ts) | Invitations in the bell | unit | available | 8 |
 | [react/src/lib/__tests__/inviteEmailHandler.test.ts](../react/src/lib/__tests__/inviteEmailHandler.test.ts) | Invite email handler | handler-integration | conditional | 6 |
-| [react/src/lib/__tests__/landingAbTest.test.ts](../react/src/lib/__tests__/landingAbTest.test.ts) | Formatting and structured content | unit | available | 7 |
+| [react/src/lib/__tests__/landingAbTest.test.ts](../react/src/lib/__tests__/landingAbTest.test.ts) | Formatting and structured content | unit | available | 8 |
 | [react/src/lib/__tests__/learnJsonLd.test.ts](../react/src/lib/__tests__/learnJsonLd.test.ts) | Formatting and structured content | unit | available | 2 |
 | [react/src/lib/__tests__/ledgerIntegritySql.test.ts](../react/src/lib/__tests__/ledgerIntegritySql.test.ts) | Ledger integrity SQL (T2c) | sql-integration | conditional | 9 |
 | [react/src/lib/__tests__/ledgerWorkflow.test.ts](../react/src/lib/__tests__/ledgerWorkflow.test.ts) | Ledger and recurring workflows | store-integration | available | 42 |
