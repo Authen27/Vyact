@@ -3490,6 +3490,24 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/uxa1541Polish.test.ts",
+      "feature": "Formatting and structured content",
+      "availability": "available",
+      "layer": "unit",
+      "owner": "format / learnJsonLd",
+      "count": 7,
+      "tests": [
+        "Invest round trip (UXA1541-INV) UXA1541-INV-001 · the entry comes back as typed, with the investment added in between selected, once",
+        "Invest round trip (UXA1541-INV) UXA1541-INV-002 · an old held entry is never restored",
+        "bill calendar and icons (UXA1541-CAL) UXA1541-CAL-001 · a card's bill is on its due date: the last statement, as a transfer outside \"going out\"",
+        "bill calendar and icons (UXA1541-CAL) UXA1541-CAL-002 · a paid card has no bill",
+        "bill calendar and icons (UXA1541-CAL) UXA1541-CAL-003 · one icon per schedule on every screen",
+        "names and initials (UXA1541-NAME) UXA1541-NAME-001 · initials are letters and digits only, never \"?\"",
+        "names and initials (UXA1541-NAME) UXA1541-NAME-002 · a member is their name, else their email's name part, else \"A new member\""
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/uxa154Pip.test.ts",
       "feature": "Formatting and structured content",
       "availability": "available",

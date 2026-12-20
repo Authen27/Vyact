@@ -51,7 +51,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <PullToRefresh />
       <SubNav />
 
-      <main id="main-content" tabIndex={-1} className="relative z-[1] focus:outline-none">
+      <main id="main-content" tabIndex={-1} className="relative z-[1] focus:outline-none" style={{ paddingBottom: 'var(--install-banner-h, 0px)' }}>
         <div className="max-w-[1320px] mx-auto px-4 lg:px-7 py-5 lg:py-7 pb-28 sm:pb-16">
           {/* TD-03 phase B — surfaces optimistic-concurrency conflicts. */}
           <SyncConflictBanner />

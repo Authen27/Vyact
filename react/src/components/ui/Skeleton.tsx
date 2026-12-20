@@ -47,7 +47,7 @@ export function shapeForPath(pathname: string): SkeletonShape {
   return 'list';
 }
 
-export function PageSkeleton({ shape = 'list' }: { shape?: SkeletonShape }) {
+export function PageSkeleton({ shape = 'list', message = 'Loading your household…' }: { shape?: SkeletonShape; message?: string }) {
   return (
     <div aria-busy="true" data-testid="page-skeleton" className="flex flex-col gap-section-content">
       <div className="hidden sm:block">
@@ -77,7 +77,7 @@ export function PageSkeleton({ shape = 'list' }: { shape?: SkeletonShape }) {
         </>
       )}
       {shape === 'list' && <RowsSkeleton rows={6} />}
-      <p role="status" className="text-small text-ink-dim text-center">Loading your household…</p>
+      <p role="status" className="text-small text-ink-dim text-center">{message}</p>
     </div>
   );
 }

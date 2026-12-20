@@ -12,6 +12,7 @@ import { getCat } from '../../constants';
 import InfoNote from '../ui/InfoNote';
 import SegRail from '../ui/SegRail';
 import { offerUndo } from '../../lib/undoable';
+import { entryIcon } from '../../lib/entryIcon';
 
 const HORIZONS = [7, 30, 60] as const;
 type Horizon = typeof HORIZONS[number];
@@ -24,6 +25,7 @@ const STATUS: Record<BillStatus, { label: string; tone: string }> = {
   auto: { label: 'Posts automatically', tone: 'sage' },
   'approval-when-due': { label: 'You approve when due', tone: 'denim' },
   posted: { label: 'Posted', tone: 'ink-dim' },
+  'card-due': { label: 'Card bill · pay from your bank', tone: 'denim' },
 };
 
 function dayHeading(date: string, dateFormat: Parameters<typeof formatDate>[1]): string {
@@ -124,7 +126,7 @@ export default function BillCalendar() {
                   const cat = getCat(item.category);
                   return (
                     <li key={keyOf(item)} data-testid="bill-occurrence" className="flex items-center gap-3 flex-wrap min-w-0">
-                      <span className="text-lead leading-none w-6 text-center" aria-hidden>{item.type === 'investment' ? '📈' : cat.icon}</span>
+                      <span className="text-lead leading-none w-6 text-center" aria-hidden>{item.cardAccountId ? '💳' : entryIcon(item.type, item.category)}</span>
                       <div className="flex-1 min-w-[10rem]">
                         <div className="text-body text-ink [overflow-wrap:anywhere]">{item.description || cat.label}</div>
                         <div className={`text-meta ${status.tone === 'ink-dim' ? 'text-ink-dim' : ''}`} style={status.tone === 'ink-dim' ? undefined : { color: STATUS_TEXT[status.tone] }}>{status.label}</div>

@@ -71,7 +71,8 @@ describe('A5 · Plan and Track pages', () => {
     expect(tile).toMatch(/color-mix\(in srgb, #c08040 16%, transparent\)/);
     expect(tile).toMatch(/box-shadow:var\(--neu-sm\)/);
     const s = read('pages/Recurring.tsx');
-    expect(s).toMatch(/<CategoryTile icon=\{cat\.icon\} color=\{cat\.color\} \/>/);
+    // v10.154.1 (BUG-15): one icon per schedule on every screen (lib/entryIcon).
+    expect(s).toMatch(/<CategoryTile icon=\{entryIcon\(s\.transactionTemplate\.type, s\.transactionTemplate\.category\)\} color=\{cat\.color\} \/>/);
     expect(s).toMatch(/aria-label="Edit schedule"[^]*?aria-label="Delete schedule"/);
     expect(s).toMatch(/className="sm:hidden absolute inset-0 z-\[1\]"/);
     expect(s).toMatch(/if \(await deleteSchedule\(editing\)\)/);

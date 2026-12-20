@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.154.0`** (consumer)
+> **Current production version: `v10.154.1`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,32 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.154 — Pip gets the sums right
+
+### v10.154.1 — Polish: names, the Invest round trip, card bills, switching household *(2026-12-20)*
+
+The last of the persona-review fixes (owner decisions 19 Dec 2026).
+
+- **Names in Activity**: a member's name, else the name part of their email, else "A new member" — never an id
+  fragment ("Member 3f2a"). **One initials helper** (letters and digits only: "Emma & Daan" → "ED", never "?")
+  replaces four copies.
+- **Add an investment** from an Invest entry comes back to that entry as it was typed, with the new investment
+  selected; an older seed or draft never replaces it (held in memory for one round trip, never stored).
+- **Recurring** offers Loan payment like Transactions (it hands off to Add loan, as before). The **bill calendar
+  shows each credit card's bill on its due date**: what the last statement owed, less anything already paid,
+  as a transfer (it never adds to "Going out").
+- **Switching household** clears the old household's figures at once; screens never show them under the new name.
+  The household loads once per sign-in (unchanged); a page whose code is still arriving says "Opening…" — "Loading
+  your household…" only while it is.
+- **Migration** `20261220120000_asset_note_converted_cleanup`: blanks only asset notes that are exactly the
+  generated "Converted from the investment account on … (v10.26.0)." text; each changed row is kept in
+  `maintenance.asset_notes_archive_20261220` so it can be reversed.
+- **Layout**: Total debt switches to the short form when the full amount would be cut off (exact amount on hover);
+  the install banner keeps its own room at the bottom of the page instead of covering it; one icon per schedule on
+  Recurring, the bill calendar and Transactions.
+
+Not done: the stray amount on Net Worth (Ravi BUG-13) did not reproduce with the demo household; left open.
+
+Tests: `uxa1541Polish.test.ts` (UXA1541-NAME-001..002, UXA1541-INV-001..002, UXA1541-CAL-001..003).
 
 ### v10.154.0 — Goals worked out in code, and no reassurance the figures don't back *(2026-12-20)*
 

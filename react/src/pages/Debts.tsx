@@ -167,7 +167,7 @@ export default function Debts() {
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-1.5" data-testid="debts-summary">
             {[
-              { label: 'Total debt',     node: <Money amount={totalDebt} currency={c} maxChars={16} className="text-ink" />, cls: 'text-ink', wide: true },
+              { label: 'Total debt',     node: <Money amount={totalDebt} currency={c} maxChars={9} className="text-ink" />, cls: 'text-ink', wide: true },
               { label: `${loanPaymentWord(c, true).replace(/^./, x => x.toUpperCase())} a month`, node: <Money amount={totalEmi} currency={c} maxChars={11} className="text-ink" />, cls: 'text-ink', wide: false },
               { label: METRIC.debtToIncome.label, node: <span title={dti == null ? 'No income recorded this month' : undefined}>{pctWhole(dti)}</span>,
                 cls: dti == null ? 'text-ink-dim' : dti > 36 ? 'text-terra' : dti > 25 ? 'text-honey' : 'text-sage', wide: false },
