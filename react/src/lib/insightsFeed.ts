@@ -12,6 +12,7 @@ import { getMonthKey, nowMonthKey, fmtShort } from './format';
 import { getCat } from '../constants';
 import { evergreenByTag } from './evergreen';
 import { savingsRatePct } from './ratios';
+import { isMaterialChange } from './materialChange';
 import { outlookBasisLabel, outlookSentence } from './outlookCopy';
 
 export type FeedTone = 'neutral' | 'positive' | 'constructive';
@@ -105,6 +106,9 @@ export function buildInsightFeed(input: FeedInput, limit = 5): FeedCard[] {
     for (const [cat, was] of avg) {
       const now = spend[cat] || 0;
       if (was <= 0) continue;
+      // v10.154.0 — only a change worth saying (lib/materialChange): never "Other down 100%" on a few coins.
+      const monthsWith = prior.filter(pmk => (spendByCategory(transactions, pmk, baseCurrency, rates)[cat] ?? 0) > 0).length;
+      if (!isMaterialChange({ category: cat, delta: was - now, monthlyIncome: income, baseCurrency, priorMonthsWithCategory: monthsWith })) continue;
       const drop = Math.round((1 - now / was) * 100);
       if (drop >= 15 && (!best || drop > best.drop)) best = { cat, drop, now, was };
     }

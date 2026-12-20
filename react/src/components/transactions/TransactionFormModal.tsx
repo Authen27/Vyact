@@ -321,7 +321,11 @@ export default function TransactionFormModal(props: Props) {
         date: seed?.date ?? base.date,
         // v10.38 — the paying account an Ask Vyact capture identified (a card named
         // in a bank message, say). `paymentMethod` IS the account field here.
-        paymentMethod: seed?.accountId ?? base.paymentMethod,
+        // v10.154.0 (persona review A-BUG-12): as the picker's own value (a card or cash account is not its raw id), so
+        // the account shows by name, never as "<id> (legacy)".
+        paymentMethod: seed?.accountId
+          ? (() => { const acc = accountsState.find(a => a.id === seed.accountId); return acc ? accountValueOf(acc) : seed.accountId!; })()
+          : base.paymentMethod,
         linkedDebtId: seed?.linkedDebtId ?? seed?.debtId ?? base.linkedDebtId,
       };
       // CAT2 — a seeded description with no category gets the same suggestion typing would.

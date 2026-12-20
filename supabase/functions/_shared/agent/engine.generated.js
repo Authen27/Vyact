@@ -22,6 +22,7 @@
 //   react/src/lib/accountsView.ts
 //   react/src/lib/aiSummary.ts
 //   react/src/lib/askVyactBackend.ts
+//   react/src/lib/askVyactIntents.ts
 //   react/src/lib/askVyactLlm.ts
 //   react/src/lib/askVyactModelCall.ts
 //   react/src/lib/askVyactParser.ts
@@ -34,13 +35,17 @@
 //   react/src/lib/format.ts
 //   react/src/lib/householdTypes.ts
 //   react/src/lib/loanSchedule.ts
+//   react/src/lib/materialChange.ts
 //   react/src/lib/money.ts
 //   react/src/lib/netWorth.ts
 //   react/src/lib/notificationRows.ts
 //   react/src/lib/notifications.ts
 //   react/src/lib/pipAnswerRules.ts
+//   react/src/lib/pipDaily.ts
 //   react/src/lib/pipEntry.ts
+//   react/src/lib/pipGoal.ts
 //   react/src/lib/pipLoans.ts
+//   react/src/lib/pipNextMonth.ts
 //   react/src/lib/ratios.ts
 //   react/src/lib/recurring.ts
 //   react/src/lib/rrule.ts
@@ -2242,6 +2247,22 @@ function monthOutlook(input) {
 		lumps: round2$5(month.lumps)
 	};
 }
+/**
+* v10.153.0 — a month budget's day-to-day part: its total less the lines planned for fixed categories (rent,
+* insurance…). The early-estimate fallback for the projection, and the base of the daily allowance.
+*/
+function dayToDayBudgetOf(p) {
+	if (!p || !(p.limit > 0)) return null;
+	const fixed = p.lines.filter((l) => l.planned && FIXED_CATEGORIES.has(l.category)).reduce((s, l) => s + l.limit, 0);
+	return round2$5(Math.max(0, p.limit - fixed));
+}
+/** v10.153.0 — the day-to-day part of a month budget still unspent (fixed-category lines left out). */
+function dayToDayLeftOf(p) {
+	const base = dayToDayBudgetOf(p);
+	if (base == null || !p) return null;
+	const spent = p.lines.filter((l) => !FIXED_CATEGORIES.has(l.category)).reduce((s, l) => s + l.spent, 0);
+	return round2$5(base - spent);
+}
 // react/src/lib/netWorth.ts
 const LIABILITY_KINDS = /* @__PURE__ */ new Set(["credit_card", "loan"]);
 /** Liability-side rows: liability accounts at their live balances, plus any
@@ -2918,6 +2939,9 @@ function isIdentifierRun(run, before) {
 	if (/^\d+$/.test(run) && run.length >= 10) return true;
 	return IDENTIFIER_CUE.test(before.slice(-32));
 }
+function parseAmount(text) {
+	return statedAmounts(text)[0];
+}
 /**
 * W5 (P4, audit FE-PIP-02) — every amount the text states, in order, with its scale applied
 * ("2.5k" → 2500, "1.2 lakh" → 120000, "1 cr" → 10000000). Identifier runs (phone, account,
@@ -3008,6 +3032,23 @@ function statedCurrency(entityCurrency, text, baseCurrency, baseSymbol) {
 	if (text.includes("$")) return baseSymbol?.includes("$") ? baseCurrency : "USD";
 	for (const [re, code] of WORD_CURRENCY) if (re.test(text)) return code;
 }
+/** "split 3600 4 ways" → 4; "between me and 2 friends" → 3; "dinner 80 with 3 of us" → 3. */
+function parseParticipantCount(text) {
+	const ways = text.match(/(\d+)\s*ways?\b/);
+	if (ways) return Math.max(2, Number(ways[1]));
+	const meAndN = text.match(/\bme\s+and\s+(\d+)\b/);
+	if (meAndN) return Number(meAndN[1]) + 1;
+	const ofUs = text.match(/(\d+)\s*of\s*us\b/) || text.match(/\bbetween\s+(\d+)\b/);
+	if (ofUs) return Math.max(2, Number(ofUs[1]));
+}
+function parseHorizon(text) {
+	if (/\b(today|tonight|right now)\b/.test(text)) return "today";
+	if (/\bnext week\b/.test(text)) return "next_week";
+	if (/\bthis week\b/.test(text)) return "this_week";
+	if (/\bnext month\b/.test(text)) return "next_month";
+	if (/\bthis month\b/.test(text)) return "this_month";
+	return null;
+}
 /**
 * Turn whatever names a category into the app's category ID (v10.38.1).
 *
@@ -3034,6 +3075,26 @@ function resolveCategoryId(raw) {
 function matchCategory(text) {
 	for (const kw of KEYWORDS_BY_LEN) if (new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:s|es)?\\b`).test(text)) return KEYWORD_MAP[kw];
 }
+/** Best-effort merchant token: the keyword the category matched on (so the
+*  modal can prefill a friendly description). Never transmitted off-device. */
+function matchMerchant(text) {
+	for (const kw of KEYWORDS_BY_LEN) if (new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(text)) return kw;
+}
+/** Stage 2 — extract structured entities from already-normalised text. Pure. */
+function entityExtract(normalisedText) {
+	return {
+		amount: parseAmount(normalisedText),
+		category: matchCategory(normalisedText),
+		merchant: matchMerchant(normalisedText),
+		participantCount: parseParticipantCount(normalisedText),
+		horizon: parseHorizon(normalisedText),
+		text: normalisedText
+	};
+}
+/** Convenience: stages 1 + 2 together. */
+function parse(raw) {
+	return entityExtract(normalise(raw));
+}
 // react/src/lib/pipAnswerRules.ts
 /** The answer says what it rests on or assumes. */
 const STATES_ASSUMPTIONS = /\b(assum\w*|based on|if (your|you|spending|income|nothing)|usual(ly)?|average|\d+ (completed )?months?|so far|history|after (your )?card|at (your|this) (rate|pace))\b/i;
@@ -3045,6 +3106,138 @@ const sentencesOf = (text) => text.split(/(?<=[.?])\s+/).map((s) => s.trim()).fi
 function firstSentences(text, n) {
 	const s = sentencesOf(text);
 	return s.length <= n ? text : s.slice(0, n).join(" ");
+}
+// react/src/lib/askVyactIntents.ts
+const BUCKET_OF$1 = {
+	"capture.income": "capture",
+	"capture.split": "capture",
+	"capture.transfer": "capture",
+	"capture.expense": "capture",
+	"capture.investment": "capture",
+	"interpret.status": "interpret",
+	"interpret.diagnostic": "interpret",
+	"interpret.lookup": "interpret",
+	"interpret.budgets": "interpret",
+	"interpret.bills": "interpret",
+	"interpret.debts": "interpret",
+	"forecast.affordability": "forecast",
+	"forecast.runway": "forecast",
+	"forecast.prescriptive": "forecast",
+	"meta.assistant": "none",
+	"capture.recurring": "capture",
+	"unsupported": "none",
+	"interpret.review": "interpret",
+	"interpret.subscriptions": "interpret",
+	"forecast.emergency_fund": "forecast",
+	"forecast.surplus": "forecast",
+	"forecast.save_for": "forecast",
+	"forecast.goal": "forecast",
+	"learn.concept": "none",
+	"off_topic": "none",
+	"act.reconcile": "capture",
+	"act.account": "capture",
+	"capture.debt": "capture",
+	"act.entry": "capture",
+	fallback: "none"
+};
+const RULES = [
+	{
+		id: "forecast.affordability",
+		test: (e) => /\b(can i afford|afford|can i buy|should i buy|enough for)\b/.test(e.text)
+	},
+	{
+		id: "forecast.runway",
+		test: (e) => /\b(if i (quit|lose|stop)|how (long|many months)|runway|last me|stretch|without (income|a job))\b/.test(e.text)
+	},
+	{
+		id: "forecast.prescriptive",
+		test: (e) => /\b(where (can|do) i cut|how (can|do) i save|need .* by|free up|trim|cut back|find \d)\b/.test(e.text)
+	},
+	{
+		id: "act.reconcile",
+		test: (e) => e.amount != null && /\b(balance|reconcile|statement|counted|outstanding)\b/.test(e.text) && !/\b(what|how much|show|why)\b/.test(e.text)
+	},
+	{
+		id: "act.account",
+		test: (e) => /\b(rename|make\b.*\bdefault|set\b.*\bdefault|default account|archive|unarchive|restore)\b/.test(e.text) && /\b(account|card|wallet|cash|bank)\b/.test(e.text)
+	},
+	{
+		id: "capture.debt",
+		test: (e) => e.amount != null && /\b(i owe|owes me|borrowed|lent|loaned|loan from|took a loan)\b/.test(e.text)
+	},
+	{
+		id: "interpret.budgets",
+		test: (e) => /\b(budgets?\b.*\b(risk|over|left|track|exceed)|which budgets|over budget|budget status)\b/.test(e.text)
+	},
+	{
+		id: "capture.recurring",
+		test: (e) => /\b(set ?up|add|create|schedule|start)\b.*\b(recurring|every (day|week|month|year)|daily|weekly|monthly|yearly|annual(ly)?|subscription)\b/.test(e.text)
+	},
+	{
+		id: "interpret.bills",
+		test: (e) => /\b(upcoming bills?|bills? due|what bills|recurring|subscriptions?)\b/.test(e.text)
+	},
+	{
+		id: "interpret.debts",
+		test: (e) => /\b(my debts?|payoff|pay off|avalanche|snowball|debt strategy|loans?|owe)\b/.test(e.text)
+	},
+	{
+		id: "interpret.status",
+		test: (e) => /\b(pulse score|net worth|networth|my balance|how am i doing|am i ok|financial health)\b/.test(e.text)
+	},
+	{
+		id: "interpret.diagnostic",
+		test: (e) => /\b(why|where('?s| is| are)|what'?s eating|double[- ]?pay|paying twice|forgotten|leak|going wrong)\b/.test(e.text)
+	},
+	{
+		id: "interpret.lookup",
+		test: (e) => /\b(how much|how many|show me|what did i|total|biggest|most|top|breakdown|list|spend|spending|categor)\b/.test(e.text)
+	},
+	{
+		id: "capture.income",
+		test: (e) => /\b(got paid|received|salary|paycheck|payday|income|invoice|client paid|refund|earned)\b/.test(e.text)
+	},
+	{
+		id: "capture.split",
+		test: (e) => /\b(split|between|ways?|each of us|of us)\b/.test(e.text)
+	},
+	{
+		id: "capture.investment",
+		test: (e) => /\b(sip|invested|invest|mutual fund|stocks?|brokerage|etf|put .* (in|into) (my )?(sip|fund|stocks?|investment))\b/.test(e.text)
+	},
+	{
+		id: "capture.transfer",
+		test: (e) => /\b(moved|transfer|transferred|move)\b/.test(e.text)
+	},
+	{
+		id: "capture.expense",
+		test: (e) => /\b(spent|spend|bought|paid|cost)\b/.test(e.text) || e.category != null && e.amount != null
+	}
+];
+/**
+* Stage 3 — classify a parsed utterance into an assistant intent. Pure; no money.
+* Returns `fallback` when nothing matches so the caller can offer a clarifying
+* chip rather than erroring.
+*/
+function classifyIntent(entities) {
+	for (const rule of RULES) if (rule.test(entities)) return {
+		id: rule.id,
+		bucket: BUCKET_OF$1[rule.id],
+		confidence: rule.confidence ?? .9,
+		entities
+	};
+	if (entities.amount != null && entities.category != null) return {
+		id: "capture.expense",
+		bucket: "capture",
+		confidence: .6,
+		entities
+	};
+	return {
+		id: "fallback",
+		bucket: "none",
+		confidence: 0,
+		entities
+	};
 }
 /**
 * The single gate every chip list passes before it can reach any channel.
@@ -3118,6 +3311,7 @@ const INTENT_IDS = [
 	"forecast.emergency_fund",
 	"forecast.surplus",
 	"forecast.save_for",
+	"forecast.goal",
 	"learn.concept",
 	"off_topic",
 	"act.reconcile",
@@ -3205,6 +3399,21 @@ const MAX_REPLY_CHARS = {
 const URL_SHAPE = /\bhttps?:\/\/|\bwww\.[a-z0-9-]+\.[a-z]/i;
 const CODE_SHAPE = /```|(^|\n)\s*(def |function |class |import |from \S+ import |#include|public static |console\.log|print\(|SELECT .+ FROM )|<\/?(script|html|div|style)\b/;
 const LANGUAGE_FENCE = /```[ \t]*(?!json\b)[a-z][\w+#-]*/i;
+/**
+* v10.154.0 (owner decisions 19 Dec 2026, persona review ED-BUG-01) — reassurance the figures never computed. The model
+* told a couple "you are on track … no need to change" for a goal it had not worked out. Goals are answered in code
+* now (forecast.goal); outside the month and budget answers, which compute their verdict, a reply that says the person
+* is on track or needs to change nothing is discarded, never shown.
+*/
+const UNBACKED_REASSURANCE = /\b(?:you(?:'|’)?re|you are|we(?:'|’)?re|we are|they(?:'|’)?re|it(?:'|’)?s)\s+(?:well\s+)?on track\b|\bno need to (?:change|increase|adjust|raise)\b/i;
+const VERDICT_INTENTS = /* @__PURE__ */ new Set([
+	"interpret.status",
+	"interpret.budgets",
+	"interpret.review"
+]);
+function assertNoUnbackedReassurance(reply, intentId) {
+	if (!VERDICT_INTENTS.has(intentId) && UNBACKED_REASSURANCE.test(reply)) throw new OffScopeReplyError("unbacked claim");
+}
 /** Throws OffScopeReplyError for a reply that is code, carries a web address, or is far too long. */
 function assertReplyInScope(reply, channel = "app", raw = reply) {
 	if (LANGUAGE_FENCE.test(raw) || CODE_SHAPE.test(reply)) throw new OffScopeReplyError("code");
@@ -3218,34 +3427,35 @@ Return ONLY minified JSON: {"id":"<intent>","entities":{...},"confidence":0.0-1.
 Valid ids: ${INTENT_IDS.join(", ")}
 
 WHAT EACH INTENT MEANS
-  capture.expense        recording money already spent       "spent 45 on fuel", "paid rent"
-  capture.income         recording money already received    "got paid today", "received salary", "client paid the invoice, 1800 to Monzo"
-  capture.transfer       moving money between own accounts   "moved money from bank to cash"
-  capture.investment     putting money into an investment    "invested in my index fund", "put 5000 in my SIP", "5000 SIP", "my SIP of 5000 went today"
-  capture.split          a shared bill split with others     "split dinner three ways", "I paid 80 for the tickets, Sam owes me half"
-  interpret.lookup       spend on ONE category or period     "how much on dining this month?"
-  interpret.status       overall position or net worth       "how am I doing?", "what's my net worth?"
-  interpret.diagnostic   why spending moved, where it goes   "why is spending up?", "where is my money going?"
-  interpret.budgets      budget status or budgets at risk    "which budgets are at risk?"
-  interpret.debts        debts, balances, payoff strategy    "tell me about my debts", "best way to pay them off", "car loan or home loan first?", "how much do others owe me?"
-  interpret.bills        upcoming or recurring bills         "what bills are coming up?"
-  forecast.affordability whether a purchase is affordable    "can I afford a new laptop?", "phone for 20k, ok?", "bike lena hai 60k ka, afford kar sakte hain?"
-  forecast.runway        how long money lasts without income "how long would my savings last?"
-  forecast.prescriptive  where to cut back or how to save    "where can I cut back?", "where should we reduce spending?", "how much should we spend on groceries?"
-  meta.assistant         about YOU, not their money          "what do I call you?", "why so slow?", "use bullet points", "shorter answers please"
-  capture.recurring      setting up a REPEATING bill/income  "add Netflix 649 every month", "rent 20000 on the 5th monthly", "monthly maid salary 6k"
-  unsupported            asks you to DO something you can't "pay my card bill", "send 500 to Naveen", "buy shares for me"
-  interpret.review       a review of a whole month           "review last month", "how did September go?", "month in review"
+  capture.expense  recording money already spent  "spent 45 on fuel", "paid rent"
+  capture.income  recording money already received  "got paid today", "received salary", "client paid the invoice, 1800 to Monzo"
+  capture.transfer  moving money between own accounts  "moved money from bank to cash"
+  capture.investment  putting money into an investment  "invested in my index fund", "put 5000 in my SIP", "5000 SIP", "my SIP of 5000 went today"
+  capture.split  a shared bill split with others  "split dinner three ways", "I paid 80 for the tickets, Sam owes me half"
+  interpret.lookup  spend on ONE category or period  "how much on dining this month?"
+  interpret.status  overall position or net worth  "how am I doing?", "what's my net worth?"
+  interpret.diagnostic  why spending moved, where it goes  "why is spending up?", "where is my money going?"
+  interpret.budgets  budget status or budgets at risk  "which budgets are at risk?"
+  interpret.debts  debts, balances, payoff strategy  "tell me about my debts", "best way to pay them off", "car loan or home loan first?", "how much do others owe me?"
+  interpret.bills  upcoming or recurring bills  "what bills are coming up?"
+  forecast.affordability whether a purchase is affordable  "can I afford a new laptop?", "phone for 20k, ok?", "bike lena hai 60k ka, afford kar sakte hain?"
+  forecast.runway  how long money lasts without income "how long would my savings last?"
+  forecast.prescriptive  where to cut back or how to save  "where can I cut back?", "where should we reduce spending?", "how much should we spend on groceries?"
+  meta.assistant  about YOU, not their money  "what do I call you?", "why so slow?", "use bullet points", "shorter answers please"
+  capture.recurring  setting up a REPEATING bill/income  "add Netflix 649 every month", "rent 20000 on the 5th monthly", "monthly maid salary 6k"
+  unsupported  asks you to DO something you can't "pay my card bill", "send 500 to Naveen", "buy shares for me"
+  interpret.review  a review of a whole month  "review last month", "how did September go?", "month in review"
   interpret.subscriptions reviewing their bills/subscriptions "review my subscriptions", "which bills cost me most a year?"
-  forecast.emergency_fund building a safety cushion           "how do I build an emergency fund?", "how big should my cushion be?"
-  forecast.surplus       what to do with money left over     "where should my spare money go?", "what should I do with my savings each month?"
-  forecast.save_for      how long until they can afford X   "when can I afford a 60000 bike?", "how long to save 2 lakh?"
-  learn.concept          a general money concept, not THEIR numbers  "what is an SIP?", "how does compound interest work?", "what is a credit score?"
-  off_topic              NOT about money or this household   "write a poem", "capital of France", "help with my homework", "write python code"
-  act.reconcile          stating an account's REAL balance   "my HDFC balance is 45,000", "update cash to 2,000", "card outstanding is 12,400", "I have 26 rupees cash"
-  act.account            renaming, defaulting or archiving an account  "rename HDFC to Salary account", "make ICICI my default", "archive my old SBI account"
-  capture.debt           a new debt owed, or money lent      "I owe Ravi 5,000", "borrowed 2 lakh from dad at 8%", "Priya owes me 1,500"
-  act.entry              correcting or deleting an entry ALREADY recorded  "that 4500 at DMart was groceries, not shopping", "I typed 1200 for chai, it was 120", "delete the duplicate Swiggy order", "undo the last entry"
+  forecast.emergency_fund building a safety cushion  "how do I build an emergency fund?", "how big should my cushion be?"
+  forecast.surplus  what to do with money left over  "where should my spare money go?", "what should I do with my savings each month?"
+  forecast.save_for  how long until they can afford X  "when can I afford a 60000 bike?", "how long to save 2 lakh?"
+  forecast.goal  target + date/age: on track? per month?  "750000 by 45, we invest 500/month, on track?", "6 lakh in 3 years, SIP 3000, enough?"
+  learn.concept  a general money concept, not THEIR numbers  "what is an SIP?", "how does compound interest work?", "what is a credit score?"
+  off_topic  NOT about money or this household  "write a poem", "capital of France", "help with my homework", "write python code"
+  act.reconcile  stating an account's REAL balance  "my HDFC balance is 45,000", "update cash to 2,000", "card outstanding is 12,400", "I have 26 rupees cash"
+  act.account  renaming, defaulting or archiving an account  "rename HDFC to Salary account", "make ICICI my default", "archive my old SBI account"
+  capture.debt  a new debt owed, or money lent  "I owe Ravi 5,000", "borrowed 2 lakh from dad at 8%", "Priya owes me 1,500"
+  act.entry  correcting or deleting an entry ALREADY recorded  "that 4500 at DMart was groceries, not shopping", "I typed 1200 for chai, it was 120", "delete the duplicate Swiggy order", "undo the last entry"
 
 Entities you may extract when the user states them explicitly:
   amount (number), currency (3-letter code: "$150" is USD, "€40" is EUR), category (string),
@@ -3255,6 +3465,7 @@ Entities you may extract when the user states them explicitly:
   frequency ("daily" | "weekly" | "monthly" | "yearly" — capture.recurring only),
   dayOfMonth (number 1-31 — the day a monthly bill or debt payment falls on, capture.recurring and capture.debt),
   topic (string, 1-4 words — the money concept asked about, learn.concept only: "SIP", "compound interest")
+  forecast.goal: amount = target; saved, monthly, months ("3 years" = 36), age (now; the older of two), targetAge, date.
   accountAction ("rename" | "default" | "archive" | "restore" — act.account only),
   newName (string — the new name for the account in act.account rename, or an entry's new description in act.entry),
   direction ("owed_by_me" | "owed_to_me" — capture.debt only: "I owe" / "borrowed" vs "owes me" / "lent"),
@@ -3319,7 +3530,7 @@ RULES
 - A request for advice, a strategy, or where to save is forecast.prescriptive (or
   interpret.debts for debt payoff) — never interpret.lookup.
 - "Can I afford X" (now) is forecast.affordability; "WHEN can I afford X" or "how long to
-  save for X" is forecast.save_for.
+  save for X" is forecast.save_for; a target WITH a date or age, or "is N a month enough", is forecast.goal.
 - A question about what a money term MEANS, with no reference to the user's own figures, is
   learn.concept. "What is MY net worth?" is interpret.status, never learn.concept. How a mechanism works ("why is most
   of my EMI interest at the start?") is learn.concept. "How much should WE spend on X" is about their own numbers:
@@ -3715,6 +3926,7 @@ async function phraseViaModel(intent, result, call, prevAllowed = [], channel = 
 		const cleaned = stripFences(raw);
 		if (!cleaned) throw new ModelUnavailableError("empty reply");
 		assertReplyInScope(cleaned, channel, raw);
+		assertNoUnbackedReassurance(cleaned, intent.id);
 		return cleaned;
 	};
 	const reply = await ask();
@@ -4199,6 +4411,208 @@ function entryListReply(e, ctx, utterance) {
 	if (!recent && items.length > shown.length) out.push(`…and ${items.length - shown.length} more on the Transactions page.`);
 	if (filtered && items.length > 1 && (loanList || rows.every((t) => t.type === "expense"))) out.push(`Together: ${fmt(Math.round(items.reduce((s, i) => s + i.amount, 0) * 100) / 100, base)}.`);
 	return out.join("\n");
+}
+// react/src/lib/pipGoal.ts
+const GOAL_RETURN_PA = .06;
+/** The longest horizon Pip works out (50 years). */
+const MAX_MONTHS = 600;
+const round = (n) => Math.round(n);
+/** Value after n months: saved compounding monthly, plus `monthly` paid in at each month's end. */
+function futureValue(saved, monthly, months, returnPa = GOAL_RETURN_PA) {
+	const r = returnPa / 12;
+	if (r === 0) return saved + monthly * months;
+	const g = (1 + r) ** months;
+	return saved * g + monthly * ((g - 1) / r);
+}
+function goalPlan(input) {
+	const returnPa = input.returnPa ?? .06;
+	const months = Math.max(1, Math.round(input.months));
+	const r = returnPa / 12;
+	const projected = futureValue(input.saved, input.monthly, months, returnPa);
+	const fromSaved = futureValue(input.saved, 0, months, returnPa);
+	const still = Math.max(0, input.target - fromSaved);
+	const g = (1 + r) ** months;
+	const monthlyNeeded = still <= 0 ? 0 : r === 0 ? still / months : still * r / (g - 1);
+	let monthsToReach = null;
+	for (let m = 0; m <= MAX_MONTHS; m++) if (futureValue(input.saved, input.monthly, m, returnPa) >= input.target) {
+		monthsToReach = m;
+		break;
+	}
+	return {
+		projected: round(projected),
+		onTrack: projected >= input.target,
+		monthlyNeeded: round(monthlyNeeded),
+		gap: round(Math.max(0, input.target - projected)),
+		monthsToReach,
+		returnPa
+	};
+}
+/** "3 years and 4 months", "8 months". */
+function spanWords(months) {
+	const y = Math.floor(months / 12), m = months % 12;
+	return [y ? `${y} year${y === 1 ? "" : "s"}` : "", m ? `${m} month${m === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ") || "under a month";
+}
+/**
+* The answer, result first ("Not on track."), with the assumed return named and nothing the sum does not support.
+* `money` formats an amount in the household's currency; `when` names the goal date ("by 45", "in 3 years").
+*/
+function goalReply(input, plan, money, when) {
+	const pct = `${Math.round(plan.returnPa * 1e3) / 10}% a year`;
+	const savedNote = input.saved > 0 ? `${money(input.saved)} already saved` : "nothing saved yet (tell me if you have started)";
+	const lines = [];
+	if (input.monthly > 0) {
+		if (plan.onTrack) lines.push(`On track. ${money(input.monthly)} a month, with ${savedNote}, reaches about ${money(plan.projected)} ${when}, assuming ${pct}.`);
+		else {
+			lines.push(`Not on track. ${money(input.monthly)} a month, with ${savedNote}, reaches about ${money(plan.projected)} ${when}, assuming ${pct}.`);
+			lines.push(`${money(input.target)} needs about ${money(plan.monthlyNeeded)} a month.`);
+			lines.push(plan.monthsToReach != null ? `At ${money(input.monthly)} a month it takes about ${spanWords(plan.monthsToReach)}.` : `At ${money(input.monthly)} a month it is not reached within 50 years.`);
+		}
+	} else lines.push(plan.monthlyNeeded === 0 ? `What you have saved already reaches ${money(input.target)} ${when}, assuming ${pct}.` : `To reach ${money(input.target)} ${when}, with ${savedNote}, put in about ${money(plan.monthlyNeeded)} a month, assuming ${pct}.`);
+	lines.push("Returns are not guaranteed: a lower return needs more each month.");
+	return lines.join(" ");
+}
+// react/src/lib/pipDaily.ts
+const DAILY = /\b(per day|a day|each day|every day|daily|day to day|day-to-day)\b/;
+const REST = /\b(rest of (the |this )?month|till|until|left|remaining|to stay on budget|for the month)\b/;
+const SPEND = /\b(spend|spending|use|have|left)\b/;
+/** True when the question asks for a daily spending figure for the rest of the month. */
+function wantsDailyAllowance(text) {
+	const t = text.toLowerCase();
+	return DAILY.test(t) && SPEND.test(t) && (REST.test(t) || /\bcan (we|i|you)\s+(still\s+)?spend\b/.test(t));
+}
+/** Words people use for a category, beyond its label. */
+const CATEGORY_WORDS = {
+	groceries: /\bgrocer(y|ies)\b|\bsupermarket\b/,
+	food_dining: /\b(going out|eating out|dining|restaurants?|takeaway|food)\b/,
+	entertainment: /\b(entertainment|fun|going out)\b/,
+	travel: /\b(travel|transport|commute|train|fuel)\b/,
+	shopping: /\bshopping\b/,
+	personal_care: /\bpersonal care\b/
+};
+function dailyAllowanceReply(input) {
+	const now = input.now ?? today();
+	const [y, m, d] = now.split("-").map(Number);
+	const daysInMonth = new Date(y, m, 0).getDate();
+	const daysLeft = Math.max(1, daysInMonth - d + 1);
+	const month = budgetLinesNow(input.budgets, input.allocations, input.transactions, {
+		baseCurrency: input.baseCurrency,
+		rates: input.rates,
+		now
+	}).month;
+	if (!month) {
+		const o = monthOutlook({
+			transactions: input.transactions,
+			schedules: input.schedules,
+			baseCurrency: input.baseCurrency,
+			rates: input.rates,
+			now
+		});
+		return o.basis === "none" ? "Set a budget for this month and I can give you a daily figure. There is not enough day-to-day spending yet to give a pace." : `Set a budget for this month to get a daily figure. At your current pace you spend about ${input.money(o.dailyEveryday)} a day on day-to-day things.`;
+	}
+	const left = Math.max(0, dayToDayLeftOf(month) ?? month.left);
+	const perDay = left / daysLeft;
+	const t = input.text.toLowerCase();
+	const named = month.lines.filter((l) => l.planned && !FIXED_CATEGORIES.has(l.category) && (CATEGORY_WORDS[l.category]?.test(t) || t.includes(getCat(l.category).label.toLowerCase())));
+	const out = [`You can spend up to ${input.money(perDay)} a day for the rest of the month (${daysLeft} ${daysLeft === 1 ? "day" : "days"}, day-to-day budget left ${input.money(left)}). Fixed bills are not in it.`];
+	if (named.length) out.push(named.map((l) => `${getCat(l.category).label}: about ${input.money(Math.max(0, l.left) / daysLeft)} a day`).join(" · ") + ".");
+	return out.join(" ");
+}
+// react/src/lib/pipNextMonth.ts
+/** True when the question is about next month ("next month", "agle mahine"). */
+function asksAboutNextMonth(text, period) {
+	return /\b(next month|agle (mahine|mahina|month)|coming month)\b/i.test(`${period ?? ""} ${text}`);
+}
+const monthKeyAfter = (mk) => {
+	const [y, m] = mk.split("-").map(Number);
+	return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+};
+const monthKeyBefore = (mk) => {
+	const [y, m] = mk.split("-").map(Number);
+	return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+};
+/** What a month's schedules of one type add up to (each occurrence in the month counted). */
+function scheduledIn(schedules, type, monthKey, base) {
+	let total = 0;
+	for (const s of schedules) {
+		const tpl = s.transactionTemplate;
+		if (s.active === false || !tpl || tpl.type !== type || !(tpl.amount > 0) || isLoanEmiSchedule(s)) continue;
+		let cur = s;
+		for (let i = 0; i < 60 && cur.nextDueDate && cur.nextDueDate.slice(0, 7) <= monthKey; i++) {
+			if (cur.nextDueDate.slice(0, 7) === monthKey) total += convert(tpl.amount, tpl.currency || base, base, {});
+			const next = advanceSchedule(cur);
+			if (!next.nextDueDate || next.nextDueDate <= cur.nextDueDate) break;
+			cur = next;
+		}
+	}
+	return total;
+}
+function nextMonthPosition(input) {
+	const next = monthKeyAfter(input.thisMonth);
+	const scheduled = scheduledIn(input.schedules, "income", next, input.baseCurrency);
+	let income = scheduled, incomeBasis = scheduled > 0 ? "schedules" : "none";
+	if (!(scheduled > 0)) {
+		const last = monthKeyBefore(input.thisMonth);
+		const lastIncome = reportableTxns(input.transactions).filter((t) => t.type === "income" && getMonthKey(t.date) === last).reduce((s, t) => s + effectiveAmount(t, input.baseCurrency, input.rates), 0);
+		if (lastIncome > 0) {
+			income = lastIncome;
+			incomeBasis = "last month";
+		}
+	}
+	const bills = scheduledIn(input.schedules, "expense", next, input.baseCurrency);
+	const loans = input.debts.filter((d) => (d.direction ?? "owed_by_me") === "owed_by_me" && !d.paidOffAt && d.minimumPayment > 0).reduce((s, d) => s + d.minimumPayment, 0);
+	const round = (n) => Math.round(n);
+	return {
+		freeToday: round(input.freeToday),
+		income: round(income),
+		incomeBasis,
+		bills: round(bills),
+		loans: round(loans),
+		available: round(input.freeToday + income - bills - loans)
+	};
+}
+/** The answer, verdict first, with what it assumed. */
+function nextMonthReply(price, p, money) {
+	const yes = p.available >= price;
+	const income = p.incomeBasis === "schedules" ? `your scheduled income of ${money(p.income)}` : p.incomeBasis === "last month" ? `income like last month's, ${money(p.income)}` : "no income (none is scheduled and last month had none)";
+	return [
+		yes ? `Yes, it looks affordable next month.` : `Not comfortably next month.`,
+		`Next month you would have about ${money(p.available)} after bills and loan payments, so ${money(price)} ${yes ? `leaves about ${money(p.available - price)}` : `is ${money(price - p.available)} more than that`}.`,
+		`That assumes ${income} arrives, ${money(p.bills)} of scheduled bills and ${money(p.loans)} of loan payments, and the ${money(p.freeToday)} free today stays put.`
+	].join(" ");
+}
+// react/src/lib/materialChange.ts
+/** About $20 in each household currency (whole, round amounts). */
+const MIN_CHANGE = {
+	INR: 1e3,
+	USD: 20,
+	EUR: 20,
+	GBP: 20,
+	AUD: 30,
+	CAD: 30,
+	SGD: 30,
+	NZD: 30,
+	AED: 75,
+	SAR: 75,
+	QAR: 75,
+	JPY: 3e3,
+	CHF: 20,
+	SEK: 200,
+	NOK: 200,
+	DKK: 150,
+	ZAR: 350,
+	HKD: 150,
+	MYR: 90,
+	PHP: 1100,
+	IDR: 3e5
+};
+function minChange(currency) {
+	return MIN_CHANGE[currency.toUpperCase()] ?? 20;
+}
+function isMaterialChange(input) {
+	if (FIXED_CATEGORIES.has(input.category)) return false;
+	if (input.priorMonthsWithCategory < 2) return false;
+	const size = Math.abs(input.delta);
+	return size >= minChange(input.baseCurrency) && size >= .01 * Math.max(0, input.monthlyIncome);
 }
 // react/src/lib/pipLoans.ts
 /** Categories that are commitments, not habits: never compared with a "usual" month, never a place to cut back. */
@@ -5809,6 +6223,7 @@ const AMOUNT_INTENTS = /* @__PURE__ */ new Set([
 	"forecast.affordability",
 	"forecast.prescriptive",
 	"forecast.save_for",
+	"forecast.goal",
 	"capture.debt",
 	"act.reconcile"
 ]);
@@ -5909,6 +6324,22 @@ function resolve(intent, ctx) {
 		analysis: [`The amount was given in ${stated}; this household records in ${base}, so I asked for it in ${base}`]
 	};
 }
+/** v10.154.0 — money sent or given to a person outside the household (a parent, a relative, a friend). */
+const FAMILY_RECIPIENT = /\b(?:sent|send|gave|give|paid|pay|transferred|transfer|moved|gpay(?:ed)?|upi(?:'?d)?)\b[^.?!]*?\bto\s+(?:my\s+|our\s+)?(?:mom|mum|mother|amma|maa|ma|dad|father|papa|pappa|appa|parents|family|folks|sister|brother|bhai|didi|grandma|grandpa|nani|dadi|nana|dada|aunt|uncle|cousin|friend|in-laws)\b/i;
+function sentToFamily(text) {
+	return FAMILY_RECIPIENT.test(text);
+}
+/** A name only when it is not one of the household's accounts. */
+function notAnAccount(name, ctx) {
+	if (!name) return "";
+	const n = normalise(name);
+	return (ctx.accounts ?? []).some((a) => normalise(a.name) === n || normalise(a.name).split(" ")[0] === n) ? "" : name;
+}
+/** "To mom", "To dad": a description for money sent to family. */
+function familyRecipientLabel(text) {
+	const m = /\bto\s+(?:my\s+|our\s+)?([a-z-]+)/i.exec(text.slice(text.search(FAMILY_RECIPIENT)));
+	return m ? `To ${m[1].toLowerCase()}` : "To family";
+}
 function resolveCore(intent, ctx) {
 	const e = intent.entities;
 	switch (intent.id) {
@@ -5925,9 +6356,10 @@ function resolveCore(intent, ctx) {
 				outcome: "missing_amount",
 				vars: {}
 			};
-			const type = intent.id === "capture.income" ? "income" : intent.id === "capture.transfer" ? "transfer" : intent.id === "capture.investment" ? "investment" : "expense";
+			const familyGift = (intent.id === "capture.transfer" || intent.id === "capture.expense") && sentToFamily(String(e.text ?? "")) && !matchAccountId(typeof e.toAccount === "string" ? String(e.toAccount) : void 0, ctx.accounts ?? []);
+			const type = familyGift ? "expense" : intent.id === "capture.income" ? "income" : intent.id === "capture.transfer" ? "transfer" : intent.id === "capture.investment" ? "investment" : "expense";
 			const transferClass = type === "transfer" || type === "investment";
-			const placed = transferClass ? "" : captureCategory(e, type);
+			const placed = transferClass ? "" : familyGift ? "gifts_donations" : captureCategory(e, type);
 			if (placed === void 0) return {
 				kind: "capture",
 				outcome: "needs_category",
@@ -5948,7 +6380,7 @@ function resolveCore(intent, ctx) {
 					type,
 					amount: e.amount,
 					category,
-					description: shopNameIn(typeof e.text === "string" ? e.text : void 0) ?? (e.merchant ? e.merchant.charAt(0).toUpperCase() + e.merchant.slice(1) : ""),
+					description: (familyGift ? familyRecipientLabel(String(e.text ?? "")) : "") || notAnAccount(shopNameIn(typeof e.text === "string" ? e.text : void 0), ctx) || (e.merchant ? e.merchant.charAt(0).toUpperCase() + e.merchant.slice(1) : "") || (category ? getCat(category).label : ""),
 					...statedDate ? { date: statedDate } : {},
 					...accountId ? { accountId } : {},
 					...loan ? { linkedDebtId: loan.id } : {}
@@ -6387,7 +6819,13 @@ function resolveCore(intent, ctx) {
 				if (FIXED_COMMITMENTS.has(c)) continue;
 				const avg = categoryRollingAvg(ctx, c, 3, mk);
 				const delta = amt - avg;
-				if (avg > 0 && delta > 0 && (!worst || delta > worst.delta)) worst = {
+				if (avg > 0 && delta > 0 && isMaterialChange({
+					category: c,
+					delta,
+					monthlyIncome: ctx.summary.thisMonth.income,
+					baseCurrency: cur(ctx),
+					priorMonthsWithCategory: priorMonthsWith(ctx, c, mk)
+				}) && (!worst || delta > worst.delta)) worst = {
 					cat: c,
 					now: amt,
 					avg,
@@ -6638,6 +7076,28 @@ function resolveCore(intent, ctx) {
 				facts: { needs: "the purchase amount" },
 				analysis: ["Need the purchase amount to check affordability"]
 			};
+			if (asksAboutNextMonth(String(e.text ?? ""), typeof e.period === "string" ? e.period : void 0)) {
+				const position = nextMonthPosition({
+					freeToday: ctx.summary.netWorth.liquidAssets - ctx.summary.netWorth.cardDues - (ctx.summary.thisMonth.billsDue ?? 0),
+					transactions: ctx.transactions,
+					schedules: ctx.recurring ?? [],
+					debts: ctx.debts,
+					baseCurrency: ctx.baseCurrency,
+					rates: ctx.rates,
+					thisMonth: nowMonthKey(ctx.tz)
+				});
+				return {
+					kind: "forecast",
+					outcome: "next_month_afford",
+					facts: {},
+					analysis: [
+						"Took today's free cash",
+						"Added next month's expected income",
+						"Took off next month's bills and loan payments"
+					],
+					vars: { message: nextMonthReply(Math.round(e.amount), position, (n) => money(n, ctx)) }
+				};
+			}
 			if (!asksAboutNow(e, ctx)) return needsPeriod("forecast", statedPeriod(e), "this month: a purchase is checked against this month's budget and the money free today");
 			const liquid = ctx.summary.netWorth.liquidAssets;
 			const basis = basisOf(ctx);
@@ -7194,6 +7654,40 @@ function resolveCore(intent, ctx) {
 				}]
 			};
 		}
+		case "forecast.goal": {
+			const target = typeof e.amount === "number" ? e.amount : null;
+			const num = (v) => {
+				const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v.replace(/,/g, "")) : NaN;
+				return Number.isFinite(n) && n >= 0 ? n : null;
+			};
+			const age = num(e.age), targetAge = num(e.targetAge);
+			const dateMonths = typeof e.date === "string" ? monthsUntil(e.date, ctx) : null;
+			const months = num(e.months) ?? (age != null && targetAge != null && targetAge > age ? (targetAge - age) * 12 : null) ?? dateMonths;
+			if (target == null || months == null || months <= 0) return {
+				kind: "forecast",
+				outcome: "goal_plan",
+				facts: {},
+				analysis: ["Need the target and when you want it"],
+				vars: { message: target == null ? "What is the target amount, and by when (a date, or an age)? Tell me what you have saved and put in each month too, and I will work out whether it is enough." : "By when do you want it: a date, a number of years, or an age (with your age now)? Then I can work out the monthly amount." }
+			};
+			const input = {
+				target,
+				saved: num(e.saved) ?? 0,
+				monthly: num(e.monthly) ?? 0,
+				months
+			};
+			return {
+				kind: "forecast",
+				outcome: "goal_plan",
+				facts: {},
+				analysis: ["Grew what is saved and the monthly amount at an assumed 6% a year", "Worked out the monthly amount the target needs"],
+				vars: { message: goalReply(input, goalPlan(input), (n) => money(n, ctx), targetAge != null && age != null ? `by ${targetAge}` : `in ${spanWords(Math.round(months))}`) },
+				chips: [{
+					label: "What can we spend less on?",
+					prompt: "where can we cut back"
+				}]
+			};
+		}
 		case "learn.concept": return {
 			kind: "fallback",
 			outcome: "learn",
@@ -7210,6 +7704,57 @@ function resolveCore(intent, ctx) {
 		};
 		default: return fallback();
 	}
+}
+/** v10.154.0 — a message split into entries: at commas, semicolons, new lines and "and", where each part names an
+*  amount. A part with no amount joins the one before it ("rent 12000 on the 1st, from HDFC"). */
+function entryParts(text) {
+	const raw = text.split(/\s*(?:[;\n]|,(?!\d{3})|\band then\b|\band\b|\bplus\b)\s*/i).map((p) => p.trim()).filter(Boolean);
+	const out = [];
+	for (const p of raw) if (statedAmounts(p).length) out.push(p);
+	else if (out.length) out[out.length - 1] += ` ${p}`;
+	return out;
+}
+/** One entry's card, built from its own words with the rules parser (no model call); null when it cannot be read. */
+function seedForPart(part, ctx) {
+	const ents = parse(part);
+	if (ents.amount == null) return null;
+	const rules = classifyIntent({
+		...ents,
+		text: part
+	});
+	const id = String(rules.id).startsWith("capture.") && rules.id !== "capture.split" && rules.id !== "capture.recurring" ? rules.id : "capture.expense";
+	const named = (ctx.accounts ?? []).find((a) => !a.isArchived && normalise(part).includes(normalise(a.name).split(" ")[0] ?? "\0"));
+	const r = resolveCore({
+		id,
+		bucket: "capture",
+		confidence: .8,
+		entities: {
+			...ents,
+			text: part,
+			...named ? { account: named.name } : {}
+		}
+	}, ctx);
+	return r.kind === "capture" && r.outcome === "seeded" && r.seed ? r.seed : null;
+}
+/** v10.154.0 — completed months (up to the last 3 before `mk`) in which a category had spending. */
+function priorMonthsWith(ctx, category, mk = nowMonthKey(ctx.tz)) {
+	const months = /* @__PURE__ */ new Set();
+	for (const t of spendRows(ctx.transactions)) {
+		const m = getMonthKey(t.date);
+		if (m < mk && t.category === category) months.add(m);
+	}
+	return [...months].sort().slice(-3).length;
+}
+/** v10.154.0 — months from now to a goal date they named ("December 2027", "next December"); a month without a year
+*  that has passed this year is next year's. Null when the words name no month. */
+function monthsUntil(stated, ctx) {
+	const now = wallClock(ctx.tz);
+	const p = resolvePeriod(stated.replace(/^\s*(next|by)\s+/i, ""), now);
+	if (!p) return null;
+	const [y, m] = p.monthKey.split("-").map(Number);
+	let months = (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth());
+	if (months <= 0 && !/\d{4}/.test(stated)) months += 12;
+	return months > 0 ? months : null;
 }
 function fallback() {
 	return {
@@ -7323,6 +7868,7 @@ const INTENT_LABEL = {
 	"forecast.emergency_fund": "planning your emergency fund",
 	"forecast.surplus": "planning where spare money goes",
 	"forecast.save_for": "working out how long to save",
+	"forecast.goal": "working out your goal",
 	"act.reconcile": "updating an account's balance",
 	"act.account": "changing an account",
 	"capture.debt": "adding a debt",
@@ -7435,8 +7981,54 @@ async function runAssistantTurn(utterance, ctx, backend = selectAssistantBackend
 		bucket: "none"
 	} : intent;
 	if (INTENT_LABEL[effective.id]) onProgress?.(`Recognised: ${INTENT_LABEL[effective.id]}`);
+	if (!gated && effective.bucket !== "capture" && wantsDailyAllowance(asked)) {
+		const reply = dailyAllowanceReply({
+			text: asked,
+			budgets: ctx.budgets,
+			allocations: ctx.budgetAllocations ?? [],
+			transactions: ctx.transactions,
+			schedules: ctx.recurring,
+			baseCurrency: ctx.baseCurrency,
+			rates: ctx.rates,
+			money: (n) => money(n, ctx),
+			now: today(ctx.tz)
+		});
+		return {
+			reply,
+			bucket: "interpret",
+			intentId: "interpret.budgets",
+			clarify: false,
+			allowedFigures: [...new Set(reply.match(/\d[\d,]*(?:\.\d+)?/g) ?? [])]
+		};
+	}
 	const result = gated ? fallback() : resolve(effective, ctx);
 	for (const step of result.analysis ?? []) onProgress?.(step);
+	if (result.kind === "capture" && result.outcome === "seeded" && !result.seed?.split) {
+		const parts = entryParts(asked);
+		if (parts.length >= 2) {
+			const seeds = [];
+			const unread = [];
+			for (const part of parts.slice(0, 5)) {
+				const seed = seedForPart(part, ctx);
+				if (seed) seeds.push(seed);
+				else unread.push(part);
+			}
+			if (seeds.length >= 2) {
+				const lines = [`I found ${parts.length} entries. Here ${seeds.length === 1 ? "is" : "are"} ${seeds.length === parts.length ? "all of them" : `${seeds.length}`}: check each card and save.`];
+				if (unread.length) lines.push(`I couldn't read ${unread.map((u) => `"${u}"`).join(", ")}. Add ${unread.length === 1 ? "it" : "them"} separately?`);
+				if (parts.length > 5) lines.push("I read the first 5; send the rest in another message.");
+				return {
+					reply: lines.join(" "),
+					bucket: effective.bucket,
+					intentId: effective.id,
+					seed: seeds[0],
+					extraSeeds: seeds.slice(1),
+					clarify: false,
+					allowedFigures: [...new Set(seeds.map((s) => String(s.amount ?? "")).filter(Boolean))]
+				};
+			}
+		}
+	}
 	if (result.kind === "capture" && result.outcome === "seeded") return {
 		reply: captureAcknowledgement(result),
 		bucket: effective.bucket,
@@ -7487,7 +8079,7 @@ async function runAssistantTurn(utterance, ctx, backend = selectAssistantBackend
 			allowedFigures: [...new Set(list.match(/\d[\d,]*(?:\.\d+)?/g) ?? [])]
 		};
 	}
-	if (result.outcome === "no_category_entries" || result.outcome === "loan_payments" || result.outcome === "payoff_plan") return {
+	if (result.outcome === "no_category_entries" || result.outcome === "loan_payments" || result.outcome === "payoff_plan" || result.outcome === "goal_plan" || result.outcome === "next_month_afford") return {
 		reply: String(result.vars.message),
 		bucket: effective.bucket,
 		intentId: effective.id,
@@ -7558,7 +8150,7 @@ async function runAssistantTurn(utterance, ctx, backend = selectAssistantBackend
 		if (err instanceof ModelLimitError) return limitTurn(err);
 		if (err instanceof ModelUnavailableError) return unavailableTurn("unreachable");
 		if (err instanceof InventedFigureError) return unavailableTurn("unverified_figures");
-		if (err instanceof OffScopeReplyError) return unavailableTurn("off_scope");
+		if (err instanceof OffScopeReplyError) return unavailableTurn(err.reason === "unbacked claim" ? "unbacked_claim" : "off_scope");
 		throw err;
 	}
 	reply = withRequiredStatements(reply, effective, result, ctx);
@@ -7581,7 +8173,8 @@ const UNAVAILABLE_COPY = {
 	not_configured: "Pip is switched off for now. You can still add and review entries yourself, on Transactions.",
 	unreachable: "I can't reach the assistant right now. Your data is untouched — please try again shortly.",
 	unverified_figures: "I couldn't verify the numbers in that answer, so I haven't shown it. Please ask again.",
-	off_scope: "That answer wasn't about your money, so I haven't shown it. Ask me about your spending, budgets, bills or plans."
+	off_scope: "That answer wasn't about your money, so I haven't shown it. Ask me about your spending, budgets, bills or plans.",
+	unbacked_claim: "I can't confirm that from your figures, so I haven't said it. For a goal, tell me the target, when you want it, what you've saved and what goes in each month, and I'll work it out."
 };
 /** v10.135.0 (Track Q7; audit OPS-11) — when one of Pip's limits applies, say which, and when to ask again. */
 function limitCopy(limit, retryAfterSec) {

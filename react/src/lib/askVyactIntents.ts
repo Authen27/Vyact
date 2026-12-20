@@ -134,6 +134,8 @@ export type AssistantIntentId =
    *  to save for. Every figure is computed in resolve(); the model only explains it. */
   | 'interpret.review' | 'interpret.subscriptions'
   | 'forecast.emergency_fund' | 'forecast.surplus' | 'forecast.save_for'
+  /** v10.154.0 — a savings goal with a target and a date or age: is the plan on track, and what does it need each month. */
+  | 'forecast.goal'
   /** v10.107.0 — a general money concept ("what is an SIP?"): answered from Learn, not the model. */
   | 'learn.concept'
   /** v10.107.0 — not about money at all. Declined in one line, with no phrase call. */
@@ -167,6 +169,7 @@ const BUCKET_OF: Record<AssistantIntentId, AssistantBucket | 'none'> = {
   'unsupported': 'none',
   'interpret.review': 'interpret', 'interpret.subscriptions': 'interpret',
   'forecast.emergency_fund': 'forecast', 'forecast.surplus': 'forecast', 'forecast.save_for': 'forecast',
+  'forecast.goal': 'forecast',
   'learn.concept': 'none',
   'off_topic': 'none',
   'act.reconcile': 'capture', 'act.account': 'capture', 'capture.debt': 'capture',
