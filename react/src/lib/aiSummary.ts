@@ -12,7 +12,7 @@ import {
   spendByCategory, reportableTxns,
 } from './calculations';
 import { budgetLinesNow, monthOutlook } from './budgetProgress';
-import { computeNetWorth, cardDues } from './netWorth';
+import { computeNetWorth, cardDues, borrowingToAssetsPct } from './netWorth';
 import { computeAccountBalance } from './accountBalance';
 import { monthsOfCover, spendBaseline, type ClassificationMap } from './spendBaseline';
 import { convert } from './format';
@@ -48,6 +48,11 @@ export interface SpendBasis {
   averageMonthly: number;
   averageEssential: number;
   averageDiscretionary: number;
+  /** v10.153.0 — the runway's monthly outflow: spending + full loan payments (owner decision 19 Dec 2026). */
+  averageCommitted: number;
+  averageEssentialCommitted: number;
+  /** Days of entries behind a first-month figure (0 once a completed month exists). */
+  dataDays: number;
 }
 
 /**
@@ -66,6 +71,9 @@ export function spendBasis(
     averageMonthly: b.averageMonthly,
     averageEssential: b.averageEssential,
     averageDiscretionary: b.averageDiscretionary,
+    averageCommitted: b.averageCommitted,
+    averageEssentialCommitted: b.averageEssentialCommitted,
+    dataDays: b.dataDays,
   };
 }
 
@@ -219,8 +227,9 @@ export function buildSafeSummary(
   // disagreed with the floor every other seam used.
   // Track E, E4 (E-9) — both labelled figures, rounded once, by the helper every screen uses.
   const basis = spendBasis(txns, cur, rates, { classifications, tz });
-  const liquidityMonths = monthsOfCover(liquid, basis.averageMonthly) ?? 0;
-  const essentialMonths = monthsOfCover(liquid, basis.averageEssential);
+  // v10.153.0 (owner decision 19 Dec 2026): months covered = liquid ÷ (spending + full loan payments).
+  const liquidityMonths = monthsOfCover(liquid, basis.averageCommitted) ?? 0;
+  const essentialMonths = monthsOfCover(liquid, basis.averageEssentialCommitted);
 
   // Top 5 expense categories this month — by category id only (no merchants)
   const spend = spendByCategory(txns, mk, cur, rates);
@@ -302,7 +311,8 @@ export function buildSafeSummary(
       liquidAssets: round2(liquid),
       liquidityMonths,
       essentialMonths,
-      debtToAssetPct: ta > 0 ? round2(tl / ta * 100) : 0,
+      // v10.153.0: borrowing only — this month's card bills are kept apart (cardDues).
+      debtToAssetPct: borrowingToAssetsPct(ta, tl, cardDues(nwProjection)),
       cardDues: cardDues(nwProjection),
     },
     spendBasis: basis,

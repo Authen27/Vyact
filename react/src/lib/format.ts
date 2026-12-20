@@ -223,6 +223,16 @@ export function convert(amount: number, from: string, to: string, _rates?: Recor
   return fromDinero(convertViaUsdRates(toDinero(amount, from), to));
 }
 
+/**
+ * v10.153.0 (owner decision 19 Dec 2026) — amounts follow the app's language (English today), not the currency's home
+ * country, so a euro household reads "€2,262.20" and "€2.3K" everywhere instead of three styles on one screen.
+ * Rupees keep lakh/crore grouping while the household's number system is Indian (the default for INR).
+ */
+function displayLocale(currency: string, system?: NumberSystem): string {
+  const sys = system ?? (_numberSystemSet ? _numberSystem : defaultNumberSystem(currency));
+  return sys === 'indian' ? 'en-IN' : 'en-US';
+}
+
 export function fmt(amount: number, currency = 'USD'): string {
   const cur = CURRENCIES[currency] ?? CURRENCIES.USD;
   const n = Math.abs(amount || 0);
@@ -234,7 +244,7 @@ export function fmt(amount: number, currency = 'USD'): string {
   const hasFraction = Math.round(n * factor) % factor !== 0;
   const digits = hasFraction ? cur.decimals : 0;
   try {
-    return new Intl.NumberFormat(cur.locale, {
+    return new Intl.NumberFormat(displayLocale(currency), {
       style: 'currency', currency,
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
@@ -271,13 +281,13 @@ export function fmtShort(amount: number, currency = 'USD', system?: NumberSystem
     if (n >= 1_00_00_000) return cur.symbol + fix(n / 1_00_00_000) + 'Cr'; // 10M
     if (n >= 1_00_000)    return cur.symbol + fix(n / 1_00_000) + 'L';      // 100K
     if (n >= 1_000)       return cur.symbol + fix(n / 1_000) + 'K';
-    return cur.symbol + n.toLocaleString(cur.locale, { maximumFractionDigits: 0 });
+    return cur.symbol + n.toLocaleString(displayLocale(currency, sys), { maximumFractionDigits: 0 });
   }
   if (n >= 1_000_000_000_000) return cur.symbol + fix(n / 1_000_000_000_000) + 'T';
   if (n >= 1_000_000_000)     return cur.symbol + fix(n / 1_000_000_000) + 'B';
   if (n >= 1_000_000)         return cur.symbol + fix(n / 1_000_000) + 'M';
   if (n >= 1_000)             return cur.symbol + fix(n / 1_000) + 'K';
-  return cur.symbol + n.toLocaleString(cur.locale, { maximumFractionDigits: 0 });
+  return cur.symbol + n.toLocaleString(displayLocale(currency, sys), { maximumFractionDigits: 0 });
 }
 
 export const fmtSigned = (n: number, currency = 'USD'): string =>

@@ -221,6 +221,9 @@ export interface Budget extends WithProvenance {
   periodEnd?: string;
   /** v6.4.19 — TD-03 optimistic-concurrency precondition. */
   updated_at?: string;
+  /** v10.153.0 — the "Set aside this month" target (saving or investing). Outside the spending total, the verdict and
+   *  the daily allowance. Absent: no target. */
+  setAside?: number;
 }
 
 /** v9.1 §4 — a per-category sub-limit within a Budget. Cloud-synced child row. */
@@ -345,6 +348,9 @@ export interface Account extends WithProvenance {
    *  Current balance = openingBalance + credits − debits + reconciliationOffset.
    *  Provenance-tagged `estimated` until reconciled. Defaults to 0. */
   openingBalance?: number;
+  /** v10.153.0 (owner decision 19 Dec 2026) — the day the opening balance is true on (YYYY-MM-DD). Entries dated
+   *  before it are history and never change the balance. Absent on accounts made before v10.153.0 (all entries count). */
+  openingAsOf?: string;
   /** v9 D2 — the "forgiveness" term: drift between computed and user-stated
    *  balance, absorbed here (NOT as a transaction). Feeds net worth/balances;
    *  NEVER read by spend/income aggregators. Investment value updates use the

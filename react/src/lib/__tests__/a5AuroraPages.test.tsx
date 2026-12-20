@@ -120,7 +120,8 @@ describe('A5 · Plan and Track pages', () => {
     // v10.134.0 (Q6): the fourth is Owed to you.
     expect(s.match(/className="tile px-4 py-3/g)).toHaveLength(4);
     expect(s).toMatch(/<div className="text-meta leading-snug text-ink-dim">\{r\.sub\}<\/div>/);
-    expect(s).toContain('sub: METRIC.debtToAssets.definition');   // v10.147.0: from lib/glossary
+    // v10.147.0: from lib/glossary; v10.153.0: card bills due are named instead when there are any.
+    expect(s).toContain(': METRIC.debtToAssets.definition,');
     for (const sub of ['Cash and savings you could use today', 'No income recorded this month']) {
       expect(s).toContain(`'${sub}'`);
     }

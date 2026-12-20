@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.152.1`** (consumer)
+> **Current production version: `v10.153.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -20,6 +20,59 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v4.1 | Two distinct meanings | (a) Internal adapter refactor on the vanilla shell; (b) the cloud / auth / multi-household ship that bound the React app to Supabase. Both kept under v4.1 because the second built directly on the first and nothing was deployed between them. |
 | v6.1 | **Never shipped** | Reserved for the 7-page port-out from v5 vanilla → React. The port-out actually landed split across v6.2 (the Friction-free signup release) and v6.3 (Content + module port-out completion). |
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
+
+---
+
+## v10.153 — Numbers you can trust from week one
+
+### v10.153.0 — One savings rule, an honest projection, and an app that fits who is using it *(2026-12-19)*
+
+Three persona reviews of v10.151.0 (a family in India, a single first-job earner in India, a working couple in the
+Netherlands) found the numbers disagreeing in a household's first weeks. The owner decided each point on 19 Dec 2026.
+
+**One savings rule, everywhere.** Savings rate = (income − spending) ÷ income, so far this month, on the Dashboard, Net
+Worth, Reports, Insights and Pip. Investments and **loan principal count as saved** (principal pays down what you owe);
+loan interest is spending. This reverses Track E's "full EMI = spend": budgets' Loan payment line, category totals and
+WhatsApp spending alerts now count the interest only. Every savings figure says "So far this month · investments count
+as saved".
+- Reports: **Where the money went** — income, spending (and its loan interest), loan principal paid, invested, and the
+  change in cash. Transactions: "Out" is spending, with "Also moved: loan principal · invested · transfers" under it.
+
+**An honest month-end projection.** Spent so far + bills still due + a day-to-day rate × days left. Rent, insurance,
+utilities, loan payments, education fees and gifts are counted once, never multiplied by the days; one-off big entries
+(more than 3× the usual entry and at least 5% of the month's income) are counted but not multiplied. With fewer than 7
+days of data it uses last month's pace (or the budget's) and says "Early estimate"; with neither it makes no
+projection. It reads: "Bills paid €2,115. Day-to-day about €12 a day. On this pace you finish about €1,129 under
+budget." Budgets, the Dashboard, Insights and Pip show the same figure.
+
+**Months covered** divides by spending **and loan payments**, and a first month shows it with "Based on 16 days of
+entries · spending and loan payments". Pip's runway, emergency target and safety floor use the same outflow.
+
+**Budgets.** One bar colour rule: green up to 70%, amber up to just under 100%, **blue at 100%**, red over. The daily
+allowance is the day-to-day budget left ÷ days left (fixed bills never shrink it). "Suggest amounts" fills this month's
+fixed bills at the amount paid, and a new **Set aside this month** target (saving or investing) sits beside the budget,
+never inside its total, verdict or allowance.
+
+**Opening balance "as of" a day.** A new account's balance is true on a day (default today); entries dated before it
+are history and never change it, so this month's salary is no longer counted twice. Accounts made earlier are unchanged.
+
+**Fits who is using it.**
+- Dashboard: "Your money" (Personal), "Our money" (Couple), "Household money" (Family, Business). Signed-in tab titles
+  are "{Page} · Vyact"; public pages keep "Family budget app".
+- Create Household picks no type for you, and guesses the currency from the device (Netherlands → EUR, India → INR…).
+- One currency format, the app language's: "€2,262.20" and "€2.3K"; rupees keep lakh/crore.
+- Personal households hide Invite, the partner prompt, the schedule Owner picker and Reports "By member"; "Share this
+  household" makes it a Couple or Family household first.
+- Eating out is a want by default (groceries stay a need).
+- Debt-to-assets counts borrowing; this month's card bills are named apart ("paid in full each month").
+- Reports averages start at the household's first month ("Average over 1 month").
+- An empty household says "No accounts yet", never "debts outweigh assets"; Accounts says "Not checked yet" until a
+  balance is confirmed, then "Checked {date}".
+
+**Database:** `accounts.opening_as_of` (with the server balance fold), `budgets.set_aside` (through upsert_budget).
+
+Tests: `uxa153Numbers.test.ts` (UXA153-SAVE/PROJ/BUD/RUN/FIT); Track E, projection, runway, title and Pip tests updated
+to the decisions.
 
 ---
 

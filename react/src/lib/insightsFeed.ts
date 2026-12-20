@@ -11,6 +11,8 @@ import { monthlyData, spendByCategory, computePulseScore, totalMonthlyDebtPaymen
 import { getMonthKey, nowMonthKey, fmtShort } from './format';
 import { getCat } from '../constants';
 import { evergreenByTag } from './evergreen';
+import { savingsRatePct } from './ratios';
+import { outlookBasisLabel, outlookSentence } from './outlookCopy';
 
 export type FeedTone = 'neutral' | 'positive' | 'constructive';
 export type FeedType = 'mirror' | 'win' | 'trend' | 'forecast' | 'pulse' | 'anomaly' | 'nudge_to_learn';
@@ -67,16 +69,17 @@ export function buildInsightFeed(input: FeedInput, limit = 5): FeedCard[] {
 
   // ── win / mirror: savings rate this month ──────────────────────────────────
   if (income > 0) {
-    const rate = Math.round((income - expense) / income * 100);
+    // v10.153.0 — the one savings rate (lib/ratios): so far this month; investments and loan principal count as saved.
+    const rate = savingsRatePct(income, expense);
     if (rate >= 20) {
       cards.push({ id: `win-savings-${mk}`, type: 'win', tone: 'positive', emoji: '💚',
         big: `${rate}% retained`, line: `${C(income - expense)} remains after recorded spending this month so far. Upcoming commitments may still use part of it.`,
-        issue: 'cash-flow', period: mk, basis: 'Income minus reportable spending, divided by recorded income; month to date.',
+        issue: 'cash-flow', period: mk, basis: 'So far this month: income minus spending, divided by income. Investments and loan principal count as saved.',
         to: '/reports?from=savings', materiality: 70 });
     } else {
       cards.push({ id: `mirror-savings-${mk}`, type: 'mirror', tone: 'neutral', emoji: '📊',
         big: `${rate}% retained`, line: `That's the share of recorded income left after spending this month so far. Review bills still to come.`,
-        issue: 'cash-flow', period: mk, basis: 'Income minus reportable spending, divided by recorded income; month to date.',
+        issue: 'cash-flow', period: mk, basis: 'So far this month: income minus spending, divided by income. Investments and loan principal count as saved.',
         to: '/reports?from=savings', materiality: 50 });
     }
   }
@@ -121,11 +124,17 @@ export function buildInsightFeed(input: FeedInput, limit = 5): FeedCard[] {
     if (day >= 5 && day < daysInMonth) {
       // v10.147.0 — the month outlook (lib/budgetProgress): the projection the Dashboard and Budgets use. A bill
       // paid on the 1st is counted once, not stretched across the month as the old run-rate did.
-      const projected = Math.round(monthOutlook({ transactions, schedules: input.recurring, debts, baseCurrency, rates }).projected);
-      cards.push({ id: `forecast-spend-${mk}`, type: 'forecast', tone: 'neutral', emoji: '🔮',
-        big: `Spending ≈ ${C(projected)} by month-end`, line: `Including bills still due, your spending lands near ${C(projected)} this month.`,
-        issue: 'spending-pace', period: mk, estimated: true, basis: 'Bills already paid count once and bills still due this month are added; everyday spending is projected at its daily rate so far.',
-        to: '/reports', materiality: 58 });
+      // v10.153.0 — the cleaned projection (fixed categories and one-offs are never multiplied) and its words.
+      const outlook = monthOutlook({ transactions, schedules: input.recurring, debts, baseCurrency, rates });
+      const sentence = outlookSentence(outlook, baseCurrency);
+      if (sentence) {
+        const projected = Math.round(outlook.projected);
+        const early = outlookBasisLabel(outlook);
+        cards.push({ id: `forecast-spend-${mk}`, type: 'forecast', tone: 'neutral', emoji: '🔮',
+          big: `Spending ≈ ${C(projected)} by month-end`, line: early ? `${sentence} ${early}.` : sentence,
+          issue: 'spending-pace', period: mk, estimated: true, basis: 'Bills and fixed categories count once, one-off big entries are not multiplied, bills still due are added; day-to-day spending is projected at its daily rate.',
+          to: '/reports', materiality: 58 });
+      }
     }
   }
 

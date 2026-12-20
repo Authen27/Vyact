@@ -20,17 +20,17 @@ describe('H1 · month-to-date figures are not shown as the month', () => {
     txn({ type: 'expense', amount: 100 }),
   ];
 
-  it('UXA148-H1-001 · the savings chip judges the projected month, not the first days of it', () => {
-    // Month to date: 90% kept. Projected: spending heads for 900, so 10% kept.
+  it('UXA148-H1-001 · v10.153.0: the savings chip is the one savings rate, so far this month, whatever the projection', () => {
+    // Month to date: 90% kept. A projection of 900 no longer changes the savings rate (owner decision 19 Dec 2026).
     const chips = getInsights(txns, [], [], [], [], 'USD', {}, { allocations: [], netWorth: null, spentSoFar: 100, projectedSpend: 900 });
     const savings = chips.find(c => /Savings rate/.test(c.text))!;
-    expect(savings.text).toBe('Savings rate heads for 10% — aim for 20%');
-    expect(savings.cls).toBe('chip-warn');
+    expect(savings.text).toBe('Savings rate 90% so far this month');
+    expect(savings.cls).toBe('chip-good');
   });
 
   it('UXA148-H1-002 · without a projection the chip reads the month so far (no regression)', () => {
     const chips = getInsights(txns, [], [], [], [], 'USD', {});
-    expect(chips.find(c => /Savings rate/.test(c.text))!.text).toBe('Savings rate heads for 90% this month');
+    expect(chips.find(c => /Savings rate/.test(c.text))!.text).toBe('Savings rate 90% so far this month');
   });
 
   it('UXA148-H1-003 · the Dashboard calls them "so far" and leaves the open month out of the average', () => {
@@ -43,9 +43,9 @@ describe('H1 · month-to-date figures are not shown as the month', () => {
     expect(dash).toContain('Month in progress');
   });
 
-  it('UXA148-H1-004 · Pip\'s proactive banner uses the projected rate and waits for the 10th', () => {
+  it('UXA148-H1-004 · Pip\'s proactive banner uses the one savings rate (so far, v10.153.0) and waits for the 10th', () => {
     const pip = src('lib/askVyactBackend.ts');
-    expect(pip).toContain('s.thisMonth.projectedSavingsRate >= 0.2');
+    expect(pip).toContain('dayOfMonth >= 10 && s.thisMonth.income > 0 && keptPct >= 20');
     expect(pip).not.toMatch(/You're on track to save \$\{Math\.round\(s\.thisMonth\.netSavingsRate/);
     expect(src('lib/aiSummary.ts')).toContain('projectedSavingsRate: month.income > 0');
   });

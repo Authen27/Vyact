@@ -86,6 +86,7 @@ export default function Recurring() {
   }
   const baseCur = useStore(s => s.profile.baseCurrency);
   const dateFormat = useStore(s => s.profile.dateFormat);
+  const householdType = useStore(s => s.profile.household);
   const toast = useStore(s => s.toast);
   // Aurora 4.0 FR1 — opening Recurring counts as reviewing the bills setup created (the checklist step).
   const householdId = useStore(s => s.currentHouseholdId);
@@ -636,7 +637,8 @@ export default function Recurring() {
           </div>
         )}
 
-        <div className="mt-4">
+        {/* v10.153.0: a Personal household has one person, so no Owner to pick. */}
+        {householdType !== 'personal' && <div className="mt-4">
           <Field label="Owner" hint={type === 'investment' ? 'Attributed to' : undefined}>
           <Select value={ownerMemberId} onChange={event => setOwnerMemberId(event.target.value)}>
             <option value="">Household</option>
@@ -645,7 +647,7 @@ export default function Recurring() {
             ))}
           </Select>
           </Field>
-        </div>
+        </div>}
         </FormSection>
 
         <FormSection title="When">

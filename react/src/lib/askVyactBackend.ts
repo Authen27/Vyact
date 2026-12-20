@@ -44,6 +44,7 @@ import { resolveEntryChange, entryAcknowledgement, entryDay, wantsEntryList, ent
 import { FIXED_COMMITMENTS, loanPaymentsReply, missingDebtReply, payingLoans, payoffPlanReply, wantsPayoffPlan } from './pipLoans';
 import { resolveConfiguredModelCall } from './askVyactModelCall';
 import { isAskVyactBucketEnabled, FEATURES } from '../config/features';
+import { savingsRatePct, SAVINGS_RATE_BASIS } from './ratios';
 
 // ── Context passed through the pipeline (the same data the dashboard reads) ─────
 export interface AssistantContext {
@@ -377,8 +378,9 @@ function coverFacts(ctx: AssistantContext) {
     months_of_cover_on_essentials_only: s.netWorth.essentialMonths != null
       ? s.netWorth.essentialMonths.toFixed(1)
       : 'no essential spending recorded in these months',
-    cover_basis: `liquid savings divided by typical monthly spending of ${money(b.averageMonthly, ctx)} (all spending) `
-      + `or ${money(b.averageEssential, ctx)} (essentials only: categories classified as needs), averaged over ${basisLabel(ctx)}`,
+    // v10.153.0 (owner decision 19 Dec 2026): the monthly outflow is spending + full loan payments.
+    cover_basis: `liquid savings divided by typical monthly spending and loan payments of ${money(b.averageCommitted, ctx)} (all spending) `
+      + `or ${money(b.averageEssentialCommitted, ctx)} (essentials only: categories classified as needs, plus loan payments), averaged over ${basisLabel(ctx)}`,
   };
 }
 
@@ -392,7 +394,8 @@ function coverFacts(ctx: AssistantContext) {
  * which part is flexible.
  */
 function emergencyFloor(ctx: AssistantContext): number {
-  return basisOf(ctx).averageEssential * 3;
+  // v10.153.0: essentials + full loan payments, as before the principal stopped counting as spending (19 Dec 2026).
+  return basisOf(ctx).averageEssentialCommitted * 3;
 }
 
 /**
@@ -1865,7 +1868,6 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       // still due and everyday spending projected to month-end, against the month's budget), not a balance sheet
       // of eight figures. The month facts lead, with `question_is_about` telling the model to answer as the month; the
       // position stays in the facts so every seam still reports the same figures (askVyactFacts).
-      const kept = s.thisMonth.income - s.thisMonth.projectedExpense;
       const thinCushion = basisOf(ctx).averageMonthly > 0 && s.netWorth.liquidityMonths < 3;
       const overLines = s.budgets.filter(b => !b.annual && b.spentPct > 100);
       const limit = s.monthBudget?.limit ?? 0;
@@ -1878,7 +1880,8 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         spending_heads_for_by_month_end: money(projected, ctx),
         bills_still_due_this_month: money(s.thisMonth.billsDue, ctx),
         ...(limit > 0 ? { month_budget: money(limit, ctx), month_verdict: verdict } : {}),
-        ...(s.thisMonth.income > 0 ? { share_of_income_kept_by_month_end: `${Math.round(s.thisMonth.projectedSavingsRate * 100)}%` } : {}),
+        // v10.153.0 — the one savings rate: so far this month, investments and loan principal count as saved.
+        ...(s.thisMonth.income > 0 ? { share_of_income_kept_so_far: `${savingsRatePct(s.thisMonth.income, s.thisMonth.expense)}%`, savings_rate_basis: SAVINGS_RATE_BASIS } : {}),
         ...(overLines.length ? { budgets_over: overLines.map(b => getCat(b.category).label) } : {}),
         ...loggingFacts(ctx),
       };
@@ -1890,12 +1893,12 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         headline: verdict
           ? `This month is ${verdict}: spending heads for about ${money(projected, ctx)} of your ${money(limit, ctx)} budget, bills included.`
           : s.thisMonth.income > 0
-            ? kept >= 0
-              ? `This month heads for about ${Math.round(s.thisMonth.projectedSavingsRate * 100)}% of your income kept, bills included.`
-              : `At this pace, spending passes income by ${money(-kept, ctx)} this month.`
+            ? s.thisMonth.income - s.thisMonth.expense >= 0
+              ? `So far this month you've kept about ${savingsRatePct(s.thisMonth.income, s.thisMonth.expense)}% of your income. Investments count as saved.`
+              : `So far this month, spending is ${money(s.thisMonth.expense - s.thisMonth.income, ctx)} more than income.`
             : `So far this month you've spent ${money(s.thisMonth.expense, ctx)}.`,
         detail: thinCushion
-          ? `Your cushion is thin — about ${s.netWorth.liquidityMonths.toFixed(1)} months at your usual spending.`
+          ? `Your cushion is thin — about ${s.netWorth.liquidityMonths.toFixed(1)} months of your spending and loan payments.`
           : overLines.length
             ? `${overLines.length} ${overLines.length === 1 ? 'budget is' : 'budgets are'} over: ${overLines.map(b => getCat(b.category).label).join(', ')}.`
             : `About ${s.netWorth.liquidityMonths.toFixed(1)} months of liquid cover at your usual spending.`,
@@ -2314,16 +2317,18 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         ] };
       }
       // Track E, E4 (E-9): the summary's two labelled figures, the ones Net Worth and Reports show.
-      const burn = basis.averageMonthly;
+      // v10.153.0: the monthly outflow is spending + full loan payments (owner decision 19 Dec 2026).
+      const burn = basis.averageCommitted;
       const months = ctx.summary.netWorth.liquidityMonths;
       const essentialMonths = ctx.summary.netWorth.essentialMonths;
       return { kind: 'forecast', outcome: 'ok',
         facts: {
           months_money_would_last: months.toFixed(1),
-          which_figure: 'months_money_would_last is at your usual spending (all spending); months_on_essentials_only assumes only essential spending continued',
+          which_figure: 'months_money_would_last is at your usual spending and loan payments; months_on_essentials_only assumes only essential spending and loan payments continued',
           months_on_essentials_only: essentialMonths != null ? essentialMonths.toFixed(1) : 'no essential spending recorded in these months',
           liquid_savings: netMoney(liquid, ctx),
-          typical_monthly_spending: money(burn, ctx),
+          typical_monthly_spending_and_loan_payments: money(burn, ctx),
+          typical_monthly_spending: money(basis.averageMonthly, ctx),
           typical_essential_monthly: money(basis.averageEssential, ctx),
           typical_discretionary_monthly: money(basis.averageDiscretionary, ctx),
           months_considered: basisLabel(ctx),
@@ -2545,7 +2550,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       return { kind: 'forecast', outcome: c.gap > 0 ? 'building' : 'reached',
         facts: {
           target: money(c.target, ctx),
-          target_is: `three months of your typical essential spending, ${money(basis.averageEssential, ctx)} a month, averaged over ${basisLabel(ctx)}`,
+          target_is: `three months of your typical essential spending and loan payments, ${money(basis.averageEssentialCommitted, ctx)} a month, averaged over ${basisLabel(ctx)}`,
           liquid_savings: netMoney(c.liquid, ctx),
           card_dues_to_pay: money(c.dues, ctx),
           cushion_after_card_dues: signedMoney(c.free, ctx, 'available', 'short'),
@@ -3231,9 +3236,11 @@ export function proactiveInsight(ctx: AssistantContext): ProactiveInsight | null
   // v10.148.0 (design audit H1) — the rate the month heads for, not the first days of it (on the 9th, just
   // after payday, the month-to-date rate read 95%). Not said before the 10th: too little month to project.
   const dayOfMonth = Number(today(ctx.tz).slice(8, 10));
-  if (dayOfMonth >= 10 && s.thisMonth.projectedSavingsRate >= 0.2) {
+  // v10.153.0 — the one savings rate (so far this month; investments and loan principal count as saved).
+  const keptPct = savingsRatePct(s.thisMonth.income, s.thisMonth.expense);
+  if (dayOfMonth >= 10 && s.thisMonth.income > 0 && keptPct >= 20) {
     // v10.46.0 — the response contract: state it, no praise (was "— nicely done.").
-    return { text: `At this pace you'll keep about ${Math.round(s.thisMonth.projectedSavingsRate * 100)}% of your income this month, bills included.` };
+    return { text: `So far this month you've kept about ${keptPct}% of your income. Investments count as saved.` };
   }
   return null;
 }

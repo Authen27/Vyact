@@ -10,7 +10,7 @@ vi.mock('../supabase', () => ({ isCloudEnabled: () => false, supabase: null }));
 const { resolve, runAssistant, LlmBackend, withPeriodFromWords, MISMATCH_PREFIX } = await import('../askVyactBackend');
 const { buildSafeSummary } = await import('../aiSummary');
 const { wantsPayoffPlan, simulatePayoff, extraOffered } = await import('../pipLoans');
-const { spendByCategory } = await import('../calculations');
+const { spendByCategory, isLoanPrincipalRow } = await import('../calculations');
 const { readFileSync } = await import('node:fs');
 const { resolve: resolvePath } = await import('node:path');
 type Ctx = import('../askVyactBackend').AssistantContext;
@@ -65,7 +65,9 @@ function fakeModel(classified: Record<string, unknown>) {
   const call: ModelCall = async ({ op }) => { if (op === 'classify') return JSON.stringify(classified); calls.phrase += 1; return 'A phrased answer.'; };
   return { backend: new LlmBackend(call), calls };
 }
-const monthTotal = () => Math.round(spendByCategory(TXNS, today.slice(0, 7), 'INR', { INR: 1 }).loan_emi);
+// v10.153.0: loan payments in full (interest + principal). Only the interest is spending since 19 Dec 2026.
+const monthTotal = () => Math.round(spendByCategory(TXNS, today.slice(0, 7), 'INR', { INR: 1 }).loan_emi
+  + TXNS.filter(t => isLoanPrincipalRow(t) && t.date.slice(0, 7) === today.slice(0, 7)).reduce((s, t) => s + t.amount, 0));
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
 describe('1 · loan totals and lists agree, and a "doesn\'t match" is rechecked', () => {

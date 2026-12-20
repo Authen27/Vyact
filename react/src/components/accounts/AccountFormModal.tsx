@@ -30,7 +30,7 @@ import SegmentedControl from '../ui/SegmentedControl';
 import DeleteAccountSheet from './DeleteAccountSheet';
 import { useStore } from '../../store';
 import { formPath } from '../../lib/formRoutes';
-import { uid, fmt, fmtNet } from '../../lib/format';
+import { uid, fmt, fmtNet, today } from '../../lib/format';
 import { CURRENCIES } from '../../constants';
 import { computeAccountBalance } from '../../lib/accountBalance';
 import {
@@ -93,6 +93,8 @@ export default function AccountFormModal(props: Props) {
 
   const [form, setForm]         = useState<FormState>(() => blank(baseCurrency));
   const [saving, setSaving]     = useState(false);
+  // v10.153.0 — the day the typed balance is true on (default today); earlier entries won't change it.
+  const [asOf, setAsOf]         = useState(() => today());
   // v10.148.0 (design audit H3) — shown under the fields after Save (was: Save disabled, no reason given).
   const [errors, setErrors]     = useState<FieldErrors<AccountField>>({});
   const [deleting, setDeleting] = useState(false);
@@ -167,7 +169,7 @@ export default function AccountFormModal(props: Props) {
         if (!cycleDay) e.cycle = 'Choose the day the billing cycle starts';
         if (!dueDay) e.due = 'Choose the payment due day';
       } else if (!isEdit && balance === null) {
-        e.balance = 'Enter the balance today (0 is fine)';
+        e.balance = 'Enter the balance on that day (0 is fine)';
       }
     }
     return e;
@@ -191,6 +193,7 @@ export default function AccountFormModal(props: Props) {
       if (!isSystem) payload.paymentModes = isCash ? ['cash'] : form.modes;
       if (!isEdit) {
         payload.openingBalance = isCard ? openingBalanceForCard(limit!, available!) : balance!;
+        payload.openingAsOf = asOf || today();
       }
       if (isCard) {
         payload.creditLimit = limit;
@@ -287,7 +290,10 @@ export default function AccountFormModal(props: Props) {
       <p className="text-meta text-ink-dim mt-2 leading-snug">Worked out from your entries. If it doesn&apos;t match your statement, reconcile it.</p>
     </Labelled>
   ) : (
-    <Labelled label="Balance today" htmlFor="acct-balance" error={errors.balance}>
+    <Labelled label="Balance on" htmlFor="acct-balance" error={errors.balance}>
+      <input type="date" aria-label="The day this balance is true on" value={asOf} max={today()}
+        onChange={e => setAsOf(e.target.value)} data-testid="acct-balance-asof"
+        className="mb-2 text-small text-ink bg-transparent border-none outline-none" />
       <div className="flex items-center gap-2 min-h-[54px] px-4 rounded-r2"
         style={{ background: 'var(--well-bg)', boxShadow: 'var(--well-shadow)', border: `1px solid ${errors.balance ? 'hsl(var(--terra))' : 'var(--well-border)'}` }}>
         <span className="font-mono text-lead text-ink-dim" aria-hidden>{symbol}</span>
@@ -298,7 +304,7 @@ export default function AccountFormModal(props: Props) {
       </div>
       {/* v10.148.0 (design audit M7) — plain words for what the app does with it (was "the ledger keeps it
           current — you'll reconcile it, never type over it"). */}
-      {!errors.balance && <p className="text-meta text-ink-dim mt-2 leading-snug">We&apos;ll keep this balance up to date from your entries.</p>}
+      {!errors.balance && <p className="text-meta text-ink-dim mt-2 leading-snug">We&apos;ll keep this balance up to date from your entries. Entries dated before this day are history: they don&apos;t change it.</p>}
     </Labelled>
   ));
 

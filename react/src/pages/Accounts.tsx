@@ -28,11 +28,14 @@ import AnimatedMoney from '../components/ui/AnimatedMoney';
 import { formPath } from '../lib/formRoutes';
 import { computeAccountBalance } from '../lib/accountBalance';
 import { accountLedgerRows } from '../lib/accountLedger';
-import { fmt, fmtNet, fmtSigned, dateKeyIn } from '../lib/format';
+import { fmt, fmtNet, fmtSigned, dateKeyIn, shortDate } from '../lib/format';
+
+/** "today", "yesterday", "Fri", "Dec 5": when a balance was last checked. */
+const checkedWhen = (at: string) => { const s = shortDate(at.slice(0, 10)); return /^(Today|Yesterday)$/.test(s) ? s.toLowerCase() : s; };
 import { getCat } from '../constants';
 import { spring } from '../lib/motion';
 import {
-  paymentModeLabel, STALE_AFTER_DAYS, accountGroup, accountsSummary, cardFigures, nextDueDate, staleDays,
+  paymentModeLabel, STALE_AFTER_DAYS, accountGroup, accountsSummary, cardFigures, nextDueDate, staleDays, lastReconciledAt,
 } from '../lib/accountsView';
 import type { Account, Transaction } from '../types';
 import PageHead from '../components/ui/PageHead';
@@ -100,6 +103,8 @@ export default function Accounts() {
       stale: [...cash, ...banks, ...cards]
         .map(a => ({ a, days: staleDays(a, now) }))
         .filter((x): x is { a: Account; days: number } => x.days !== null),
+      // v10.153.0 (owner decision 19 Dec 2026): the newest balance check, or null when none was ever confirmed.
+      lastChecked: [...cash, ...banks, ...cards].map(a => lastReconciledAt(a)).filter((d): d is string => !!d).sort().pop() ?? null,
     };
   }, [accounts, transactions, baseCurrency, rates, now]);
 
@@ -228,10 +233,16 @@ export default function Accounts() {
         <aside className="hidden lg:flex flex-col gap-3.5">
           <div className="rounded-r3 px-[22px] py-5" style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
             {/* v10.147.0 (UX audit C): the heading follows the state — no amber "Needs your attention" over "all checked". */}
-            <div className="ui-label mb-3" style={{ color: view.stale.length === 0 ? 'var(--good-text)' : 'var(--warn-text)' }}>
-              {view.stale.length === 0 ? 'All balances checked' : 'Needs your attention'}
+            {/* v10.153.0: "Not checked yet" until a balance is confirmed, then "Checked {date}"; never "all checked" by default. */}
+            <div className="ui-label mb-3" data-testid="balance-check-status"
+              style={{ color: view.stale.length > 0 ? 'var(--warn-text)' : view.lastChecked ? 'var(--good-text)' : 'hsl(var(--ink-mid))' }}>
+              {view.stale.length > 0 ? 'Needs your attention' : view.lastChecked ? `Checked ${checkedWhen(view.lastChecked)}` : 'Not checked yet'}
             </div>
-            {view.stale.length === 0 ? (
+            {view.stale.length === 0 && !view.lastChecked ? (
+              <p className="text-small text-ink-dim leading-snug">
+                Compare a balance with your bank statement to confirm it. Use Reconcile on an account.
+              </p>
+            ) : view.stale.length === 0 ? (
               <p className="text-small text-ink-dim leading-snug">
                 Every balance has been checked against a statement in the last {STALE_AFTER_DAYS} days.
               </p>

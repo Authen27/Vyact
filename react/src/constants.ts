@@ -1,7 +1,7 @@
 // Needs vs Wants mapping for expense categories
 export const NEEDS_WANTS_MAP: Record<string, 'need' | 'want'> = {
   // v9 type-scoped expense keys (txn-redesign §3)
-  food_dining: 'need',
+  food_dining: 'want',   // v10.153.0 (owner decision 19 Dec 2026): eating out is a want by default; groceries stay a need
   groceries: 'need',
   rent_mortgage: 'need',
   utilities: 'need',

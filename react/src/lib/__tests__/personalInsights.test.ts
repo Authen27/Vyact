@@ -92,7 +92,9 @@ describe('Merged personal Insights', () => {
   });
 
   it('marks projections and unconfirmed inputs, including highlight cards', () => {
-    const review = buildPersonalInsights(base({ transactions: [income, transaction({ confidence: 'estimated' })] }));
+    // v10.153.0: a month-end projection needs a day-to-day rate, here from last month's spending.
+    const review = buildPersonalInsights(base({ transactions: [income, transaction({ confidence: 'estimated' }),
+      transaction({ id: 'last-month', date: '2026-08-12', amount: 120, confidence: 'estimated' })] }));
     expect(review.items.every(item => item.estimated)).toBe(true);
     expect(review.highlights.every(item => item.estimated)).toBe(true);
     expect(review.watch.some(item => item.forecast && item.basis.some(text => text.includes('daily rate')))).toBe(true);

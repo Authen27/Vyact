@@ -59,7 +59,10 @@ export function computeAccountBalance(
   rates: ExchangeRates,
 ): number {
   let bal = (account.openingBalance ?? 0) + (account.reconciliationOffset ?? 0);
+  // v10.153.0 (owner decision 19 Dec 2026): the opening balance is true on `openingAsOf`; earlier entries are history.
+  const asOf = account.openingAsOf;
   for (const t of txns) {
+    if (asOf && t.date < asOf) continue;
     const amt = effectiveAmount(t, baseCurrency, rates);
     if (t.type === 'income') {
       if (matches(account, creditAccountOf(t))) bal += amt;
