@@ -34,6 +34,7 @@ import { writeSetupFlag } from '../lib/setupChecklist';
 import { useHeldRemovals } from '../lib/useHeldRemovals';
 import { METRIC } from '../lib/glossary';
 import { ListDetail } from '../components/layout/PageShapes';
+import { entryIcon } from '../lib/entryIcon';
 
 // v10.148.0 (design audit M4) — a transfer too: a savings sweep or a SIP paid from one account into another.
 type SchedType = 'expense' | 'income' | 'transfer' | 'investment';
@@ -492,7 +493,7 @@ export default function Recurring() {
                   <button type="button" className="sm:hidden absolute inset-0 z-[1]" aria-label={`Edit ${s.transactionTemplate.description || cat.label}`}
                     onClick={() => { populateFromSchedule(s); setOpen(true); }} />
                   {/* R2 — the shared 34px raised category tile. */}
-                  <CategoryTile icon={cat.icon} color={cat.color} />
+                  <CategoryTile icon={entryIcon(s.transactionTemplate.type, s.transactionTemplate.category)} color={cat.color} />
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold text-ink truncate">{s.transactionTemplate.description}</div>
                     {/* Board B — schedules read as human sentences ("Monthly on
@@ -584,7 +585,7 @@ export default function Recurring() {
 
         {(type === 'expense' || type === 'income') && (
           <div className="mt-4">
-            <CategoryPicker type={type} value={category} onChange={c => { clearErr('category'); setCategory(c); }} exclude={['loan_emi']}
+            <CategoryPicker type={type} value={category} onChange={c => { clearErr('category'); setCategory(c); }}
               error={errors.category} />
           </div>
         )}

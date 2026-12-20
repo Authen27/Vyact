@@ -123,6 +123,7 @@ function AppShell() {
   const subscribeRealtime = useStore(s => s.subscribeRealtime);
   const refreshHouseholds = useStore(s => s.refreshHouseholds);
   const runRecurring = useStore(s => s.runRecurringEngine);
+
   const location = useLocation();
   const profile = useStore(s => s.profile);
   const transactions = useStore(s => s.transactions);
@@ -284,7 +285,8 @@ function AppShell() {
 
   return (
     <Layout>
-      <Suspense fallback={<PageSkeleton shape={shapeForPath(location.pathname)} />}>
+      {/* v10.154.1 — a page's code arriving is not the household loading: say so only while it is. */}
+      <Suspense fallback={<PageSkeleton shape={shapeForPath(location.pathname)} message={loading ? 'Loading your household…' : 'Opening…'} />}>
         <Routes>
           <Route path="/dashboard"    element={<Dashboard />} />
           <Route path="/transactions" element={<Transactions />} />

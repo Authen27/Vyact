@@ -22,6 +22,7 @@ import HouseholdSheet from './HouseholdSheet';
 import { PROFILE_TYPES } from '../../constants';
 import { normalizeHouseholdType } from '../../lib/householdTypes';
 import type { Theme } from '../../types';
+import { initialsOf } from '../../lib/initials';
 
 const THEME_MODES: { key: Theme; label: string; icon: typeof Sun }[] = [
   { key: 'warm',   label: 'Light', icon: Sun },
@@ -49,7 +50,7 @@ export default function AccountMenu({ trigger = 'pill' }: { trigger?: 'pill' | '
   const hhType = PROFILE_TYPES[normalizeHouseholdType(active?.type)];
 
   const displayName = profile.name?.trim() || active?.name || 'My Household';
-  const initials = displayName.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+  const initials = initialsOf(displayName);
   const role = myRole ? roleLabel(myRole) : (!cloudEnabled ? 'Owner' : null);
   const subline = [cloudEnabled ? (session?.user?.email ?? 'Cloud sync') : 'Local-only mode', role]
     .filter(Boolean).join(' · ');

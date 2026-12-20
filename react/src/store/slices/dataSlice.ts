@@ -466,11 +466,17 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
     const { adapter, cloudEnabled } = get();
     await adapter.setActiveHousehold(id);
     // F1a (FE-SYN-08) — the sync time belongs to the household it was read for.
-    set({ currentHouseholdId: id, lastSyncedAt: null });
+    // v10.154.1 (persona review; owner decision 19 Dec 2026) — the old household's figures go at once: no
+    // screen shows them under the new household's name while it loads.
+    set({
+      currentHouseholdId: id, lastSyncedAt: null, loading: true,
+      transactions: [], budgets: [], budgetAllocations: [], goals: [], members: [], debts: [], assets: [],
+      accounts: [], recurringSchedules: [], savedViews: [], netWorthSnapshots: [], myRole: undefined,
+    });
     if (cloudEnabled && id !== 'local') {
       try { setLocalString('last_cloud_hid', id); } catch { /* fault-ok: device storage is optional (private mode, quota); the household is picked again at the next sign-in */ }
     }
-    await get().refresh();
+    try { await get().refresh(); } finally { set({ loading: false }); }
     void get().settleFromCloud();         // F1a — paint the new household's cloud rows once they land
     void get().refreshNotifications();   // reload the new household's notifications (cross-device)
     void get().refreshSharedSplits();

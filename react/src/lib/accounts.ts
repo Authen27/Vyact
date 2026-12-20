@@ -20,6 +20,7 @@
 import type { Asset, Debt, Account, Transaction } from '../types';
 import { PAYMENT_METHODS } from '../constants';
 import { accountValueOf } from './accountBalance';
+import { initialsOf } from './initials';
 
 // v10.17 — `investment` is distinguished so callers can wall investment
 // accounts out of non-investment pickers (expense/income/transfer/split/debt).
@@ -42,10 +43,7 @@ const CARD_COLOR = '#6E4555'; // plum
 const INVEST_COLOR = '#8A9A5B'; // olive
 
 function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '••';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return initialsOf(name, '••');
 }
 
 /** Resolve any stored paymentMethod value to a displayable account, or null. */

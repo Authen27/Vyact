@@ -38,6 +38,7 @@ import { checkInviteEmail, inviteEmailNotice, invitationWho, sendInviteEmail } f
 import { Column } from '../components/layout/PageShapes';
 
 import { guessCurrency } from '../lib/localeCurrency';
+import { initialsOf, memberDisplayName } from '../lib/initials';
 interface Membership {
   id: string;
   user_id: string | null;
@@ -66,8 +67,7 @@ type ActivityEntry = ActivityRowData;
 // Board E · M1/D1 — same avatar-initials fallback used by the household-switch
 // pull-down (components/layout/HouseholdSheet.tsx), kept local since it's a
 // two-line string helper not worth sharing a module for.
-const initials = (name: string) =>
-  name.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'H';
+const initials = (name: string) => initialsOf(name, 'H');
 
 // Board E · M1 — .role pill: owner solid accent, admin denim-tint, everyone
 // else a neu-inset neutral chip. Read-only display only — an editable role
@@ -257,7 +257,7 @@ export default function Households() {
                           boxShadow: '0 0 0 2px var(--canvas)',
                           color: i === 0 ? 'var(--accent-ink)' : '#fff',
                         }}>
-                        {initials(m.name || '?')}
+                        {initialsOf(m.name)}
                       </span>
                     ))}
                   </span>
@@ -844,7 +844,7 @@ function ActivityPanel({
   const memberLookup = useMemo(
     () => memberships
       .filter(m => m.user_id)
-      .map(m => ({ userId: m.user_id, name: m.display_name })),
+      .map(m => ({ userId: m.user_id, name: memberDisplayName(m.display_name) })),
     [memberships],
   );
   const ctxWithMembers = useMemo(
