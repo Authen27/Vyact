@@ -18,7 +18,7 @@ export const groups = [
   group('Transactions CSV export', 'available', 'unit', ['transactionsCsv'], 'transactionsCsv (columns, escaping; Settings + Transactions page)'),
   group('Accounts', 'available', 'unit', ['accountsView'], 'accountsView (card figures · cycles · staleness · summary · delete guard)'),
   group('Net worth history', 'available', 'unit', ['netWorthSnapshots', 'assetStaleness'], 'netWorthSnapshots / local + cloud adapter contract (recorded snapshots, never reconstructed); assetStaleness / the stale-value chip rule and date label'),
-  group('Formatting and structured content', 'available', 'unit', ['format', 'learnJsonLd', 'publicPages', 'landingAbTest', 'uxa153Numbers'], 'format / learnJsonLd'),
+  group('Formatting and structured content', 'available', 'unit', ['format', 'learnJsonLd', 'publicPages', 'landingAbTest', 'uxa153Numbers', 'uxa154Pip'], 'format / learnJsonLd'),
   group('Recurring and budgets', 'available', 'unit', ['recurring', 'rrule', 'v91', 'budgetOrdering', 'billCalendar', 'recurrenceEngine'], 'recurring / rrule / calculations / budgetOrdering / billCalendar (W3e: one rule per schedule)'),
   group('Onboarding', 'available', 'unit', ['onboarding', 'onboardingWiring', 'onboardingWorkflow'], 'onboarding / wireOnboardingToMoney'),
   group('First-run demo household', 'available', 'unit', ['demoSeed'], 'seed (local-only demo: current model, no future dates, valid due dates)'),

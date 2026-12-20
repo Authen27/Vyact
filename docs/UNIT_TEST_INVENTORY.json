@@ -3490,6 +3490,26 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/uxa154Pip.test.ts",
+      "feature": "Formatting and structured content",
+      "availability": "available",
+      "layer": "unit",
+      "owner": "format / learnJsonLd",
+      "count": 9,
+      "tests": [
+        "goal sums in code (UXA154-GOAL) UXA154-GOAL-001 · Emma & Daan: €500 a month is not on track for €750K in 14 years at 6%",
+        "goal sums in code (UXA154-GOAL) UXA154-GOAL-002 · Ananya: money already saved counts, and the monthly amount needed is stated",
+        "goal sums in code (UXA154-GOAL) UXA154-GOAL-003 · through Pip: the goal is answered in code, with no phrasing call, and never \"on track\"",
+        "goal sums in code (UXA154-GOAL) UXA154-GOAL-004 · a model reply that reassures without a computed verdict is never shown",
+        "per day, several entries, money home, next month, thresholds (UXA154-PIP) UXA154-PIP-001 · \"per day for the rest of the month\" is the Budgets figure, split by the categories named",
+        "per day, several entries, money home, next month, thresholds (UXA154-PIP) UXA154-PIP-002 · several entries in one message become one card each",
+        "per day, several entries, money home, next month, thresholds (UXA154-PIP) UXA154-PIP-003 · money sent to family is an expense in Gifts & Donations, never a transfer",
+        "per day, several entries, money home, next month, thresholds (UXA154-PIP) UXA154-PIP-004 · \"next month\" counts next month's expected income and bills, and says what it assumed",
+        "per day, several entries, money home, next month, thresholds (UXA154-PIP) UXA154-PIP-005 · a change is said only when it matters: 1% of income, about $20, 2+ months, never a fixed bill"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/uxAudit147.test.ts",
       "feature": "Pip confirmed actions",
       "availability": "conditional",

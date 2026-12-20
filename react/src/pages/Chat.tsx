@@ -406,6 +406,11 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
         // (SplitCaptureCard, who and which account picked on the card), and a change Pip proposes
         // (ActionCard). Nothing is written until the person confirms on the card.
         if (turn.seed) patchTurn({ capture: { seed: turn.seed } });
+        // v10.154.0 — several entries in one message: a card for each of the others, in rows of their own.
+        if (turn.extraSeeds?.length) {
+          const extra = turn.extraSeeds;
+          setHistory(h => [...h, ...extra.map((seed, k) => ({ role: 'assistant' as const, content: '', turnId: `${turnId}-${k + 2}`, capture: { seed } }))]);
+        }
         if (turn.action) patchTurn({ action: { proposal: turn.action } });
         // v10.39.1 (P21) — a recurring draft opens the Recurring section's own sheet,
         // the only place a schedule is authored; the user picks the account and saves.

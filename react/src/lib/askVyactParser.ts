@@ -89,6 +89,13 @@ export interface ExtractedEntities {
   rate?: number;
   /** v10.141.0 (capture.debt) — the monthly instalment stated. */
   emi?: number;
+  /** v10.154.0 (forecast.goal) — already saved towards the target, the monthly amount now, months to the goal,
+   *  the person's age now and the age they name. */
+  saved?: number;
+  monthly?: number;
+  months?: number;
+  age?: number;
+  targetAge?: number;
   /** v10.144.0 (act.entry) — 'edit' | 'delete' an entry already recorded. The entry itself is described by the plain
    *  fields (merchant, amount, category, date, account) as it stands NOW; the new* fields are what it should become. */
   entryAction?: string;

@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.153.0`** (consumer)
+> **Current production version: `v10.154.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -20,6 +20,37 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v4.1 | Two distinct meanings | (a) Internal adapter refactor on the vanilla shell; (b) the cloud / auth / multi-household ship that bound the React app to Supabase. Both kept under v4.1 because the second built directly on the first and nothing was deployed between them. |
 | v6.1 | **Never shipped** | Reserved for the 7-page port-out from v5 vanilla → React. The port-out actually landed split across v6.2 (the Friction-free signup release) and v6.3 (Content + module port-out completion). |
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
+
+---
+
+## v10.154 — Pip gets the sums right
+
+### v10.154.0 — Goals worked out in code, and no reassurance the figures don't back *(2026-12-20)*
+
+From the same persona reviews; every point decided by the owner on 19 Dec 2026. There is still no Goals screen
+(backlog): this is the arithmetic Pip owes the question.
+
+- **Goal sums in code** (new intent `forecast.goal`, lib/pipGoal): what is already saved grows, the monthly amount is
+  added, at a stated **6% a year**. The answer leads with the result — "Not on track. €500 a month, with €24,500
+  already saved, reaches about €187,785 by 45, assuming 6% a year. €750,000 needs about €2,643 a month." — and is
+  written in code, never phrased by the model. Money already saved always counts.
+- **No unbacked reassurance.** Outside the month and budget answers (which compute their verdict), a model reply that
+  says "you're on track" or "no need to change" is discarded and Pip says it can't confirm that from the figures.
+- **"How much per day for the rest of the month?"** is answered from the Budgets figure (day-to-day budget left ÷
+  days left), with a share for each category named; with no budget, it says so and gives the current pace.
+- **Several entries in one message** ("rent 12000, 8000 to mom and SIP 3000") become one card each (up to 5), built in
+  code from each part's own words; any part Pip can't read is named.
+- **Money sent to family** ("sent 8000 to mom from HDFC") is an expense in Gifts & Donations, described "To mom", never
+  a transfer between your own accounts. An entry is never named after the paying account.
+- **"Edit in form"** shows the paying account by name (a card or cash account was "<id> (legacy)").
+- **"Can I afford X next month?"** = free cash today + next month's expected income (its income schedules, else last
+  month's) − next month's bills and loan payments, and says what it assumed.
+- **Changes worth saying.** Insights and Pip mention a category change only when it is at least 1% of the month's
+  income and about $20 (₹1,000), the category has 2+ earlier months, and it is not a fixed bill — a new loan is never
+  "above your usual", and "Other down 100%" on a few coins is gone.
+
+Tests: `uxa154Pip.test.ts` (UXA154-GOAL-001..004, UXA154-PIP-001..005). The classify prompt stays under the router's
+per-message cap (column padding trimmed). The golden aggregation test is pinned to the 15th of the current month.
 
 ---
 

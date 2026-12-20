@@ -25,7 +25,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1781 passing deterministic cases in 209 files. Zero failed, skipped or TODO cases at generation.**
+**1790 passing deterministic cases in 210 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
@@ -39,7 +39,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | react | storage-integration | available | 28 |
 | react | store-integration | available | 77 |
 | react | store-integration | conditional | 44 |
-| react | unit | available | 527 |
+| react | unit | available | 536 |
 | react | unit | conditional | 432 |
 | react | unit | infrastructure | 2 |
 
@@ -234,6 +234,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/trackESpending.test.ts](../react/src/lib/__tests__/trackESpending.test.ts) | Track E spending | unit | available | 10 |
 | [react/src/lib/__tests__/transactionsCsv.test.ts](../react/src/lib/__tests__/transactionsCsv.test.ts) | Transactions CSV export | unit | available | 3 |
 | [react/src/lib/__tests__/uxa153Numbers.test.ts](../react/src/lib/__tests__/uxa153Numbers.test.ts) | Formatting and structured content | unit | available | 14 |
+| [react/src/lib/__tests__/uxa154Pip.test.ts](../react/src/lib/__tests__/uxa154Pip.test.ts) | Formatting and structured content | unit | available | 9 |
 | [react/src/lib/__tests__/uxAudit147.test.ts](../react/src/lib/__tests__/uxAudit147.test.ts) | Pip confirmed actions | unit | conditional | 9 |
 | [react/src/lib/__tests__/uxAudit148.test.ts](../react/src/lib/__tests__/uxAudit148.test.ts) | Pip confirmed actions | unit | conditional | 42 |
 | [react/src/lib/__tests__/uxAudit1481.test.ts](../react/src/lib/__tests__/uxAudit1481.test.ts) | Pip confirmed actions | unit | conditional | 7 |
