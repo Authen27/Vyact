@@ -11,7 +11,10 @@ import { resolve, type AssistantContext } from '../askVyactBackend';
 import type { IntentResult } from '../askVyactIntents';
 import { METRIC } from '../glossary';
 import { isAutoPickable, preferredAccount } from '../accounts';
-import type { Account, Asset, Profile } from '../../types';
+import { matchAccountId } from '../askVyactParser';
+import { usualAccount } from '../usualAccount';
+import { accountValueOf } from '../accountBalance';
+import type { Account, Asset, Profile, Transaction } from '../../types';
 
 // F1 (v10.155.0) — "money set aside". set_aside is nullable: true = set aside, false = everyday, null = never asked.
 // The mapper omits the key when the database row lacks the column (Lane B lags prod: PGRST204).
@@ -218,5 +221,53 @@ describe('F1 automatic picks skip money set aside', () => {
     expect(preferredAccount([acct({ id: 'gone', isDefault: true, isArchived: true }), cash])?.id).toBe('cash');
     expect(preferredAccount([acct({ id: 'loan', kind: 'loan', isDefault: true }), cash])?.id).toBe('cash');
     expect(preferredAccount([saver])).toBeUndefined();
+  });
+});
+
+// ── Task 3 fix: Pip's kind word and the form's usual account are automatic picks too (controller ruling) ───────
+// Made-up households. "bank" names a kind, not an account: it skips money set aside. An exact name still wins.
+
+describe('F1 automatic picks: Pip kind word and the usual account', () => {
+  const acct = (p: Partial<Account>): Account => ({ id: crypto.randomUUID(), name: 'a', kind: 'bank', currency: 'GBP', openingBalance: 0, ...p }) as Account;
+  const cash = acct({ id: 'cash', name: 'Cash in Hand', kind: 'cash' });
+  const saver = acct({ id: 'saver', name: 'Rainy day', isDefault: true, setAside: true });
+  const joint = acct({ id: 'joint', name: 'Joint', setAside: false });
+  const profile = { baseCurrency: 'GBP', household: 'couple', language: 'en' } as unknown as Profile;
+  const pipCtx = (accounts: Account[]) => {
+    const summary = buildSafeSummary([], [], [], [], [], profile, { GBP: 1 }, accounts);
+    return { summary, transactions: [], budgets: [], goals: [], debts: [], assets: [], recurring: [], profile,
+      rates: { GBP: 1 }, baseCurrency: 'GBP',
+      accounts: accounts.map(a => ({ id: a.id, name: a.name, kind: a.kind, isArchived: a.isArchived, isDefault: a.isDefault, setAside: a.setAside })),
+    } as unknown as AssistantContext;
+  };
+  const spent = (account: string) => ({ id: 'capture.expense', bucket: 'capture', confidence: 0.9,
+    entities: { amount: 20, merchant: 'SWIGGY', account, text: `spent 20 from ${account} at swiggy` } }) as unknown as IntentResult;
+
+  it('F1-PICK-003: matchAccountId — "bank" skips the set-aside account; an exact name still wins', () => {
+    expect(matchAccountId('bank', [cash, saver])).toBe('cash');
+    expect(matchAccountId('my bank', [cash, saver, joint])).toBe('joint');
+    expect(matchAccountId('Rainy day', [cash, saver, joint])).toBe('saver');
+    // India-style: "HDFC Savings" never asked (null) is everyday, so "bank" still lands there.
+    expect(matchAccountId('bank', [cash, acct({ id: 'hdfc', name: 'HDFC Savings', setAside: null })])).toBe('hdfc');
+    // Two everyday bank accounts stay ambiguous (W8a): no pick.
+    expect(matchAccountId('bank', [cash, saver, joint, acct({ id: 'bills', name: 'Bills' })])).toBeNull();
+  });
+
+  it('F1-PICK-004: Pip capture "spent 20 from bank" — only bank set aside → Cash; with an everyday bank → that one', () => {
+    expect(resolve(spent('bank'), pipCtx([saver, cash])).seed?.accountId).toBe('cash');
+    expect(resolve(spent('bank'), pipCtx([saver, cash, joint])).seed?.accountId).toBe('joint');
+    expect(resolve(spent('Rainy day'), pipCtx([saver, cash, joint])).seed?.accountId).toBe('saver');
+  });
+
+  it('F1-PICK-005: usualAccount never offers money set aside; nothing else matching → no preselection', () => {
+    const offered = [cash, saver, joint].map(accountValueOf);
+    const txn = (accountId: string, date: string) => ({ type: 'expense', category: 'car', date, accountId }) as unknown as Transaction;
+    // The last car expense was paid from money set aside: the earlier everyday one is offered instead.
+    expect(usualAccount([txn('joint', '2026-11-01'), txn('saver', '2026-12-01')], 'expense', 'car', [cash, saver, joint], offered))
+      .toBe(accountValueOf(joint));
+    // Only set-aside history: the field stays "Choose account".
+    expect(usualAccount([txn('saver', '2026-12-01')], 'expense', 'car', [cash, saver, joint], offered)).toBe('');
+    // An everyday account is still offered as before.
+    expect(usualAccount([txn('joint', '2026-12-01')], 'expense', 'car', [cash, saver, joint], offered)).toBe(accountValueOf(joint));
   });
 });

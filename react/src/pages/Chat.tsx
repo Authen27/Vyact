@@ -344,7 +344,8 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
           // v10.38 — ids and names only, so a bank message naming a card can seed the
           // paying account on the form.
           // v10.141.0 — and whether each is archived or the default, so Pip can propose a change to it.
-          accounts: accounts.map(a => ({ id: a.id, name: a.name, kind: a.kind, isArchived: a.isArchived, isDefault: a.isDefault })),
+          // F1 (v10.155.0): and whether each is money set aside, so a kind word ("bank") skips it.
+          accounts: accounts.map(a => ({ id: a.id, name: a.name, kind: a.kind, isArchived: a.isArchived, isDefault: a.isDefault, setAside: a.setAside })),
         };
         // A null backend means no model is configured. runAssistant turns that
         // into an explicit "unavailable" turn rather than a fabricated answer.

@@ -76,7 +76,7 @@ export interface AssistantContext {
    * comes from the summary's canonical projection). Optional: callers that never
    * capture can omit it.
    */
-  accounts?: { id: string; name: string; kind?: string; isArchived?: boolean; isDefault?: boolean }[];
+  accounts?: { id: string; name: string; kind?: string; isArchived?: boolean; isDefault?: boolean; setAside?: boolean | null }[];
   /**
    * v10.46.0 — where the answer will be read. WhatsApp answers are shorter, carry no
    * links and are English only; the app mirrors Hinglish. Defaults to the app.

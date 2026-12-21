@@ -1853,6 +1853,7 @@ const rowToAsset = (r) => ({
 	lastUpdated: r.last_updated || void 0,
 	..."valuation_offset" in r ? { valuationOffset: r.valuation_offset != null ? parseMoneyFromCloud(r.valuation_offset) : 0 } : {},
 	..."valuation_log" in r ? { valuationLog: r.valuation_log ?? [] } : {},
+	..."set_aside" in r ? { setAside: r.set_aside ?? null } : {},
 	updated_at: r.updated_at,
 	...rowToProv(r)
 });
@@ -1874,6 +1875,7 @@ const rowToAccount = (r) => ({
 	isArchived: r.is_archived,
 	openingBalance: r.opening_balance != null ? parseMoneyFromCloud(r.opening_balance) : 0,
 	...r.opening_as_of ? { openingAsOf: String(r.opening_as_of).slice(0, 10) } : {},
+	..."set_aside" in r ? { setAside: r.set_aside ?? null } : {},
 	reconciliationOffset: r.reconciliation_offset != null ? parseMoneyFromCloud(r.reconciliation_offset) : 0,
 	reconciliationLog: r.reconciliation_log ?? [],
 	..."payment_modes" in r ? { paymentModes: r.payment_modes ?? [] } : {},
@@ -2303,6 +2305,20 @@ function cardDues(projection) {
 	return round2$4(projection.liabilityRows.filter((r) => r.source === "account" && r.account?.kind === "credit_card").reduce((s, r) => s + r.value, 0));
 }
 /**
+* v10.155.0 (F1) — THE free-to-spend rule: liquid money, less the money set aside, less what the cards owe.
+* Accounts' Spendable now, Net Worth and Pip all read it, so the three cannot disagree (Q5-005, Q5-005-SA).
+*/
+function freeToSpend(projection, dues) {
+	return round2$4(projection.liquidAssets - projection.setAsideHeld - dues);
+}
+/** A liquid asset row that is money set aside (F1): a set-aside bank account, or a set-aside liquid manual asset. */
+function isSetAsideRow(r) {
+	if (r.liquidity !== "liquid") return false;
+	if (r.source === "account") return r.account?.kind === "bank" && r.account.setAside === true;
+	if (r.source === "asset") return r.asset?.setAside === true;
+	return false;
+}
+/**
 * v10.153.0 (owner decision 19 Dec 2026) — debt-to-assets as BORROWING: loans and other debts, not this month's card
 * bills, which most households pay in full (Ananya saw half her assets "borrowed" from one card bill). Card bills are
 * still subtracted in net worth and shown on their own as "Card bills due". 0 with no assets.
@@ -2350,6 +2366,7 @@ function computeNetWorth(state, baseCurrency, rates) {
 	const totalAssets = liveTotalAssets(assetRows);
 	const totalLiabilities = round2$4(liabilityRows.reduce((s, r) => s + r.value, 0));
 	const liquidAssets = round2$4(assetRows.filter((r) => r.liquidity === "liquid").reduce((s, r) => s + r.value, 0));
+	const setAsideHeld = round2$4(assetRows.filter(isSetAsideRow).reduce((s, r) => s + r.value, 0));
 	return {
 		baseCurrency,
 		assetRows,
@@ -2357,7 +2374,8 @@ function computeNetWorth(state, baseCurrency, rates) {
 		totalAssets,
 		totalLiabilities,
 		netWorth: round2$4(totalAssets - totalLiabilities),
-		liquidAssets
+		liquidAssets,
+		setAsideHeld
 	};
 }
 /** The live need/want map: NEEDS_WANTS_MAP with the `category_classifications` rows over it. */
@@ -2568,7 +2586,8 @@ function buildSafeSummary(txns, budgets, goals, debts, assets, profile, rates, a
 			liquidityMonths,
 			essentialMonths,
 			debtToAssetPct: borrowingToAssetsPct(ta, tl, cardDues(nwProjection)),
-			cardDues: cardDues(nwProjection)
+			cardDues: cardDues(nwProjection),
+			setAsideHeld: nwProjection.setAsideHeld
 		},
 		spendBasis: basis,
 		holdings: nwProjection.assetRows.map((r) => ({
@@ -2780,6 +2799,9 @@ function parseDateEntity(value, now = /* @__PURE__ */ new Date()) {
 * an account whose name or number ends 3003), then the kind word. Returns the
 * account id, or null — a wrong account is worse than an unset one, because the
 * balance it moves is real.
+*
+* F1 (v10.155.0, D7): the kind word alone is an automatic pick, so it skips a bank account marked money set aside
+* and, when that leaves no bank account, falls to Cash. A stated name still wins.
 */
 function matchAccountId(stated, accounts) {
 	const raw = (stated ?? "").trim().toLowerCase();
@@ -2808,10 +2830,12 @@ function matchAccountId(stated, accounts) {
 	if (byBank.length === 1) return byBank[0].id;
 	if (byBank.length > 1) return null;
 	if (Object.keys(KIND_WORDS).reduce((s, w) => s.split(w).join(" "), raw).replace(/\b(my|the|a|an|our|account|acct|ac|a\/c|xx+)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim()) return null;
+	const setAside = (a) => a.kind === "bank" && a.setAside === true;
 	for (const [word, kind] of Object.entries(KIND_WORDS)) if (raw.includes(word)) {
-		const ofKind = accounts.filter((a) => a.kind === kind);
+		const ofKind = accounts.filter((a) => a.kind === kind && !setAside(a));
 		if (ofKind.length === 1) return ofKind[0].id;
 		if (ofKind.length > 1) return null;
+		if (accounts.some((a) => a.kind === kind && setAside(a))) return accounts.find((a) => a.kind === "cash" && !a.isArchived)?.id ?? null;
 	}
 	return null;
 }
@@ -5180,6 +5204,14 @@ function emergencyFloor(ctx) {
 	return basisOf(ctx).averageEssentialCommitted * 3;
 }
 /**
+* v10.155.0 (F1) — how much of `liquid_savings` is money set aside, so Pip can say "not counting {amount} you keep
+* set aside". Only when there is some: a household with no set-aside money sees no change in its facts.
+*/
+function setAsideFact(ctx) {
+	const held = ctx.summary.netWorth.setAsideHeld ?? 0;
+	return held > 0 ? { set_aside: netMoney(held, ctx) } : {};
+}
+/**
 * The household position, shared by `interpret.status` and `forecast.prescriptive`.
 *
 * v10.38 — advice used to see only this month's categories, so "what should I do?"
@@ -5194,9 +5226,10 @@ function positionFacts(ctx) {
 		total_assets: money(s.netWorth.totalAssets, ctx),
 		total_debt: money(s.netWorth.totalLiabilities, ctx),
 		liquid_savings: netMoney(s.netWorth.liquidAssets, ctx),
+		...setAsideFact(ctx),
 		liquid_by_source: liquidBySource(ctx),
 		card_dues_to_pay: money(s.netWorth.cardDues, ctx),
-		free_to_spend_after_card_dues: signedMoney(s.netWorth.liquidAssets - s.netWorth.cardDues, ctx, "free", "short"),
+		free_to_spend_after_card_dues: signedMoney(freeToSpend(s.netWorth, s.netWorth.cardDues), ctx, "free", "short"),
 		...coverFacts(ctx),
 		...basisOf(ctx).averageMonthly > 0 && s.netWorth.liquidityMonths < 3 ? { cushion_note: `liquid savings cover ${s.netWorth.liquidityMonths.toFixed(1)} months at your usual spending, under the usual three-month cushion` } : {},
 		income_this_month: money(s.thisMonth.income, ctx),
@@ -7078,7 +7111,7 @@ function resolveCore(intent, ctx) {
 			};
 			if (asksAboutNextMonth(String(e.text ?? ""), typeof e.period === "string" ? e.period : void 0)) {
 				const position = nextMonthPosition({
-					freeToday: ctx.summary.netWorth.liquidAssets - ctx.summary.netWorth.cardDues - (ctx.summary.thisMonth.billsDue ?? 0),
+					freeToday: freeToSpend(ctx.summary.netWorth, ctx.summary.netWorth.cardDues) - (ctx.summary.thisMonth.billsDue ?? 0),
 					transactions: ctx.transactions,
 					schedules: ctx.recurring ?? [],
 					debts: ctx.debts,
@@ -7104,7 +7137,7 @@ function resolveCore(intent, ctx) {
 			const floor = emergencyFloor(ctx);
 			const dues = ctx.summary.netWorth.cardDues;
 			const billsDue = ctx.summary.thisMonth.billsDue ?? 0;
-			const free = liquid - dues - billsDue;
+			const free = freeToSpend(ctx.summary.netWorth, dues) - billsDue;
 			const headroom = free - floor;
 			const category = purchaseCategory(e);
 			const label = category ? getCat(category).label : void 0;
@@ -7127,6 +7160,7 @@ function resolveCore(intent, ctx) {
 					budget_left_after_purchase: signedMoney(lineLeft - e.amount, ctx, "left", "over")
 				} : label && annualOnly ? { budget_this_month: annualBudgetNote(label) } : label ? { budget_this_month: `no ${label} budget this month` } : {},
 				liquid_savings: netMoney(liquid, ctx),
+				...setAsideFact(ctx),
 				card_dues_to_pay: money(dues, ctx),
 				...billsDue > 0 ? { bills_still_due_this_month: money(billsDue, ctx) } : {},
 				free_to_spend_after_card_dues: signedMoney(free, ctx, "free", "short"),
@@ -8868,7 +8902,8 @@ function contextFromRows(rows) {
 			name: a.name,
 			kind: a.kind,
 			isArchived: a.isArchived,
-			isDefault: a.isDefault
+			isDefault: a.isDefault,
+			setAside: a.setAside
 		})),
 		channel: "whatsapp",
 		tz
