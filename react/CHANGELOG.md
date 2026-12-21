@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.154.3`** (consumer)
+> **Current production version: `v10.155.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -20,6 +20,61 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v4.1 | Two distinct meanings | (a) Internal adapter refactor on the vanilla shell; (b) the cloud / auth / multi-household ship that bound the React app to Supabase. Both kept under v4.1 because the second built directly on the first and nothing was deployed between them. |
 | v6.1 | **Never shipped** | Reserved for the 7-page port-out from v5 vanilla → React. The port-out actually landed split across v6.2 (the Friction-free signup release) and v6.3 (Content + module port-out completion). |
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
+
+---
+
+## v10.155 — Money set aside
+
+### v10.155.0 — Mark savings as money set aside, so "what we can spend" stops counting them *(2026-12-22)*
+
+Feature F1, owner decisions D1–D8 of 20 Dec 2026.
+
+**What a household sees**
+
+- A bank account, or a liquid manual asset such as an "Emergency fund", can be marked as **money set aside**. The form
+  asks "What is this account for?" with **Everyday spending** / **Money set aside**.
+- Set-aside money is left out of **Spendable now**, the free-to-spend figure on Net Worth and what Pip says you can
+  spend or afford ("not counting 5,000 you keep set aside"). It still counts in **net worth** and **Months covered**.
+  Accounts shows it on its own line, "Money set aside".
+- An existing account that looks like savings (for example "Savings" next to a "Joint" account) gets a one-time card:
+  "Is {name} money set aside? It would be kept out of Spendable now." with **Yes, set aside** / **No, it's for everyday
+  spending**. Nothing is marked for you.
+- Spending from a set-aside account is allowed and flagged: "Paid from money set aside" on the form, "Taken from money
+  set aside: {amount}" on the month. Card payment methods are not offered for it.
+
+**Decisions**
+
+- **D1** Set aside is a buffer: out of Spendable now and Pip's spend and afford answers; in net worth and Months
+  covered; on its own line.
+- **D2** Transfers into or out of a set-aside account never count toward Budgets' "Set aside this month" (Invest only).
+  Savings rate is unchanged.
+- **D3** Existing accounts stay unmarked (`null`, no backfill). You mark them yourself, plus one nudge per match.
+- **D4** Expenses from set-aside money are allowed and flagged, with no card methods.
+- **D5** A mark on bank accounts, not a new account kind.
+- **D6** Asked by purpose, never "Savings account" (in some countries that is the everyday account). The nudge uses
+  set-aside words; bare "savings" only when the household has another everyday bank account, so a lone "HDFC Savings"
+  is never nudged.
+- **D7** Automatic account picks skip set-aside accounts and fall back towards Cash in Hand: WhatsApp, the bank-text
+  reader, Pip capture, loan and EMI automation, alias matching. A set-aside account is used only when you name or
+  choose it. Income said with a kind word ("got 12 in bank") puts set-aside accounts last, never Cash.
+- **D8** The same choice on liquid manual assets (new ones start as "everyday").
+
+**Behaviour change.** Capture and Split pre-pick an everyday account when the household has no default account, and
+  never a set-aside one.
+
+**Migrations** (run in this order)
+
+- `20261221120000_f1_set_aside.sql`: nullable `set_aside boolean` on `accounts` and `assets`, with checks that only a
+  bank account and only a liquid asset can be `true`.
+- `20261221120100_f1_set_aside_auto_pick.sql`: `whatsapp_log_transaction` and `whatsapp_pay_loan` skip set-aside
+  accounts on automatic picks.
+- **Undo:** revert `120100` first (re-run those two functions from `20261109120600_q3a_activity_actor.sql`), then drop
+  the two checks and the two columns (commands in the header of `120000`).
+- **Schema ships before the app:** the forms always send `set_aside`, so the app against a database without the column
+  fails with PGRST204. Read-side mappers omit the field when the row lacks it.
+
+Tests: `f1SetAside.test.ts` (F1-MAP, F1-NW, F1-PICK, F1-MODE, F1-FORM, F1-ASSET, F1-NUDGE, F1-FLOW, F1-PIP, F1-NWP,
+F1-RUN, F1-GLO), `q5AppCorrectness.test.ts` (Q5-005-SA), `f1-set-aside.spec.ts` (F1-E2E-001..004).
 
 ---
 
