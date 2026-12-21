@@ -314,3 +314,57 @@ describe('F1 forms', () => {
     expect(assetSetAsideFor('long', false)).toBeNull();
   });
 });
+
+describe('F1 one-time nudge (nudgeCandidate)', () => {
+  const bank = (id: string, name: string, extra: Partial<Account> = {}): Account =>
+    ({ id, kind: 'bank', name, currency: 'GBP', openingBalance: 0, ...extra }) as Account;
+
+  it('F1-NUDGE-001: Joint + Savings nudges Savings', async () => {
+    const { nudgeCandidate } = await import('../setAsideNudge');
+    expect(nudgeCandidate([bank('a', 'Joint'), bank('b', 'Savings')])?.id).toBe('b');
+  });
+
+  it('F1-NUDGE-002: two "Savings" accounts get no nudge (India-style household)', async () => {
+    const { nudgeCandidate } = await import('../setAsideNudge');
+    expect(nudgeCandidate([bank('a', 'HDFC Savings'), bank('b', 'SBI Savings')])).toBeNull();
+  });
+
+  it('F1-NUDGE-003: a lone "HDFC Savings" gets no nudge', async () => {
+    const { nudgeCandidate } = await import('../setAsideNudge');
+    expect(nudgeCandidate([bank('a', 'HDFC Savings')])).toBeNull();
+  });
+
+  it('F1-NUDGE-004: "ING Spaarrekening" alone nudges, and set-aside words need no other account', async () => {
+    const { nudgeCandidate } = await import('../setAsideNudge');
+    expect(nudgeCandidate([bank('a', 'ING Spaarrekening')])?.id).toBe('a');
+    expect(nudgeCandidate([bank('a', 'Emergency fund')])?.id).toBe('a');
+    expect(nudgeCandidate([bank('a', 'Post Office ISA')])?.id).toBe('a');
+    expect(nudgeCandidate([bank('a', 'SBI RD')])?.id).toBe('a');
+  });
+
+  it('F1-NUDGE-005: an account already answered (true or false), archived, or not a bank never nudges', async () => {
+    const { nudgeCandidate } = await import('../setAsideNudge');
+    expect(nudgeCandidate([bank('a', 'Joint'), bank('b', 'Savings', { setAside: false })])).toBeNull();
+    expect(nudgeCandidate([bank('a', 'Joint'), bank('b', 'Savings', { setAside: true })])).toBeNull();
+    expect(nudgeCandidate([bank('a', 'Joint'), bank('b', 'Savings', { isArchived: true })])).toBeNull();
+    expect(nudgeCandidate([bank('a', 'Joint'), { ...bank('b', 'Emergency card'), kind: 'credit_card' } as Account])).toBeNull();
+    // An archived "Joint" does not count as the "other" everyday account.
+    expect(nudgeCandidate([bank('a', 'Joint', { isArchived: true }), bank('b', 'Savings')])).toBeNull();
+  });
+
+  it('F1-NUDGE-006: "Fundraising" and lowercase fd/isa/rd inside words never match', async () => {
+    const { nudgeCandidate } = await import('../setAsideNudge');
+    expect(nudgeCandidate([bank('a', 'Fundraising')])).toBeNull();
+    expect(nudgeCandidate([bank('a', 'Visa fd')])).toBeNull();
+    expect(nudgeCandidate([bank('a', 'Bufferin')])).toBeNull();
+  });
+
+  it('F1-NUDGE-007: oldest account first, by createdAt', async () => {
+    const { nudgeCandidate } = await import('../setAsideNudge');
+    const list = [
+      bank('new', 'Rainy day', { createdAt: '2026-03-01T00:00:00Z' }),
+      bank('old', 'Buffer', { createdAt: '2026-01-01T00:00:00Z' }),
+    ];
+    expect(nudgeCandidate(list)?.id).toBe('old');
+  });
+});
