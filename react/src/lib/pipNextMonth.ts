@@ -71,8 +71,13 @@ export function nextMonthPosition(input: {
     available: round(input.freeToday + income - bills - loans) };
 }
 
+/** v10.155.0 (F1) — the clause Pip adds when money is set aside: those savings are not in the free figure. */
+export function setAsideClause(amount: string): string {
+  return `not counting ${amount} you keep set aside`;
+}
+
 /** The answer, verdict first, with what it assumed. */
-export function nextMonthReply(price: number, p: NextMonthPosition, money: (n: number) => string): string {
+export function nextMonthReply(price: number, p: NextMonthPosition, money: (n: number) => string, setAside = 0): string {
   const yes = p.available >= price;
   const income = p.incomeBasis === 'schedules' ? `your scheduled income of ${money(p.income)}`
     : p.incomeBasis === 'last month' ? `income like last month's, ${money(p.income)}`
@@ -80,7 +85,7 @@ export function nextMonthReply(price: number, p: NextMonthPosition, money: (n: n
   const lines = [
     yes ? `Yes, it looks affordable next month.` : `Not comfortably next month.`,
     `Next month you would have about ${money(p.available)} after bills and loan payments, so ${money(price)} ${yes ? `leaves about ${money(p.available - price)}` : `is ${money(price - p.available)} more than that`}.`,
-    `That assumes ${income} arrives, ${money(p.bills)} of scheduled bills and ${money(p.loans)} of loan payments, and the ${money(p.freeToday)} free today stays put.`,
+    `That assumes ${income} arrives, ${money(p.bills)} of scheduled bills and ${money(p.loans)} of loan payments, and the ${money(p.freeToday)} free today stays put${setAside > 0 ? `, ${setAsideClause(money(setAside))}` : ''}.`,
   ];
   return lines.join(' ');
 }

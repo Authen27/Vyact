@@ -44,7 +44,7 @@ import type { EarlierTurn } from './askVyactLlm';
 import { resolveEntryChange, entryAcknowledgement, entryDay, wantsEntryList, entryListReply } from './pipEntry';
 import { goalPlan, goalReply, spanWords } from './pipGoal';
 import { dailyAllowanceReply, wantsDailyAllowance } from './pipDaily';
-import { asksAboutNextMonth, nextMonthPosition, nextMonthReply } from './pipNextMonth';
+import { asksAboutNextMonth, nextMonthPosition, nextMonthReply, setAsideClause } from './pipNextMonth';
 import { isMaterialChange } from './materialChange';
 import { FIXED_COMMITMENTS, loanPaymentsReply, missingDebtReply, payingLoans, payoffPlanReply, wantsPayoffPlan } from './pipLoans';
 import { resolveConfiguredModelCall } from './askVyactModelCall';
@@ -728,9 +728,15 @@ const BASIS_FORECASTS = new Set(['forecast.affordability', 'forecast.runway', 'f
  * a forecast on 12 days of entries that never said so, an affordability answer that never said what it assumed, and
  * a "say it more simply" answered in five sentences. The sentence added here uses only figures the app computed.
  */
-function withRequiredStatements(reply: string, intent: IntentResult, result: ResolveResult, ctx: AssistantContext): string {
+export function withRequiredStatements(reply: string, intent: IntentResult, result: ResolveResult, ctx: AssistantContext): string {
   let out = reply;
   if (intent.entities.simpler) out = firstSentences(out, 3);
+  // v10.155.0 (F1) — what can we spend / can I afford: the free figure leaves money set aside out, and the reply says so.
+  const held = ctx.summary.netWorth.setAsideHeld ?? 0;
+  if (held > 0 && (intent.id === 'forecast.affordability' || intent.id === 'interpret.status') && result.facts && 'free_to_spend_after_card_dues' in result.facts) {
+    const clause = setAsideClause(money(held, ctx));
+    if (!out.includes(clause)) out = `${out.trimEnd()} That is ${clause}.`;
+  }
   if (BASIS_FORECASTS.has(intent.id) && result.facts) {
     const b = basisOf(ctx);
     const thin = b.partialMonthOnly || !(b.monthsConsidered > 0);
@@ -2224,7 +2230,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
           baseCurrency: ctx.baseCurrency, rates: ctx.rates, thisMonth: nowMonthKey(ctx.tz) });
         return { kind: 'forecast', outcome: 'next_month_afford', facts: {},
           analysis: ["Took today's free cash", "Added next month's expected income", "Took off next month's bills and loan payments"],
-          vars: { message: nextMonthReply(Math.round(e.amount), position, n => money(n, ctx)) } };
+          vars: { message: nextMonthReply(Math.round(e.amount), position, n => money(n, ctx), ctx.summary.netWorth.setAsideHeld ?? 0) } };
       }
       // W5 (P3): affordability is checked against THIS month's budget and the money free today.
       // A purchase in another month ("in December") is not answered with this month's figures.

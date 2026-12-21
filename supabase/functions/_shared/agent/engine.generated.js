@@ -4594,14 +4594,18 @@ function nextMonthPosition(input) {
 		available: round(input.freeToday + income - bills - loans)
 	};
 }
+/** v10.155.0 (F1) — the clause Pip adds when money is set aside: those savings are not in the free figure. */
+function setAsideClause(amount) {
+	return `not counting ${amount} you keep set aside`;
+}
 /** The answer, verdict first, with what it assumed. */
-function nextMonthReply(price, p, money) {
+function nextMonthReply(price, p, money, setAside = 0) {
 	const yes = p.available >= price;
 	const income = p.incomeBasis === "schedules" ? `your scheduled income of ${money(p.income)}` : p.incomeBasis === "last month" ? `income like last month's, ${money(p.income)}` : "no income (none is scheduled and last month had none)";
 	return [
 		yes ? `Yes, it looks affordable next month.` : `Not comfortably next month.`,
 		`Next month you would have about ${money(p.available)} after bills and loan payments, so ${money(price)} ${yes ? `leaves about ${money(p.available - price)}` : `is ${money(price - p.available)} more than that`}.`,
-		`That assumes ${income} arrives, ${money(p.bills)} of scheduled bills and ${money(p.loans)} of loan payments, and the ${money(p.freeToday)} free today stays put.`
+		`That assumes ${income} arrives, ${money(p.bills)} of scheduled bills and ${money(p.loans)} of loan payments, and the ${money(p.freeToday)} free today stays put${setAside > 0 ? `, ${setAsideClause(money(setAside))}` : ""}.`
 	].join(" ");
 }
 // react/src/lib/materialChange.ts
@@ -5506,6 +5510,11 @@ const BASIS_FORECASTS = /* @__PURE__ */ new Set([
 function withRequiredStatements(reply, intent, result, ctx) {
 	let out = reply;
 	if (intent.entities.simpler) out = firstSentences(out, 3);
+	const held = ctx.summary.netWorth.setAsideHeld ?? 0;
+	if (held > 0 && (intent.id === "forecast.affordability" || intent.id === "interpret.status") && result.facts && "free_to_spend_after_card_dues" in result.facts) {
+		const clause = setAsideClause(money(held, ctx));
+		if (!out.includes(clause)) out = `${out.trimEnd()} That is ${clause}.`;
+	}
 	if (BASIS_FORECASTS.has(intent.id) && result.facts) {
 		const b = basisOf(ctx);
 		const thin = b.partialMonthOnly || !(b.monthsConsidered > 0);
@@ -7128,7 +7137,7 @@ function resolveCore(intent, ctx) {
 						"Added next month's expected income",
 						"Took off next month's bills and loan payments"
 					],
-					vars: { message: nextMonthReply(Math.round(e.amount), position, (n) => money(n, ctx)) }
+					vars: { message: nextMonthReply(Math.round(e.amount), position, (n) => money(n, ctx), ctx.summary.netWorth.setAsideHeld ?? 0) }
 				};
 			}
 			if (!asksAboutNow(e, ctx)) return needsPeriod("forecast", statedPeriod(e), "this month: a purchase is checked against this month's budget and the money free today");

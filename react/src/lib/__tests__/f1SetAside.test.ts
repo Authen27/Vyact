@@ -1,13 +1,14 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect } from 'vitest';
 import { mapCloudRow, accountToRow, assetToRow } from '../supabaseAdapter';
-import { computeNetWorth, cardDues, freeToSpend } from '../netWorth';
+import { computeNetWorth, cardDues, freeToSpend, cashAvailableView } from '../netWorth';
+import { nextMonthReply } from '../pipNextMonth';
 import { accountsSummary, isCardMode } from '../accountsView';
 import { computeAccountBalance } from '../accountBalance';
 import { convert } from '../format';
 import { essentialRunway } from '../essentialRunway';
 import { buildSafeSummary } from '../aiSummary';
-import { resolve, type AssistantContext } from '../askVyactBackend';
+import { resolve, withRequiredStatements, type AssistantContext } from '../askVyactBackend';
 import type { IntentResult } from '../askVyactIntents';
 import { METRIC } from '../glossary';
 import { isAutoPickable, preferredAccount } from '../accounts';
@@ -424,5 +425,58 @@ describe('F1 spending from money set aside', () => {
     expect(moneyFlow(ledger, '2026-12-01', '2026-12-31', 'EUR', {}).fromSetAside).toBe(0);
     const archived = { ...saver, isArchived: true } as Account;
     expect(moneyFlow(ledger, '2026-12-01', '2026-12-31', 'EUR', {}, [archived]).fromSetAside).toBe(50);
+  });
+});
+
+describe('F1 Pip reply clause and Net Worth tile (Task 7)', () => {
+  const profile = { baseCurrency: 'GBP', household: 'couple', language: 'en' } as unknown as Profile;
+  const rates = { GBP: 1 };
+  const everyday = { id: 'jt', kind: 'bank', name: 'Joint', currency: 'GBP', openingBalance: 4000, setAside: false } as Account;
+  const saver = { id: 'sv', kind: 'bank', name: 'Saver', currency: 'GBP', openingBalance: 1350, setAside: true } as Account;
+  const intent = (id: string, entities: Record<string, unknown> = {}) =>
+    ({ id, bucket: 'interpret', confidence: 0.9, entities: { text: 'test question', ...entities } }) as unknown as IntentResult;
+  const ctxOf = (accounts: Account[]) => {
+    const summary = buildSafeSummary([], [], [], [], [], profile, rates, accounts);
+    return { summary, transactions: [], budgets: [], goals: [], debts: [], assets: [], accounts, recurring: [], profile,
+      rates, baseCurrency: 'GBP' } as unknown as AssistantContext;
+  };
+  const CLAUSE = 'not counting £1,350 you keep set aside';
+
+  it('F1-PIP-002b: the spend / afford / next-month replies say what is set aside; with none they are untouched', () => {
+    const ctx = ctxOf([everyday, saver]);
+    const status = resolve(intent('interpret.status', { text: 'what can we spend' }), ctx);
+    expect(withRequiredStatements('You have £4,000 free.', intent('interpret.status'), status, ctx)).toContain(CLAUSE);
+    const afford = resolve(intent('forecast.affordability', { amount: 100, text: 'can I afford 100' }), ctx);
+    expect(withRequiredStatements('Yes.', intent('forecast.affordability'), afford, ctx)).toContain(CLAUSE);
+    const next = resolve(intent('forecast.affordability', { amount: 100, text: 'can I afford 100 next month?' }), ctx);
+    expect(String((next.vars as Record<string, string>).message)).toContain(CLAUSE);
+    // Not repeated when the reply already says it, and not added to other answers.
+    const said = `You have £4,000 free, ${CLAUSE}.`;
+    expect(withRequiredStatements(said, intent('interpret.status'), status, ctx)).toBe(said);
+    const runway = resolve(intent('forecast.runway'), ctx);
+    expect(withRequiredStatements('About 3 months.', intent('forecast.runway'), runway, ctx)).not.toContain('set aside');
+    // Nothing set aside: byte-identical.
+    const plain = ctxOf([everyday, { ...saver, setAside: null } as Account]);
+    const plainStatus = resolve(intent('interpret.status'), plain);
+    expect(withRequiredStatements('You have £5,350 free.', intent('interpret.status'), plainStatus, plain)).toBe('You have £5,350 free.');
+    const plainNext = resolve(intent('forecast.affordability', { amount: 100, text: 'can I afford 100 next month?' }), plain);
+    expect(String((plainNext.vars as Record<string, string>).message)).not.toContain('set aside');
+    expect(nextMonthReply(100, { freeToday: 10, income: 0, incomeBasis: 'none', bills: 0, loans: 0, available: 10 } as never, n => `£${n}`))
+      .toBe(nextMonthReply(100, { freeToday: 10, income: 0, incomeBasis: 'none', bills: 0, loans: 0, available: 10 } as never, n => `£${n}`, 0));
+  });
+
+  it('F1-NWP-001: Net Worth "Cash available" is the everyday figure, but its cushion tone still reads the total', () => {
+    const p = computeNetWorth({ assets: [], accounts: [everyday, saver], debts: [], transactions: [] }, 'GBP', rates);
+    const v = cashAvailableView(p, cardDues(p));
+    expect(v.everyday).toBe(4000);
+    expect(v.setAside).toBe(1350);
+    expect(v.toneBase).toBe(5350);
+    expect(v.free).toBe(freeToSpend(p, cardDues(p)));
+    // With a typical month of 800: everyday 4000 < 6 × 800 (not "good"), the total 5350 ≥ 6 × 800 only counts if the tone reads it.
+    expect(v.toneBase >= 800 * 6).toBe(true);
+    expect(v.everyday >= 800 * 6).toBe(false);
+    // Nothing set aside: the same figure both ways.
+    const q = computeNetWorth({ assets: [], accounts: [everyday], debts: [], transactions: [] }, 'GBP', rates);
+    expect(cashAvailableView(q, 0)).toMatchObject({ everyday: 4000, setAside: 0, toneBase: 4000 });
   });
 });

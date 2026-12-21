@@ -123,6 +123,22 @@ export function freeToSpend(projection: Pick<NetWorthProjection, 'liquidAssets' 
   return round2(projection.liquidAssets - projection.setAsideHeld - dues);
 }
 
+/**
+ * v10.155.0 (F1) — what the Cash available tile (Net Worth) shows. The VALUE is the everyday figure (money set aside
+ * left out), while the cushion TONE keeps reading the total including set-aside money (`toneBase`): the 6-month cushion
+ * is the household's whole liquid money, the same figure Months covered uses (builder's call in the spec).
+ */
+export function cashAvailableView(
+  projection: Pick<NetWorthProjection, 'liquidAssets' | 'setAsideHeld'>, dues: number,
+): { everyday: number; setAside: number; free: number; toneBase: number } {
+  return {
+    everyday: round2(projection.liquidAssets - projection.setAsideHeld),
+    setAside: projection.setAsideHeld,
+    free: freeToSpend(projection, dues),
+    toneBase: projection.liquidAssets,
+  };
+}
+
 /** A liquid asset row that is money set aside (F1): a set-aside bank account, or a set-aside liquid manual asset. */
 function isSetAsideRow(r: NetWorthProjection['assetRows'][number]): boolean {
   if (r.liquidity !== 'liquid') return false;
