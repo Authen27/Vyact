@@ -5512,8 +5512,13 @@ function withRequiredStatements(reply, intent, result, ctx) {
 	if (intent.entities.simpler) out = firstSentences(out, 3);
 	const held = ctx.summary.netWorth.setAsideHeld ?? 0;
 	if (held > 0 && (intent.id === "forecast.affordability" || intent.id === "interpret.status") && result.facts && "free_to_spend_after_card_dues" in result.facts) {
-		const clause = setAsideClause(money(held, ctx));
-		if (!out.includes(clause)) out = `${out.trimEnd()} That is ${clause}.`;
+		const amount = money(held, ctx);
+		const clause = setAsideClause(amount);
+		const says = (t) => t.includes(clause) || t.includes(amount) && /set aside/i.test(t);
+		if (!says(out)) {
+			if (intent.entities.simpler) out = firstSentences(out, 2);
+			if (!says(out)) out = `${out.trimEnd()} That is ${clause}.`;
+		}
 	}
 	if (BASIS_FORECASTS.has(intent.id) && result.facts) {
 		const b = basisOf(ctx);

@@ -732,10 +732,17 @@ export function withRequiredStatements(reply: string, intent: IntentResult, resu
   let out = reply;
   if (intent.entities.simpler) out = firstSentences(out, 3);
   // v10.155.0 (F1) — what can we spend / can I afford: the free figure leaves money set aside out, and the reply says so.
+  // Not repeated when the reply already says it, in the exact words or its own ("£1,350 of that is set aside").
+  // "Say it more simply" keeps three sentences, so the clause takes one of them.
   const held = ctx.summary.netWorth.setAsideHeld ?? 0;
   if (held > 0 && (intent.id === 'forecast.affordability' || intent.id === 'interpret.status') && result.facts && 'free_to_spend_after_card_dues' in result.facts) {
-    const clause = setAsideClause(money(held, ctx));
-    if (!out.includes(clause)) out = `${out.trimEnd()} That is ${clause}.`;
+    const amount = money(held, ctx);
+    const clause = setAsideClause(amount);
+    const says = (t: string) => t.includes(clause) || (t.includes(amount) && /set aside/i.test(t));
+    if (!says(out)) {
+      if (intent.entities.simpler) out = firstSentences(out, 2);
+      if (!says(out)) out = `${out.trimEnd()} That is ${clause}.`;
+    }
   }
   if (BASIS_FORECASTS.has(intent.id) && result.facts) {
     const b = basisOf(ctx);

@@ -440,6 +440,8 @@ describe('F1 Pip reply clause and Net Worth tile (Task 7)', () => {
     return { summary, transactions: [], budgets: [], goals: [], debts: [], assets: [], accounts, recurring: [], profile,
       rates, baseCurrency: 'GBP' } as unknown as AssistantContext;
   };
+  const plainCtx = () => ctxOf([everyday, { ...saver, setAside: null } as Account]);
+  const plainResolved = () => resolve(intent('interpret.status'), plainCtx());
   const CLAUSE = 'not counting £1,350 you keep set aside';
 
   it('F1-PIP-002b: the spend / afford / next-month replies say what is set aside; with none they are untouched', () => {
@@ -455,9 +457,18 @@ describe('F1 Pip reply clause and Net Worth tile (Task 7)', () => {
     expect(withRequiredStatements(said, intent('interpret.status'), status, ctx)).toBe(said);
     const runway = resolve(intent('forecast.runway'), ctx);
     expect(withRequiredStatements('About 3 months.', intent('forecast.runway'), runway, ctx)).not.toContain('set aside');
+    // A reply that already says it in its own words gets no duplicate clause.
+    const para = 'You have £4,000 free. £1,350 of your savings is set aside.';
+    expect(withRequiredStatements(para, intent('interpret.status'), status, ctx)).toBe(para);
+    // "Say it more simply" keeps three sentences at most, and the clause is one of them.
+    const long = 'First one. Second one. Third one. Fourth one.';
+    const simple = withRequiredStatements(long, intent('interpret.status', { simpler: true }), status, ctx);
+    expect(simple).toContain(CLAUSE);
+    expect(simple.split(/(?<=\.)\s+/)).toHaveLength(3);
+    expect(withRequiredStatements(long, intent('interpret.status', { simpler: true }), plainResolved(), plainCtx())).toBe('First one. Second one. Third one.');
     // Nothing set aside: byte-identical.
-    const plain = ctxOf([everyday, { ...saver, setAside: null } as Account]);
-    const plainStatus = resolve(intent('interpret.status'), plain);
+    const plain = plainCtx();
+    const plainStatus = plainResolved();
     expect(withRequiredStatements('You have £5,350 free.', intent('interpret.status'), plainStatus, plain)).toBe('You have £5,350 free.');
     const plainNext = resolve(intent('forecast.affordability', { amount: 100, text: 'can I afford 100 next month?' }), plain);
     expect(String((plainNext.vars as Record<string, string>).message)).not.toContain('set aside');
