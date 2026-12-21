@@ -15,7 +15,7 @@ import { IdbDriver, setDriverForTests } from '../sync/outbox';
 import { CACHE_EPOCH } from '../cacheInvalidation';
 import ls from '../localStorageCompat';
 import { useStore } from '../../store';
-import { defaultProfile } from '../../store/slices/dataSlice';
+import { defaultProfile, resetProfileReloadForTests } from '../../store/slices/dataSlice';
 
 vi.mock('../supabase', () => ({ isCloudEnabled: () => false, supabase: null }));
 
@@ -101,6 +101,17 @@ describe('2 · the hybrid adapter: a saved name sticks the first time', () => {
     vi.spyOn(adapter.cloud, 'getProfile').mockRejectedValue(new Error('Auth session missing!'));
     expect((await adapter.getProfile(hid))?.name).toBe('Rowan Testwell');
   });
+  it('PN-15442-010 · the queued save lands while the cloud read is in flight → the old cloud copy still does not win', async () => {
+    await adapter.cache.updateProfile(hid, PROFILE);
+    await adapter.updateProfile(hid, { name: 'Rowan Newname' });
+    // The read started before the write landed (old name), and the flush acked the op meanwhile.
+    vi.spyOn(adapter.cloud, 'getProfile').mockImplementation(async () => {
+      await driver.transaction(rows => rows.clear());
+      return PROFILE;
+    });
+    expect((await adapter.getProfile(hid))?.name).toBe('Rowan Newname');
+    expect((await adapter.cache.getProfile(hid))?.name).toBe('Rowan Newname');
+  });
 });
 
 describe('store: the name is never blanked by a load that found no profile, and is read again', () => {
@@ -118,7 +129,7 @@ describe('store: the name is never blanked by a load that found no profile, and 
     useStore.setState({ ...useStore.getInitialState(), cloudEnabled: true, currentHouseholdId: 'house-1',
       recordNetWorthSnapshot: vi.fn().mockResolvedValue(undefined) });
   });
-  afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
+  afterEach(() => { resetProfileReloadForTests(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
   it('PN-15442-007 · refresh with no profile keeps the name on screen', async () => {
     const a = fakeAdapter(async () => null);
@@ -145,5 +156,27 @@ describe('store: the name is never blanked by a load that found no profile, and 
     const patch = a.updateProfile.mock.calls[0][1] as Partial<Profile>;
     expect(patch).toEqual({ baseCurrency: 'EUR', household: 'couple' });
     expect(patch).not.toHaveProperty('name');
+  });
+  it('PN-15442-011 · saving the name with no device copy yet keeps the email and currency on screen', async () => {
+    const a = fakeAdapter(async () => null);
+    // The device has no profile (post-sign-in): the cache answers its fallback — empty email, USD.
+    a.updateProfile.mockImplementation(async (_h: string, p: Partial<Profile>) => ({ ...defaultProfile, email: '', baseCurrency: 'USD', ...p }));
+    useStore.setState({ adapter: a as never, session: session('alice'),
+      profile: { ...PROFILE, baseCurrency: 'GBP' } });
+    await useStore.getState().updateProfile({ name: 'Rowan Newname' });
+    const p = useStore.getState().profile;
+    expect(p.name).toBe('Rowan Newname');
+    expect(p.email).toBe('rowan@example.com');
+    expect(p.baseCurrency).toBe('GBP');
+  });
+  it('PN-15442-012 · at most one re-read timer is pending at a time', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const a = fakeAdapter(async () => null);
+    useStore.setState({ adapter: a as never, session: session('alice'), profile: PROFILE });
+    await useStore.getState().refresh();
+    await useStore.getState().refresh();
+    expect(a.getProfile).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(a.getProfile).toHaveBeenCalledTimes(3);   // one timer, one re-read — not two
   });
 });

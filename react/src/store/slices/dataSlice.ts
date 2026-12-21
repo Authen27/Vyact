@@ -145,6 +145,16 @@ let refreshSeq = 0;
 // still be settling). The next session event, or a short timer, reads the profile once more.
 let profileReloadPending = false;
 const PROFILE_RELOAD_DELAY_MS = 1500;
+let profileReloadTimer: ReturnType<typeof setTimeout> | null = null;
+function clearProfileReloadTimer(): void {
+  if (profileReloadTimer) clearTimeout(profileReloadTimer);
+  profileReloadTimer = null;
+}
+/** Test hook: forget a pending profile re-read (module state outlives a store reset). */
+export function resetProfileReloadForTests(): void {
+  clearProfileReloadTimer();
+  profileReloadPending = false;
+}
 
 /** The person-level fields the screen keeps when a load found no profile — never blanked to defaults. */
 function keepPersonFields(p: Profile): Partial<Profile> {
@@ -373,7 +383,10 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
       ? { ...defaultProfile, ...profile, educationProgress: profile.educationProgress ?? readLocalEducationProgress() }
       : { ...defaultProfile, ...keepPersonFields(started.profile), educationProgress: readLocalEducationProgress() };
     profileReloadPending = !profile && get().cloudEnabled && Boolean(get().session);
-    if (profileReloadPending) setTimeout(() => { void get().reloadProfileIfPending(); }, PROFILE_RELOAD_DELAY_MS);
+    // At most one re-read timer at a time (a burst of refreshes schedules one).
+    if (profileReloadPending && !profileReloadTimer) {
+      profileReloadTimer = setTimeout(() => { profileReloadTimer = null; void get().reloadProfileIfPending(); }, PROFILE_RELOAD_DELAY_MS);
+    }
     // v10.148.0 (M1) — with no choice made, the currency's own system (INR → lakh/crore).
     const overlaidNs = readNumberSystemPref(currentHouseholdId) ?? defaultNumberSystem(baseProfile.baseCurrency);
     const mergedProfile = { ...baseProfile, numberSystem: overlaidNs };
@@ -437,6 +450,7 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
     try { profile = await adapter.getProfile(currentHouseholdId); } catch (e) { expected(e, 'refresh:profileReload'); }
     if (!profile) return;                       // still not readable: the next session event tries again
     profileReloadPending = false;
+    clearProfileReloadTimer();
     // A household switch (commit drops it), or the person's own edit meanwhile, wins.
     if (get().profile !== before) return;
     const base = { ...defaultProfile, ...profile, educationProgress: profile.educationProgress ?? readLocalEducationProgress() };
@@ -720,9 +734,9 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
       const { numberSystem: _ns, ...rest } = patch;
       cloudPatch = rest;
     }
-    const next = Object.keys(cloudPatch).length
-      ? await adapter.updateProfile(currentHouseholdId, cloudPatch)
-      : profile;
+    // v10.154.2 — the screen takes only the patch sent (below), not the adapter's answer: with no device
+    // copy yet (just after sign-in) that answer is built on fallbacks (empty email, USD).
+    if (Object.keys(cloudPatch).length) await adapter.updateProfile(currentHouseholdId, cloudPatch);
     // Household Type / base currency are HOUSEHOLD-level fields, not user-profile
     // fields — persist them to the household record itself via updateHousehold,
     // not just the profile blob. supabaseAdapter.updateProfile already writes
@@ -737,7 +751,7 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
         ...(patch.baseCurrency !== undefined ? { baseCurrency: patch.baseCurrency } : {}),
       });
     }
-    const merged = { ...profile, ...next, ...(nsOverride ? { numberSystem: nsOverride } : {}) };
+    const merged = { ...profile, ...cloudPatch, ...(nsOverride ? { numberSystem: nsOverride } : {}) };
     // Keep the in-memory households list in sync so the drawer's "· {currency}"
     // label / type badge updates immediately instead of staying stale until the
     // next full reload.

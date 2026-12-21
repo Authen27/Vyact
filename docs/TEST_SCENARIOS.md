@@ -25,7 +25,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1806 passing deterministic cases in 212 files. Zero failed, skipped or TODO cases at generation.**
+**1809 passing deterministic cases in 212 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
@@ -39,7 +39,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | react | storage-integration | available | 28 |
 | react | store-integration | available | 77 |
 | react | store-integration | conditional | 44 |
-| react | unit | available | 552 |
+| react | unit | available | 555 |
 | react | unit | conditional | 432 |
 | react | unit | infrastructure | 2 |
 
@@ -179,7 +179,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/postAuth.test.ts](../react/src/lib/__tests__/postAuth.test.ts) | Marketing funnel and auth landing | unit | available | 3 |
 | [react/src/lib/__tests__/prepareAiCallSql.test.ts](../react/src/lib/__tests__/prepareAiCallSql.test.ts) | AI usage metering SQL | sql-integration | conditional | 15 |
 | [react/src/lib/__tests__/privacyCompliance.test.tsx](../react/src/lib/__tests__/privacyCompliance.test.tsx) | Privacy and consent in the app (T4b) | contract-unit | available | 9 |
-| [react/src/lib/__tests__/profileName15442.test.ts](../react/src/lib/__tests__/profileName15442.test.ts) | Formatting and structured content | unit | available | 9 |
+| [react/src/lib/__tests__/profileName15442.test.ts](../react/src/lib/__tests__/profileName15442.test.ts) | Formatting and structured content | unit | available | 12 |
 | [react/src/lib/__tests__/publicPages.test.ts](../react/src/lib/__tests__/publicPages.test.ts) | Formatting and structured content | unit | available | 32 |
 | [react/src/lib/__tests__/pulseBudget.test.ts](../react/src/lib/__tests__/pulseBudget.test.ts) | Money model | unit | available | 3 |
 | [react/src/lib/__tests__/pulseContentSql.test.ts](../react/src/lib/__tests__/pulseContentSql.test.ts) | Pulse content unpublished SQL | sql-integration | conditional | 2 |

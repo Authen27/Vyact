@@ -454,11 +454,15 @@ export class HybridAdapter implements DataAdapter {
     // Try cloud first for source of truth, fall back to cache. The cloud adapter throws when it could
     // not read (no session yet, a failed select) — that, not null, is what sends us to the cache.
     try {
+      // v10.154.2 — a profile change still queued here wins over the cloud's older copy. Read the queue
+      // before AND after the cloud read: a flush can land and ack the change while the read is in flight,
+      // and the read may still carry the old value.
+      const owner = await this.ownerForWrite();
+      const before = await outbox.pendingProfilePatch(owner, householdId);
       const cloud = await this.cloud.getProfile(householdId);
       if (cloud) {
-        // v10.154.2 — a profile change still queued here wins over the cloud's older copy.
-        const pending = await outbox.pendingProfilePatch(await this.ownerForWrite(), householdId);
-        const current = pending ? { ...cloud, ...pending } as Profile : cloud;
+        const after = await outbox.pendingProfilePatch(owner, householdId);
+        const current = (before || after) ? { ...cloud, ...before, ...after } as Profile : cloud;
         await this.cache.updateProfile(householdId, current);
         return current;
       }
