@@ -1,4 +1,5 @@
 import type { Account } from '../types';
+import { accountPurposeFields } from './accountsView';
 
 // F1 (v10.155.0) — the one-time "Is {name} money set aside?" card on Accounts. Pure: no store, no dates.
 
@@ -8,7 +9,8 @@ export const SET_ASIDE_WORDS = [
   'recurring deposit', 'fixed deposit', 'sparkonto', 'livret', 'épargne',
 ] as const;
 
-const BOUNDARY = (body: string, flags: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${body})(?![\\p{L}\\p{N}])`, `u${flags}`);
+// No look-behind: Safari before 16.4 throws on it at import. A consumed leading character does the same job for test().
+const BOUNDARY = (body: string, flags: string) => new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${body})(?![\\p{L}\\p{N}])`, `u${flags}`);
 const CASE_SENSITIVE = new Set<string>(['ISA', 'RD', 'FD']);
 const WORDS_INSENSITIVE = BOUNDARY(SET_ASIDE_WORDS.filter(w => !CASE_SENSITIVE.has(w)).join('|'), 'i');
 const WORDS_UPPER = BOUNDARY(SET_ASIDE_WORDS.filter(w => CASE_SENSITIVE.has(w)).join('|'), '');
@@ -31,4 +33,14 @@ export function nudgeCandidate(accounts: Account[]): Account | null {
   return ordered.find(a =>
     a.setAside == null
     && (hasSetAsideWord(a.name) || (SAVINGS.test(a.name) && banks.some(o => o.id !== a.id && plain(o))))) ?? null;
+}
+
+/**
+ * The account patch for either answer. "Yes" goes through the same rule as the form: card modes are dropped and a
+ * non-card mode is kept, so a set-aside account never carries card methods.
+ */
+export function nudgeAnswerPatch(a: Account, setAside: boolean, baseCurrency: string): Partial<Account> & { id: string } {
+  if (!setAside) return { id: a.id, setAside: false };
+  const f = accountPurposeFields(a.kind, true, a.paymentModes ?? [], a.currency || baseCurrency);
+  return { id: a.id, setAside: true, paymentModes: f.paymentModes };
 }

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect } from 'vitest';
 import { mapCloudRow, accountToRow, assetToRow } from '../supabaseAdapter';
 import { computeNetWorth, cardDues, freeToSpend } from '../netWorth';
-import { accountsSummary } from '../accountsView';
+import { accountsSummary, isCardMode } from '../accountsView';
 import { computeAccountBalance } from '../accountBalance';
 import { convert } from '../format';
 import { essentialRunway } from '../essentialRunway';
@@ -366,5 +366,32 @@ describe('F1 one-time nudge (nudgeCandidate)', () => {
       bank('old', 'Buffer', { createdAt: '2026-01-01T00:00:00Z' }),
     ];
     expect(nudgeCandidate(list)?.id).toBe('old');
+  });
+});
+
+describe('F1 nudge answer + regexp portability', () => {
+  const acct = (extra: Partial<Account> = {}): Account =>
+    ({ id: 'a', kind: 'bank', name: 'Savings', currency: 'GBP', openingBalance: 0, ...extra }) as Account;
+
+  it('F1-NUDGE-008: "Yes" drops card modes and falls back to a non-card mode', async () => {
+    const { nudgeAnswerPatch } = await import('../setAsideNudge');
+    const patch = nudgeAnswerPatch(acct({ paymentModes: ['debit_card', 'net_banking'] }), true, 'GBP');
+    expect(patch).toEqual({ id: 'a', setAside: true, paymentModes: ['net_banking'] });
+    const only = nudgeAnswerPatch(acct({ paymentModes: ['debit_card'] }), true, 'GBP');
+    expect(only.setAside).toBe(true);
+    expect(only.paymentModes?.some(m => isCardMode(m))).toBe(false);
+    expect(only.paymentModes?.length).toBe(1);
+  });
+
+  it('F1-NUDGE-009: "No" writes false and leaves the modes alone', async () => {
+    const { nudgeAnswerPatch } = await import('../setAsideNudge');
+    expect(nudgeAnswerPatch(acct({ paymentModes: ['debit_card'] }), false, 'GBP'))
+      .toEqual({ id: 'a', setAside: false });
+  });
+
+  it('F1-NUDGE-010: the module source has no regexp lookbehind (older Safari throws at import)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../setAsideNudge.ts', import.meta.url), 'utf8');
+    expect(src.includes('(?<')).toBe(false);
   });
 });

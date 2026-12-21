@@ -40,7 +40,7 @@ import {
 import type { Account, Transaction } from '../types';
 import PageHead from '../components/ui/PageHead';
 import { METRIC } from '../lib/glossary';
-import { nudgeCandidate } from '../lib/setAsideNudge';
+import { nudgeCandidate, nudgeAnswerPatch } from '../lib/setAsideNudge';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const ordinal = (n: number) => {
@@ -117,7 +117,7 @@ export default function Accounts() {
   // F1: either answer is saved, so the card never comes back for that account (on any device).
   async function answerNudge(a: Account, setAside: boolean) {
     try {
-      await upsertAccount({ id: a.id, setAside });
+      await upsertAccount(nudgeAnswerPatch(a, setAside, baseCurrency));
       toast(setAside ? `${a.name} is now money set aside` : `${a.name} stays for everyday spending`, 'success');
     } catch (e) {
       toast((e as Error).message, 'error');
