@@ -303,6 +303,8 @@ export interface Asset extends WithProvenance {
   value: number;
   currency: string;
   liquidity: Liquidity;
+  /** v10.155.0 (F1) — money set aside (liquid assets only); same three states as Account.setAside. */
+  setAside?: boolean | null;
   note?: string;
   lastUpdated?: string;
   /** v10.26.0 (R4) — investment assets fold like accounts. `value` is the
@@ -351,6 +353,9 @@ export interface Account extends WithProvenance {
   /** v10.153.0 (owner decision 19 Dec 2026) — the day the opening balance is true on (YYYY-MM-DD). Entries dated
    *  before it are history and never change the balance. Absent on accounts made before v10.153.0 (all entries count). */
   openingAsOf?: string;
+  /** v10.155.0 (F1) — money set aside (bank accounts only). true = set aside: kept out of Spendable now, still counted in
+   *  net worth and months covered. false = everyday. null/absent = never asked (counts as everyday). */
+  setAside?: boolean | null;
   /** v9 D2 — the "forgiveness" term: drift between computed and user-stated
    *  balance, absorbed here (NOT as a transaction). Feeds net worth/balances;
    *  NEVER read by spend/income aggregators. Investment value updates use the

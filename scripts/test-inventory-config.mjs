@@ -17,7 +17,7 @@ export const groups = [
   group('Categories and ordering', 'available', 'unit', ['categoryModel', 'ordering'], 'constants / categorization / ordering'),
   group('Page titles', 'available', 'unit', ['pageTitle'], 'pageTitle (per-route document titles)'),
   group('Transactions CSV export', 'available', 'unit', ['transactionsCsv'], 'transactionsCsv (columns, escaping; Settings + Transactions page)'),
-  group('Accounts', 'available', 'unit', ['accountsView'], 'accountsView (card figures · cycles · staleness · summary · delete guard)'),
+  group('Accounts', 'available', 'unit', ['accountsView', 'f1SetAside'], 'accountsView (card figures · cycles · staleness · summary · delete guard)'),
   group('Net worth history', 'available', 'unit', ['netWorthSnapshots', 'assetStaleness'], 'netWorthSnapshots / local + cloud adapter contract (recorded snapshots, never reconstructed); assetStaleness / the stale-value chip rule and date label'),
   group('Formatting and structured content', 'available', 'unit', ['format', 'learnJsonLd', 'publicPages', 'landingAbTest', 'uxa153Numbers', 'uxa154Pip', 'uxa1541Polish', 'profileName15442'], 'format / learnJsonLd'),
   group('Recurring and budgets', 'available', 'unit', ['recurring', 'rrule', 'v91', 'budgetOrdering', 'billCalendar', 'recurrenceEngine'], 'recurring / rrule / calculations / budgetOrdering / billCalendar (W3e: one rule per schedule)'),

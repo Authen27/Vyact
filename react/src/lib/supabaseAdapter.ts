@@ -145,6 +145,7 @@ interface AssetRow extends ProvenanceRowCols {
   liquidity: string; note: string | null; last_updated: string | null;
   valuation_offset?: number | null;   // v10.26.0 (R4)
   valuation_log?: unknown[] | null;   // v10.26.0 (R4)
+  set_aside?: boolean | null;         // v10.155.0 (F1)
   updated_at: string; deleted_at: string | null;
 }
 
@@ -157,6 +158,7 @@ interface AccountRow extends ProvenanceRowCols {
   is_default: boolean; is_archived: boolean;
   opening_balance?: number | null;            // Money-Model B1.2
   opening_as_of?: string | null;              // v10.153.0
+  set_aside?: boolean | null;                 // v10.155.0 (F1)
   reconciliation_offset?: number | null;      // v9 D2
   reconciliation_log?: unknown[] | null;      // v9 D2 quiet log
   payment_modes?: string[] | null;            // v10.24.0 (R2)
@@ -380,7 +382,7 @@ const rowToDebt = (r: DebtRow): Debt => ({
   ...rowToProv(r),
 });
 
-const assetToRow = (a: Partial<Asset>, hid: string): Partial<AssetRow> => ({
+export const assetToRow = (a: Partial<Asset>, hid: string): Partial<AssetRow> => ({
   ...provToRow(a),
   id: a.id, household_id: hid, type: a.type!, name: a.name!,
   value: a.value!, currency: a.currency || 'USD',
@@ -390,6 +392,8 @@ const assetToRow = (a: Partial<Asset>, hid: string): Partial<AssetRow> => ({
   // edit that does not touch the valuation cannot erase it (audit F1 rule).
   ...(a.valuationOffset !== undefined ? { valuation_offset: a.valuationOffset } : {}),
   ...(a.valuationLog !== undefined ? { valuation_log: a.valuationLog as unknown[] } : {}),
+  // v10.155.0 (F1) — nullable three-state (true set aside / false everyday / null never asked); written only when mentioned.
+  ...(a.setAside !== undefined ? { set_aside: a.setAside } : {}),
 });
 const rowToAsset = (r: AssetRow): Asset => ({
   id: r.id, type: r.type, name: r.name,
@@ -400,6 +404,8 @@ const rowToAsset = (r: AssetRow): Asset => ({
   // v10.26.0 (R4) — a column the database did not return stays undefined.
   ...('valuation_offset' in r ? { valuationOffset: r.valuation_offset != null ? parseMoneyFromCloud(r.valuation_offset) : 0 } : {}),
   ...('valuation_log' in r ? { valuationLog: (r.valuation_log ?? []) as Asset['valuationLog'] } : {}),
+  // v10.155.0 (F1) — a column the database did not return stays undefined.
+  ...('set_aside' in r ? { setAside: r.set_aside ?? null } : {}),
   updated_at: r.updated_at,   // TD-03 phase B — concurrency precondition
   ...rowToProv(r),
 });
@@ -449,7 +455,7 @@ function decodeDeltaCursor(cursor: string): [ts: string, id: string] {
  * `JSON.stringify` drops undefined keys, so those columns were never defaulted.
  * Keep it that way for anything financial that gets added here later.
  */
-const accountToRow = (a: Partial<Account>, hid: string): Partial<AccountRow> => {
+export const accountToRow = (a: Partial<Account>, hid: string): Partial<AccountRow> => {
   const row: Partial<AccountRow> = {
     ...provToRow(a),
     id: a.id, household_id: hid,
@@ -462,6 +468,7 @@ const accountToRow = (a: Partial<Account>, hid: string): Partial<AccountRow> => 
   };
   if (a.openingBalance !== undefined) row.opening_balance = a.openingBalance;             // Money-Model B1.2
   if (a.openingAsOf !== undefined) row.opening_as_of = a.openingAsOf || null;              // v10.153.0
+  if (a.setAside !== undefined) row.set_aside = a.setAside;                                // v10.155.0 (F1)
   if (a.reconciliationOffset !== undefined) row.reconciliation_offset = a.reconciliationOffset;  // v9 D2
   if (a.reconciliationLog !== undefined) row.reconciliation_log = a.reconciliationLog as unknown[];
   // Audit F2 — explicit debt link. Conditional for the same reason as the
@@ -489,6 +496,8 @@ const rowToAccount = (r: AccountRow): Account => ({
   openingBalance: r.opening_balance != null ? parseMoneyFromCloud(r.opening_balance) : 0,
   // v10.153.0 — only when the database returned it (a lagging schema must not get the column back on a re-save).
   ...(r.opening_as_of ? { openingAsOf: String(r.opening_as_of).slice(0, 10) } : {}),
+  // v10.155.0 (F1) — only when the database returned it (true / false / null = never asked).
+  ...('set_aside' in r ? { setAside: r.set_aside ?? null } : {}),
   reconciliationOffset: r.reconciliation_offset != null ? parseMoneyFromCloud(r.reconciliation_offset) : 0,
   reconciliationLog: (r.reconciliation_log ?? []) as Account['reconciliationLog'],
   // v10.24.0 (R2) — a column the database did not RETURN stays undefined, never
