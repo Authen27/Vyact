@@ -16,6 +16,7 @@ import type {
 } from '../types';
 import { fmt, fmtNet, localDayUTC } from './format';
 import { parseAmount } from './amountInput';
+import { PAYMENT_METHODS } from '../constants';
 
 /** A balance not checked against a statement for longer than this says so. */
 export const STALE_AFTER_DAYS = 30;
@@ -84,9 +85,38 @@ const MODES_BY_REGION: Record<PaymentRegion, Record<'bank' | 'credit_card' | 'ca
   OTHER: { bank: ['debit_card', 'net_banking', 'auto_debit', 'cheque'], credit_card: ['swipe', 'online', 'standing_instruction'], cash: ['cash'] },
 };
 
-/** The modes offered for an account type in this household's region, in display order. */
-export function paymentModesFor(kind: 'bank' | 'credit_card' | 'cash', currency: string | null | undefined): readonly PaymentMode[] {
-  return MODES_BY_REGION[paymentRegion(currency)][kind];
+// F1 (v10.155.0) — money set aside is not paid from with a card. These are the stored modes that mean a card
+// (the generic debit and credit card modes), plus any legacy PAYMENT_METHODS key that is a card brand.
+const CARD_MODES: ReadonlySet<string> = new Set(['debit_card', 'swipe', 'upi_on_card', 'online', 'standing_instruction']);
+export const isCardMode = (mode: string): boolean => CARD_MODES.has(mode) || PAYMENT_METHODS[mode]?.kind === 'card';
+
+/**
+ * The modes offered for an account type in this household's region, in display order. With `setAside: true`
+ * (a bank account that is money set aside) every card mode is left out.
+ */
+export function paymentModesFor(
+  kind: 'bank' | 'credit_card' | 'cash', currency: string | null | undefined, opts?: { setAside?: boolean },
+): readonly PaymentMode[] {
+  const modes = MODES_BY_REGION[paymentRegion(currency)][kind];
+  return opts?.setAside && kind === 'bank' ? modes.filter(m => !isCardMode(m)) : modes;
+}
+
+/**
+ * What the account form saves for the purpose choice. `setAside` is true/false for a bank account and null for
+ * every other kind (the database refuses true there), and money set aside drops any saved card modes.
+ */
+export function accountPurposeFields(
+  kind: Account['kind'], setAside: boolean | null, modes: PaymentMode[], currency: string | null | undefined,
+): { setAside: boolean | null; paymentModes: PaymentMode[] } {
+  if (kind !== 'bank') return { setAside: null, paymentModes: modes };
+  if (setAside !== true) return { setAside, paymentModes: modes };
+  const kept = modes.filter(m => !isCardMode(m));
+  return { setAside: true, paymentModes: kept.length ? kept : [paymentModesFor('bank', currency, { setAside: true })[0]] };
+}
+
+/** An asset's setAside: written only for a liquid asset (the database refuses true on any other liquidity). */
+export function assetSetAsideFor(liquidity: string, setAside: boolean | null): boolean | null {
+  return liquidity === 'liquid' ? setAside : null;
 }
 
 const REGIONAL_LABEL: Partial<Record<PaymentMode, Partial<Record<PaymentRegion, string>>>> = {

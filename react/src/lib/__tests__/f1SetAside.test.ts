@@ -271,3 +271,46 @@ describe('F1 automatic picks: Pip kind word and the usual account', () => {
     expect(usualAccount([txn('joint', '2026-12-01')], 'expense', 'car', [cash, saver, joint], offered)).toBe(accountValueOf(joint));
   });
 });
+
+// ── Task 4: account and asset forms ─────────────────────────────────────────────────────────────────────────
+
+describe('F1 forms', () => {
+  it('F1-MODE-001: money set aside offers no card mode but keeps bank transfer (and UPI for INR)', async () => {
+    const { paymentModesFor, isCardMode } = await import('../accountsView');
+    const eur = paymentModesFor('bank', 'EUR', { setAside: true });
+    expect(eur.some(isCardMode)).toBe(false);
+    expect(eur).toContain('net_banking');
+    expect(paymentModesFor('bank', 'INR', { setAside: true })).toContain('upi');
+    // Unchanged without the option, and for other kinds.
+    expect(paymentModesFor('bank', 'EUR')).toContain('debit_card');
+    expect(paymentModesFor('credit_card', 'EUR', { setAside: true })).toContain('swipe');
+  });
+
+  it('F1-FORM-001: the account payload follows the purpose choice', async () => {
+    const { accountPurposeFields } = await import('../accountsView');
+    // Money set aside drops saved card modes.
+    expect(accountPurposeFields('bank', true, ['debit_card', 'net_banking'], 'GBP'))
+      .toEqual({ setAside: true, paymentModes: ['net_banking'] });
+    // Only card modes saved: falls back to a non-card mode rather than saving none.
+    const only = accountPurposeFields('bank', true, ['debit_card'], 'GBP');
+    expect(only.setAside).toBe(true);
+    expect(only.paymentModes).toEqual(['net_banking']);
+    // A new bank account left untouched is everyday (false); modes untouched.
+    expect(accountPurposeFields('bank', false, ['debit_card'], 'GBP'))
+      .toEqual({ setAside: false, paymentModes: ['debit_card'] });
+    // An existing never-asked account saved untouched stays null.
+    expect(accountPurposeFields('bank', null, ['debit_card'], 'GBP').setAside).toBeNull();
+    // Away from bank: null (the database refuses true on other kinds), modes untouched.
+    expect(accountPurposeFields('credit_card', true, ['swipe'], 'GBP'))
+      .toEqual({ setAside: null, paymentModes: ['swipe'] });
+  });
+
+  it('F1-ASSET-001: the asset writes setAside only when liquid', async () => {
+    const { assetSetAsideFor } = await import('../accountsView');
+    expect(assetSetAsideFor('liquid', true)).toBe(true);
+    expect(assetSetAsideFor('liquid', false)).toBe(false);
+    expect(assetSetAsideFor('liquid', null)).toBeNull();
+    expect(assetSetAsideFor('short', true)).toBeNull();
+    expect(assetSetAsideFor('long', false)).toBeNull();
+  });
+});

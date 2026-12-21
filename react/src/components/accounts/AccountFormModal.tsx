@@ -35,7 +35,7 @@ import { CURRENCIES } from '../../constants';
 import { computeAccountBalance } from '../../lib/accountBalance';
 import {
   cardFigures, openingBalanceForCard, parseAmountInput,
-  paymentModesFor, paymentModeLabel, accountNameExample,
+  paymentModesFor, paymentModeLabel, accountNameExample, accountPurposeFields, isCardMode,
 } from '../../lib/accountsView';
 import type { Account, AccountKind, PaymentMode } from '../../types';
 import { cardCycle, type CardCycle } from '../../lib/cardCycle';
@@ -56,6 +56,8 @@ interface FormState {
   cycleDay: string;
   dueDay: string;
   isDefault: boolean;
+  /** F1 — true = money set aside, false = everyday spending, null = an existing account never asked. */
+  setAside: boolean | null;
 }
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -65,12 +67,14 @@ const ordinal = (n: number) => {
   return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
 };
 // v10.148.0 (design audit H4) — the modes this household's region uses (no UPI or Cheque for a US household).
-const modesFor = (kind: AccountKind, currency: string): readonly PaymentMode[] =>
-  paymentModesFor(kind === 'credit_card' ? 'credit_card' : kind === 'cash' ? 'cash' : 'bank', currency);
+const modesFor = (kind: AccountKind, currency: string, setAside?: boolean | null): readonly PaymentMode[] =>
+  paymentModesFor(kind === 'credit_card' ? 'credit_card' : kind === 'cash' ? 'cash' : 'bank', currency, { setAside: !!setAside });
 
 const blank = (currency: string): FormState => ({
   kind: 'bank', name: '', balance: '', modes: [modesFor('bank', currency)[0]],
   creditLimit: '', availableLimit: '', cycleDay: '', dueDay: '', isDefault: false,
+  // F1 — a new bank account is saved as everyday spending unless the person says otherwise.
+  setAside: false,
 });
 
 type AccountField = 'name' | 'balance' | 'modes' | 'limit' | 'available' | 'cycle' | 'due';
@@ -98,6 +102,8 @@ export default function AccountFormModal(props: Props) {
   // v10.148.0 (design audit H3) — shown under the fields after Save (was: Save disabled, no reason given).
   const [errors, setErrors]     = useState<FieldErrors<AccountField>>({});
   const [deleting, setDeleting] = useState(false);
+  // F1 — set when choosing money set aside dropped a saved card method, so the form can say so.
+  const [droppedCards, setDroppedCards] = useState(false);
 
   const isEdit   = !!initial;
   const isCash   = initial?.kind === 'cash';
@@ -107,6 +113,7 @@ export default function AccountFormModal(props: Props) {
 
   useEffect(() => {
     if (!open) return;
+    setDroppedCards(false);
     if (initialProp) {
       setForm({
         kind: initialProp.kind,
@@ -118,6 +125,7 @@ export default function AccountFormModal(props: Props) {
         cycleDay: initialProp.billingCycleDay != null ? String(initialProp.billingCycleDay) : '',
         dueDay: initialProp.paymentDueDay != null ? String(initialProp.paymentDueDay) : '',
         isDefault: !!initialProp.isDefault,
+        setAside: initialProp.kind === 'bank' ? (initialProp.setAside ?? null) : null,
       });
     } else {
       setForm(blank(baseCurrency));
@@ -142,10 +150,20 @@ export default function AccountFormModal(props: Props) {
     if (isEdit) return;
     setErrors({});
     setForm(f => {
-      const allowed = modesFor(kind, baseCurrency);
+      const allowed = modesFor(kind, baseCurrency, f.setAside);
       const kept = f.modes.filter(m => allowed.includes(m));
       return { ...f, kind, modes: kept.length ? kept : [allowed[0]] };
     });
+  }
+  function choosePurpose(purpose: 'everyday' | 'set_aside') {
+    const setAside = purpose === 'set_aside';
+    setForm(f => {
+      if (!setAside) return { ...f, setAside: false };
+      const kept = f.modes.filter(m => !isCardMode(m));
+      setDroppedCards(kept.length !== f.modes.length);
+      return { ...f, setAside: true, modes: kept.length ? kept : [modesFor('bank', baseCurrency, true)[0]] };
+    });
+    if (!setAside) setDroppedCards(false);
   }
   function toggleMode(mode: PaymentMode) {
     setErrors(e => ({ ...e, modes: undefined }));
@@ -191,6 +209,12 @@ export default function AccountFormModal(props: Props) {
         updated_at: initial?.updated_at,
       };
       if (!isSystem) payload.paymentModes = isCash ? ['cash'] : form.modes;
+      // F1 — the purpose choice; a kind that is not bank writes null, so the database check never refuses.
+      if (!isSystem && !isCash) {
+        const purpose = accountPurposeFields(form.kind, form.setAside, form.modes, baseCurrency);
+        payload.setAside = purpose.setAside;
+        payload.paymentModes = purpose.paymentModes;
+      }
       if (!isEdit) {
         payload.openingBalance = isCard ? openingBalanceForCard(limit!, available!) : balance!;
         payload.openingAsOf = asOf || today();
@@ -257,11 +281,22 @@ export default function AccountFormModal(props: Props) {
     </Labelled>
   );
 
+  // F1 (v10.155.0) — what the account is for. Bank accounts only; money set aside is kept out of Spendable now.
+  const purposeField = form.kind === 'bank' && !isCash && !isSystem && (
+    <div>
+      <SegmentedControl label="What is this account for?" value={form.setAside === null ? '' : form.setAside ? 'set_aside' : 'everyday'}
+        onChange={v => { if (v) choosePurpose(v); }}
+        options={[{ value: 'everyday', label: 'Everyday spending', testId: 'acct-purpose-everyday' },
+          { value: 'set_aside', label: 'Money set aside', testId: 'acct-purpose-set-aside' }]} />
+      <p className="text-meta text-ink-dim mt-2 leading-snug">Set aside is kept out of Spendable now. It still counts in your net worth.</p>
+    </div>
+  );
+
   const modesField = !isCash && !isSystem && (
     <Labelled label={isCard ? 'How you pay with this card' : 'How you pay from this account'} error={errors.modes}>
       <div className="flex flex-wrap gap-[7px]" role="group" aria-label="Payment modes">
         {/* A legacy mode this region no longer offers stays visible while it is selected. */}
-        {[...modesFor(form.kind, baseCurrency), ...form.modes.filter(m => !modesFor(form.kind, baseCurrency).includes(m))].map(mode => {
+        {[...modesFor(form.kind, baseCurrency, form.setAside), ...form.modes.filter(m => !modesFor(form.kind, baseCurrency, form.setAside).includes(m))].map(mode => {
           const on = form.modes.includes(mode);
           return (
             <button key={mode} type="button" aria-pressed={on} onClick={() => toggleMode(mode)}
@@ -276,6 +311,9 @@ export default function AccountFormModal(props: Props) {
       </div>
       {!errors.modes && (
         <p className="text-meta text-ink-dim mt-2 leading-snug">These are the choices you get when you log a spend from it.</p>
+      )}
+      {droppedCards && form.setAside === true && (
+        <p className="text-meta text-ink-dim mt-2 leading-snug" data-testid="set-aside-card-note">Card methods aren&apos;t used on money set aside.</p>
       )}
     </Labelled>
   );
@@ -388,6 +426,7 @@ export default function AccountFormModal(props: Props) {
           <div className="grid gap-group sm:grid-cols-2">
             <div className="flex flex-col gap-group">
               {nameField}
+              {purposeField}
               {cardFields}
               {!isCard && bankBalanceField}
             </div>
@@ -399,6 +438,7 @@ export default function AccountFormModal(props: Props) {
         ) : (
           <div className="flex flex-col gap-group">
             {nameField}
+            {purposeField}
             {!isCash && !isSystem && (isCard ? cardFields : bankBalanceField)}
             {modesField}
             {!isCash && !isSystem && <CurrencyAdvice symbol={symbol} code={baseCurrency} />}
