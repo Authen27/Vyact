@@ -10,6 +10,7 @@ import { buildSafeSummary } from '../aiSummary';
 import { resolve, type AssistantContext } from '../askVyactBackend';
 import type { IntentResult } from '../askVyactIntents';
 import { METRIC } from '../glossary';
+import { isAutoPickable, preferredAccount } from '../accounts';
 import type { Account, Asset, Profile } from '../../types';
 
 // F1 (v10.155.0) — "money set aside". set_aside is nullable: true = set aside, false = everyday, null = never asked.
@@ -178,5 +179,44 @@ describe('F1 mapper round trip (deferred from Task 1 review)', () => {
   it('F1-MAP-005: an account read from a row without set_aside writes no set_aside back', () => {
     const row = accountToRow(mapCloudRow('accounts', accountRow()) as Account, 'h1');
     expect('set_aside' in row).toBe(false);
+  });
+});
+
+// ── Task 3: automatic picks skip money set aside (D7) ─────────────────────────────────────────────────────────
+// A made-up household. An account the person names is always honoured; an automatic pick never lands on money set aside.
+
+describe('F1 automatic picks skip money set aside', () => {
+  const acct = (p: Partial<Account>): Account => ({ id: crypto.randomUUID(), name: 'a', kind: 'bank', currency: 'GBP', openingBalance: 0, ...p }) as Account;
+
+  it('F1-PICK-001: isAutoPickable skips set-aside bank accounts and archived accounts only', () => {
+    expect(isAutoPickable({ kind: 'bank', setAside: null })).toBe(true);
+    expect(isAutoPickable({ kind: 'bank', setAside: false })).toBe(true);
+    expect(isAutoPickable({ kind: 'bank' })).toBe(true);
+    expect(isAutoPickable({ kind: 'bank', setAside: true })).toBe(false);
+    expect(isAutoPickable({ kind: 'cash' })).toBe(true);
+    expect(isAutoPickable({ kind: 'bank', setAside: false, isArchived: true })).toBe(false);
+    expect(isAutoPickable({ kind: 'cash', isArchived: true })).toBe(false);
+  });
+
+  it('F1-PICK-002: preferredAccount — named, else the everyday default, else the oldest everyday bank, else Cash', () => {
+    const cash = acct({ id: 'cash', name: 'Cash in Hand', kind: 'cash' });
+    const saver = acct({ id: 'saver', name: 'Rainy day', isDefault: true, setAside: true, createdAt: '2026-01-01T00:00:00Z' });
+    const newer = acct({ id: 'newer', name: 'Bills', setAside: false, createdAt: '2026-03-01T00:00:00Z' });
+    const older = acct({ id: 'older', name: 'Joint', setAside: null, createdAt: '2026-02-01T00:00:00Z' });
+    // The default is set aside: the next everyday account, the oldest everyday bank account.
+    expect(preferredAccount([cash, saver, newer, older])?.id).toBe('older');
+    // The only bank account is set aside: Cash.
+    expect(preferredAccount([saver, cash])?.id).toBe('cash');
+    // A named set-aside account is used as named.
+    expect(preferredAccount([cash, saver, older], saver)?.id).toBe('saver');
+    // An everyday default still wins (India-style: "HDFC Savings" is everyday when null/false), and so does the only
+    // everyday bank account when there is no default.
+    const hdfc = acct({ id: 'hdfc', name: 'HDFC Savings', isDefault: true, setAside: null });
+    expect(preferredAccount([cash, hdfc])?.id).toBe('hdfc');
+    expect(preferredAccount([cash, { ...hdfc, isDefault: false }])?.id).toBe('hdfc');
+    // Archived accounts and loans are never picked automatically; with nothing left there is no pick.
+    expect(preferredAccount([acct({ id: 'gone', isDefault: true, isArchived: true }), cash])?.id).toBe('cash');
+    expect(preferredAccount([acct({ id: 'loan', kind: 'loan', isDefault: true }), cash])?.id).toBe('cash');
+    expect(preferredAccount([saver])).toBeUndefined();
   });
 });

@@ -13,7 +13,7 @@ import { Field, Input, Select } from '../ui/Input';
 import Chip from '../ui/Chip';
 import CategoryPicker from '../ui/CategoryPicker';
 import DateField from '../ui/DateField';
-import { buildAccountsFromStore, notInvestment } from '../../lib/accounts';
+import { buildAccountsFromStore, notInvestment, preferredAccount } from '../../lib/accounts';
 import { accountValueOf } from '../../lib/accountBalance';
 import { buildTxn, defaultMemberIdFor, undoableNewTxn, type TxnFormInput } from '../../lib/txnBuild';
 import { fmt, nowTime, today, uid, shortDate } from '../../lib/format';
@@ -42,10 +42,10 @@ export default function CaptureCard({ seed, saved, onSaved, onEdit }: {
   const type = seed.type ?? 'expense';
   const inline = type === 'expense' || type === 'income' || type === 'transfer';
   const options = useMemo(() => buildAccountsFromStore(accountsState, { filter: notInvestment }), [accountsState]);
-  // The account the message named, else the household's default account; always shown and changeable.
+  // The account the message named, else an automatic pick that skips money set aside (F1, D7); always shown and changeable.
   const [account, setAccount] = useState(() => {
     const named = seed.accountId ? accountsState.find(a => a.id === seed.accountId) : undefined;
-    const preferred = named ?? accountsState.find(a => a.isDefault && !a.isArchived && a.kind !== 'loan');
+    const preferred = preferredAccount(accountsState, named);
     const value = preferred ? accountValueOf(preferred) : '';
     return options.some(o => o.value === value) ? value : '';
   });
