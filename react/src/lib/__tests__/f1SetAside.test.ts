@@ -13,6 +13,7 @@ import { METRIC } from '../glossary';
 import { isAutoPickable, preferredAccount } from '../accounts';
 import { matchAccountId } from '../askVyactParser';
 import { usualAccount } from '../usualAccount';
+import { moneyFlow } from '../cashFlow';
 import { accountValueOf } from '../accountBalance';
 import type { Account, Asset, Profile, Transaction } from '../../types';
 
@@ -393,5 +394,35 @@ describe('F1 nudge answer + regexp portability', () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('../setAsideNudge.ts', import.meta.url), 'utf8');
     expect(src.includes('(?<')).toBe(false);
+  });
+});
+
+describe('F1 spending from money set aside', () => {
+  const saver = { id: 'sv', kind: 'bank', name: 'Saver', currency: 'EUR', setAside: true } as Account;
+  const joint = { id: 'jt', kind: 'bank', name: 'Joint', currency: 'EUR', setAside: false } as Account;
+  const txn = (extra: Partial<Transaction>) => ({
+    id: 't' + Math.random(), type: 'expense', amount: 0, currency: 'EUR', date: '2026-12-10', category: 'other',
+    description: 'x', ...extra,
+  }) as Transaction;
+
+  it('F1-FLOW-001: an expense from a set-aside account is counted, and stays inside spending', () => {
+    const ledger = [txn({ amount: 900, accountId: 'sv' }), txn({ amount: 100, accountId: 'jt' })];
+    const f = moneyFlow(ledger, '2026-12-01', '2026-12-31', 'EUR', {}, [saver, joint]);
+    expect(f.fromSetAside).toBe(900);
+    expect(f.spending).toBe(1000);
+  });
+
+  it('F1-FLOW-002: a transfer into a set-aside account is neutral (D2)', () => {
+    const ledger = [txn({ type: 'transfer', amount: 400, accountId: 'jt', toAccountId: 'sv' })];
+    const f = moneyFlow(ledger, '2026-12-01', '2026-12-31', 'EUR', {}, [saver, joint]);
+    expect(f.fromSetAside).toBe(0);
+    expect(f.transfers).toBe(400);
+  });
+
+  it('F1-FLOW-003: without accounts, or for an archived set-aside account matched by legacy key, behaviour is safe', () => {
+    const ledger = [txn({ amount: 50, paymentMethod: 'asset:sv' })];
+    expect(moneyFlow(ledger, '2026-12-01', '2026-12-31', 'EUR', {}).fromSetAside).toBe(0);
+    const archived = { ...saver, isArchived: true } as Account;
+    expect(moneyFlow(ledger, '2026-12-01', '2026-12-31', 'EUR', {}, [archived]).fromSetAside).toBe(50);
   });
 });

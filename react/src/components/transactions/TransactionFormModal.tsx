@@ -636,6 +636,8 @@ export default function TransactionFormModal(props: Props) {
             <option value={form.paymentMethod}>{currentAccount?.label ?? form.paymentMethod} (legacy)</option>}
         </Select>
       </Field>
+      {!isWithdraw && payingAccount?.kind === 'bank' && payingAccount.setAside === true &&
+        <p className="text-meta text-ink-dim leading-snug -mt-2" data-testid="txn-paid-from-set-aside">Paid from money set aside</p>}
       {payingModes.length > 0 && <Field label="Payment mode">
         <Select value={form.paymentMode} onChange={e => setForm(f => ({ ...f, paymentMode: e.target.value as PaymentMode | '' }))}>
           <option value="">Not specified</option>
