@@ -16,7 +16,6 @@ import type {
 } from '../types';
 import { fmt, fmtNet, localDayUTC } from './format';
 import { parseAmount } from './amountInput';
-import { PAYMENT_METHODS } from '../constants';
 
 /** A balance not checked against a statement for longer than this says so. */
 export const STALE_AFTER_DAYS = 30;
@@ -86,9 +85,13 @@ const MODES_BY_REGION: Record<PaymentRegion, Record<'bank' | 'credit_card' | 'ca
 };
 
 // F1 (v10.155.0) — money set aside is not paid from with a card. These are the stored modes that mean a card
-// (the generic debit and credit card modes), plus any legacy PAYMENT_METHODS key that is a card brand.
-const CARD_MODES: ReadonlySet<string> = new Set(['debit_card', 'swipe', 'upi_on_card', 'online', 'standing_instruction']);
-export const isCardMode = (mode: string): boolean => CARD_MODES.has(mode) || PAYMENT_METHODS[mode]?.kind === 'card';
+// (the generic debit and credit card modes), plus the legacy card-brand keys. Kept local (not read from
+// ../constants) so the entry chunk does not pull that module in; a unit test pins the brands to PAYMENT_METHODS.
+export const CARD_BRAND_KEYS = ['visa', 'mastercard', 'amex', 'discover', 'rupay'] as const;
+const CARD_MODES: ReadonlySet<string> = new Set([
+  'debit_card', 'swipe', 'upi_on_card', 'online', 'standing_instruction', ...CARD_BRAND_KEYS,
+]);
+export const isCardMode = (mode: string): boolean => CARD_MODES.has(mode);
 
 /**
  * The modes offered for an account type in this household's region, in display order. With `setAside: true`

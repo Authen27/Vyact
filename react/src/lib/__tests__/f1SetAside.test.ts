@@ -491,3 +491,15 @@ describe('F1 Pip reply clause and Net Worth tile (Task 7)', () => {
     expect(cashAvailableView(q, 0)).toMatchObject({ everyday: 4000, setAside: 0, toneBase: 4000 });
   });
 });
+
+describe('F1 card-mode list stays in step with PAYMENT_METHODS', () => {
+  it('F1-MODE-002: every PAYMENT_METHODS card brand is a card mode, and nothing else in the brand list is', async () => {
+    const { isCardMode, CARD_BRAND_KEYS } = await import('../accountsView');
+    const { PAYMENT_METHODS } = await import('../../constants');
+    const cards = Object.keys(PAYMENT_METHODS).filter(k => PAYMENT_METHODS[k].kind === 'card').sort();
+    expect([...CARD_BRAND_KEYS].sort()).toEqual(cards);
+    for (const k of cards) expect(isCardMode(k)).toBe(true);
+    expect(isCardMode('net_banking')).toBe(false);
+    expect(isCardMode('chase')).toBe(false);
+  });
+});
