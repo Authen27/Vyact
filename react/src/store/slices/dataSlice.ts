@@ -76,6 +76,8 @@ export interface DataSlice {
   // ── actions ─────────────────────────────────────────────────
   init: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** v10.154.2 — read the profile again if the last load found none (the session was not ready yet). */
+  reloadProfileIfPending: () => Promise<void>;
   /** v9.5.0 — budgets-only refetch, fired by the realtime accelerator (cheap; budgets are small). */
   refetchBudgets: () => Promise<void>;
   /** v10.30.0 — record this month's Net Worth snapshot once the position is loaded (first write wins). */
@@ -138,6 +140,16 @@ export const defaultProfile: Profile = {
 // state) so bumping it never triggers a re-render. refresh() uses it to discard
 // stale, out-of-order completions (see refresh()).
 let refreshSeq = 0;
+
+// v10.154.2 — set when a load came back with no profile (right after a Google sign-in the session can
+// still be settling). The next session event, or a short timer, reads the profile once more.
+let profileReloadPending = false;
+const PROFILE_RELOAD_DELAY_MS = 1500;
+
+/** The person-level fields the screen keeps when a load found no profile — never blanked to defaults. */
+function keepPersonFields(p: Profile): Partial<Profile> {
+  return { name: p.name, email: p.email, language: p.language, dateFormat: p.dateFormat, pipAnswerLength: p.pipAnswerLength };
+}
 
 // v10.30.0 — at most one Net Worth snapshot attempt per (household, month) per
 // window, so a viewer, an offline device or a database without the table never
@@ -354,9 +366,14 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
       prev.toast('Cloud sync looked empty — keeping local data. Use Force Resync if needed.', 'warning');
       return;
     }
+    // v10.154.2 — no profile came back (the session was not ready, or the cloud could not be read and
+    // the device had no copy): keep the person's name on screen and read again shortly. It used to
+    // fall to defaultProfile, and the name showed empty while the database still held it.
     const baseProfile = profile
       ? { ...defaultProfile, ...profile, educationProgress: profile.educationProgress ?? readLocalEducationProgress() }
-      : { ...defaultProfile, educationProgress: readLocalEducationProgress() };
+      : { ...defaultProfile, ...keepPersonFields(started.profile), educationProgress: readLocalEducationProgress() };
+    profileReloadPending = !profile && get().cloudEnabled && Boolean(get().session);
+    if (profileReloadPending) setTimeout(() => { void get().reloadProfileIfPending(); }, PROFILE_RELOAD_DELAY_MS);
     // v10.148.0 (M1) — with no choice made, the currency's own system (INR → lakh/crore).
     const overlaidNs = readNumberSystemPref(currentHouseholdId) ?? defaultNumberSystem(baseProfile.baseCurrency);
     const mergedProfile = { ...baseProfile, numberSystem: overlaidNs };
@@ -410,6 +427,20 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
     // by lib/cacheInvalidation.ts, so no device re-uploads a schedule the cloud
     // does not have.
 
+  },
+
+  reloadProfileIfPending: async () => {
+    if (!profileReloadPending) return;
+    const { adapter, currentHouseholdId, profile: before } = get();
+    if (currentHouseholdId === 'local') return;
+    let profile: Profile | null = null;
+    try { profile = await adapter.getProfile(currentHouseholdId); } catch (e) { expected(e, 'refresh:profileReload'); }
+    if (!profile) return;                       // still not readable: the next session event tries again
+    profileReloadPending = false;
+    // A household switch (commit drops it), or the person's own edit meanwhile, wins.
+    if (get().profile !== before) return;
+    const base = { ...defaultProfile, ...profile, educationProgress: profile.educationProgress ?? readLocalEducationProgress() };
+    commit(currentHouseholdId, () => ({ profile: { ...base, numberSystem: readNumberSystemPref(currentHouseholdId) ?? defaultNumberSystem(base.baseCurrency) } }));
   },
 
   // v9.5.0 — budgets-only refetch (the realtime accelerator's onChange). Unlike
@@ -490,7 +521,9 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
   createHousehold: async (name, type, baseCurrency) => {
     const { adapter } = get();
     const h = await adapter.createHousehold(name, type, baseCurrency);
-    await adapter.updateProfile(h.id, { ...defaultProfile, baseCurrency, household: type });
+    // v10.154.2 — only the new household's own fields. The profile row is the PERSON's (shared by all
+    // their households): sending defaultProfile wrote display_name = '' and blanked their name.
+    await adapter.updateProfile(h.id, { baseCurrency, household: type });
     const households = await adapter.listHouseholds();
     set({ households });
     track('household_created', { segment: households.length > 1 ? 'household' : 'individual' });
