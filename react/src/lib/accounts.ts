@@ -202,8 +202,8 @@ export function preferredAccount(accounts: Account[], named?: Account): Account 
   const pickable = accounts.filter(a => a.kind !== 'loan' && isAutoPickable(a));
   const byDefault = pickable.find(a => a.isDefault);
   if (byDefault) return byDefault;
-  // Oldest first by creation time; rows without one (local-only) keep their store order.
+  // Oldest first by creation time; rows without one (local-only) sort after the dated ones, in store order.
   const banks = pickable.filter(a => a.kind === 'bank')
-    .sort((x, y) => (x.createdAt && y.createdAt ? x.createdAt.localeCompare(y.createdAt) : 0));
+    .sort((x, y) => (x.createdAt && y.createdAt ? x.createdAt.localeCompare(y.createdAt) : x.createdAt ? -1 : y.createdAt ? 1 : 0));
   return banks[0] ?? pickable.find(a => a.kind === 'cash');
 }

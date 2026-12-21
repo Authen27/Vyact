@@ -223,7 +223,7 @@ export default function NetWorth() {
           {
             label: METRIC.cashAvailable.label,
             value: fmtNet(Math.round(cash.everyday), c),
-            sub: dues <= 0 ? 'Cash and savings you could use today'
+            sub: dues <= 0 ? 'Everyday cash you could use today'
               : cash.everyday >= dues
                 ? `${fmt(Math.round(cash.free), c)} free after ${fmt(Math.round(dues), c)} card dues`
                 : `${fmt(Math.round(dues - cash.everyday), c)} short of ${fmt(Math.round(dues), c)} card dues`,

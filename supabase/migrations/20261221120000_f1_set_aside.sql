@@ -5,7 +5,7 @@
 -- everyday, NULL = never asked (counts as everyday). Existing rows stay NULL; there is no backfill.
 --
 -- Only a bank account can be set aside, and only a liquid asset: the checks refuse a true on any other kind.
--- Undo:
+-- Undo: revert 20261221120100 first (the redefined WhatsApp functions read set_aside), then:
 --   alter table public.accounts drop constraint if exists accounts_set_aside_bank_only;
 --   alter table public.assets   drop constraint if exists assets_set_aside_liquid_only;
 --   alter table public.accounts drop column if exists set_aside;

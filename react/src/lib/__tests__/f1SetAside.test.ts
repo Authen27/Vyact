@@ -140,6 +140,22 @@ describe('F1 one free-cash rule', () => {
     const summary = buildSafeSummary([], [], [], [], [fund], profile, rates, accounts);
     expect(summary.netWorth.liquidAssets).toBe(5400);
     expect(summary.netWorth.setAsideHeld).toBe(1350);
+    // Marking money set aside never changes the runway: same months covered, marked or not.
+    const day = (monthsBack: number) => {
+      const d = new Date(); d.setDate(10); d.setMonth(d.getMonth() - monthsBack);
+      return d.toISOString().slice(0, 10);
+    };
+    const spend = [1, 2, 3].flatMap(m => [
+      { id: `r${m}`, type: 'expense', amount: 600, currency: 'GBP', category: 'rent', date: day(m) },
+      { id: `g${m}`, type: 'expense', amount: 300, currency: 'GBP', category: 'groceries', date: day(m) },
+    ]) as unknown as Transaction[];
+    const marked = buildSafeSummary(spend, [], [], [], [fund], profile, rates, accounts);
+    const unmarked = buildSafeSummary(spend, [], [], [], [{ ...fund, setAside: false }], profile, rates,
+      accounts.map(a => ({ ...a, setAside: null })));
+    expect(unmarked.netWorth.setAsideHeld).toBe(0);
+    expect(marked.netWorth.essentialMonths).not.toBeNull();
+    expect(marked.netWorth.essentialMonths).toBe(unmarked.netWorth.essentialMonths);
+    expect(marked.netWorth.liquidityMonths).toBe(unmarked.netWorth.liquidityMonths);
   });
 
   it('F1-PIP-001: Pip reads free cash without set-aside money, and says how much is set aside', () => {
@@ -223,6 +239,11 @@ describe('F1 automatic picks skip money set aside', () => {
     expect(preferredAccount([acct({ id: 'gone', isDefault: true, isArchived: true }), cash])?.id).toBe('cash');
     expect(preferredAccount([acct({ id: 'loan', kind: 'loan', isDefault: true }), cash])?.id).toBe('cash');
     expect(preferredAccount([saver])).toBeUndefined();
+    // A bank account with no creation time (local-only) sorts after the dated ones, in any store order.
+    const undated = acct({ id: 'undated', name: 'Local', setAside: false });
+    expect(preferredAccount([cash, undated, newer, older])?.id).toBe('older');
+    expect(preferredAccount([cash, newer, undated, older])?.id).toBe('older');
+    expect(preferredAccount([cash, undated])?.id).toBe('undated');
   });
 });
 
@@ -259,6 +280,20 @@ describe('F1 automatic picks: Pip kind word and the usual account', () => {
     expect(resolve(spent('bank'), pipCtx([saver, cash])).seed?.accountId).toBe('cash');
     expect(resolve(spent('bank'), pipCtx([saver, cash, joint])).seed?.accountId).toBe('joint');
     expect(resolve(spent('Rainy day'), pipCtx([saver, cash, joint])).seed?.accountId).toBe('saver');
+  });
+
+  it('F1-PICK-004b (R18): income said with a kind word orders set aside last — never falls to Cash', () => {
+    // "got 500 in bank": the only bank account is set aside → it lands there, not in Cash in Hand.
+    expect(matchAccountId('bank', [cash, saver], 'income')).toBe('saver');
+    // An everyday bank account exists → that one first.
+    expect(matchAccountId('bank', [cash, saver, joint], 'income')).toBe('joint');
+    // Payments keep skipping set aside.
+    expect(matchAccountId('bank', [cash, saver], 'expense')).toBe('cash');
+    // Through Pip capture.
+    const got = (account: string) => ({ id: 'capture.income', bucket: 'capture', confidence: 0.9,
+      entities: { amount: 500, account, category: 'salary', text: `got 500 salary in ${account}` } }) as unknown as IntentResult;
+    expect(resolve(got('bank'), pipCtx([saver, cash])).seed?.accountId).toBe('saver');
+    expect(resolve(got('bank'), pipCtx([saver, cash, joint])).seed?.accountId).toBe('joint');
   });
 
   it('F1-PICK-005: usualAccount never offers money set aside; nothing else matching → no preselection', () => {
@@ -462,7 +497,7 @@ describe('F1 Pip reply clause and Net Worth tile (Task 7)', () => {
     expect(withRequiredStatements(para, intent('interpret.status'), status, ctx)).toBe(para);
     // "Say it more simply" keeps three sentences at most, and the clause is one of them.
     const long = 'First one. Second one. Third one. Fourth one.';
-    const simple = withRequiredStatements(long, intent('interpret.status', { simpler: true }), status, ctx);
+    const simple = withRequiredStatements(long, intent('interpret.status', { simpler: true, text: 'what can we spend' }), status, ctx);
     expect(simple).toContain(CLAUSE);
     expect(simple.split(/(?<=\.)\s+/)).toHaveLength(3);
     expect(withRequiredStatements(long, intent('interpret.status', { simpler: true }), plainResolved(), plainCtx())).toBe('First one. Second one. Third one.');
@@ -474,6 +509,24 @@ describe('F1 Pip reply clause and Net Worth tile (Task 7)', () => {
     expect(String((plainNext.vars as Record<string, string>).message)).not.toContain('set aside');
     expect(nextMonthReply(100, { freeToday: 10, income: 0, incomeBasis: 'none', bills: 0, loans: 0, available: 10 } as never, n => `£${n}`))
       .toBe(nextMonthReply(100, { freeToday: 10, income: 0, incomeBasis: 'none', bills: 0, loans: 0, available: 10 } as never, n => `£${n}`, 0));
+  });
+
+  it('F1-PIP-002c: the clause is anchored to the free figure, and a net-worth answer gets none', () => {
+    const ctx = ctxOf([everyday, saver]);
+    // Net worth includes set-aside money, so an unanchored "That is not counting…" after it would be wrong.
+    const nw = resolve(intent('interpret.status', { text: "what's my net worth" }), ctx);
+    const nwReply = withRequiredStatements('Your net worth is £5,350.', intent('interpret.status', { text: "what's my net worth" }), nw, ctx);
+    expect(nwReply).toBe('Your net worth is £5,350.');
+    expect(nwReply).not.toContain('set aside');
+    // What can we spend: the clause qualifies the free figure, in one sentence.
+    const spend = resolve(intent('interpret.status', { text: 'what can we spend' }), ctx);
+    const spendReply = withRequiredStatements('You are doing fine.', intent('interpret.status', { text: 'what can we spend' }), spend, ctx);
+    expect(spendReply).toContain(`Free to spend is £4,000, ${CLAUSE}.`);
+    expect(spendReply).not.toContain('That is not counting');
+    // Affordability: anchored too.
+    const afford = resolve(intent('forecast.affordability', { amount: 100, text: 'can I afford 100' }), ctx);
+    const affordReply = withRequiredStatements('Yes.', intent('forecast.affordability'), afford, ctx);
+    expect(affordReply).toMatch(new RegExp(`Free to spend is £[\\d,]+, ${CLAUSE}\\.`));
   });
 
   it('F1-NWP-001: Net Worth "Cash available" is the everyday figure, but its cushion tone still reads the total', () => {
@@ -501,5 +554,30 @@ describe('F1 card-mode list stays in step with PAYMENT_METHODS', () => {
     for (const k of cards) expect(isCardMode(k)).toBe(true);
     expect(isCardMode('net_banking')).toBe(false);
     expect(isCardMode('chase')).toBe(false);
+  });
+});
+
+// ── Final fix wave: form defaults and the "Paid from money set aside" note (source pins, as a6AuroraForms does) ──
+describe('F1 form defaults and notes (final fix wave)', () => {
+  const src = async (rel: string) => {
+    const { readFileSync } = await import('node:fs');
+    return readFileSync(new URL(rel, import.meta.url), 'utf8');
+  };
+  const blankOf = (s: string) => /const blank = \(currency: string\): FormState => \(\{[\s\S]*?\}\);/.exec(s)?.[0] ?? '';
+
+  it('F1-FORM-003 (R12): a new bank account and a new liquid asset both start as everyday (setAside false)', async () => {
+    expect(blankOf(await src('../../components/accounts/AccountFormModal.tsx'))).toMatch(/setAside: false,/);
+    expect(blankOf(await src('../../components/assets/AssetFormModal.tsx'))).toMatch(/setAside: false,/);
+  });
+
+  it('F1-FORM-002: "Paid from money set aside" shows for non-income entries only', async () => {
+    const s = await src('../../components/transactions/TransactionFormModal.tsx');
+    expect(s).toMatch(/\{!isWithdraw && !isIncome && payingAccount\?\.kind === 'bank' && payingAccount\.setAside === true &&\s*\n\s*<p[^>]*data-testid="txn-paid-from-set-aside">Paid from money set aside<\/p>\}/);
+  });
+
+  it('F1-NWP-002: the Cash available sub-line names everyday cash', async () => {
+    const s = await src('../../pages/NetWorth.tsx');
+    expect(s).toContain("'Everyday cash you could use today'");
+    expect(s).not.toContain('Cash and savings you could use today');
   });
 });

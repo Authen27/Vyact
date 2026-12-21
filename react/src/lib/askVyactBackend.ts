@@ -734,14 +734,24 @@ export function withRequiredStatements(reply: string, intent: IntentResult, resu
   // v10.155.0 (F1) — what can we spend / can I afford: the free figure leaves money set aside out, and the reply says so.
   // Not repeated when the reply already says it, in the exact words or its own ("£1,350 of that is set aside").
   // "Say it more simply" keeps three sentences, so the clause takes one of them.
+  // The clause is anchored to the free figure it qualifies ("Free to spend is £X, not counting…"). interpret.status
+  // also answers "net worth" / "my balance", and net worth INCLUDES set-aside money, so there the sentence is added
+  // only when the question is about spending or the reply states the free figure.
   const held = ctx.summary.netWorth.setAsideHeld ?? 0;
-  if (held > 0 && (intent.id === 'forecast.affordability' || intent.id === 'interpret.status') && result.facts && 'free_to_spend_after_card_dues' in result.facts) {
+  const freeFact = result.facts && 'free_to_spend_after_card_dues' in result.facts
+    ? String((result.facts as Record<string, unknown>).free_to_spend_after_card_dues) : '';
+  const freeAmount = freeFact.replace(/ (free|short)$/, '');
+  const aboutFree = intent.id === 'forecast.affordability'
+    || /\b(spend|spendable|free|afford|left over|left to)\b/.test(String(intent.entities.text ?? '').toLowerCase())
+    || (freeAmount !== '' && out.includes(freeAmount));
+  if (held > 0 && freeFact && aboutFree && (intent.id === 'forecast.affordability' || intent.id === 'interpret.status')) {
     const amount = money(held, ctx);
     const clause = setAsideClause(amount);
     const says = (t: string) => t.includes(clause) || (t.includes(amount) && /set aside/i.test(t));
     if (!says(out)) {
       if (intent.entities.simpler) out = firstSentences(out, 2);
-      if (!says(out)) out = `${out.trimEnd()} That is ${clause}.`;
+      const free = freeFact.endsWith(' short') ? `${freeAmount} short` : freeAmount;
+      if (!says(out)) out = `${out.trimEnd()} Free to spend is ${free}, ${clause}.`;
     }
   }
   if (BASIS_FORECASTS.has(intent.id) && result.facts) {
@@ -1600,7 +1610,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       // entry was dated today. When it does, the day is read from the person's own words.
       const statedDate = parseDateEntity(typeof e.date === 'string' ? e.date : undefined, wallClock(ctx.tz))
         ?? (typeof e.text === 'string' ? dayInText(e.text, ctx) : undefined);
-      const accountId = matchAccountId(typeof e.account === 'string' ? e.account : undefined, ctx.accounts ?? []);
+      const accountId = matchAccountId(typeof e.account === 'string' ? e.account : undefined, ctx.accounts ?? [], type);
       const accountName = accountId ? (ctx.accounts ?? []).find(a => a.id === accountId)?.name : undefined;
       // W4f (D19) — an EMI pays a loan: the form shows that loan's instalment due and the server splits
       // it. The loan the words name, else the only one there is; otherwise the user picks it.

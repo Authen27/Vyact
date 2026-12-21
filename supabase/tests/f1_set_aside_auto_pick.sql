@@ -9,6 +9,13 @@
 --   C  the set-aside account's exact name       → lands on it
 --   D  whatsapp_pay_loan, no alias, no funding account on the loan, the default set aside
 --                                               → the everyday bank account pays
+--   E  income "got 20 in bank", the only bank account set aside
+--                                               → lands on that bank (R18: income never falls to Cash)
+--   E2 income "bank" once an everyday bank exists → lands on the everyday bank (set aside ordered last)
+--   F  whatsapp_pay_loan, a partial-name alias ("rainy") matching only the set-aside account
+--                                               → skipped; the everyday bank account pays
+--   G  whatsapp_pay_loan, the loan's own funding_account_id is the set-aside account
+--                                               → honoured (a person chose it)
 --
 -- A made-up household; no real figures. Zero-cost: the block always ends with `raise exception`, so Postgres
 -- rolls back everything it did. Safe on a real project (including prod) with no lasting effect. Never remove
@@ -27,6 +34,7 @@ declare
   v_saver  uuid;
   v_joint  uuid;
   v_debt   uuid;
+  v_debt2  uuid;
   v_res    jsonb;
   v_got    uuid;
   v_msg    text;
@@ -67,6 +75,15 @@ begin
   select account_id into v_got from transactions where id = (v_res->>'transaction_id')::uuid;
   if v_got is distinct from v_cash then
     raise exception 'F1 auto-pick check — FAIL B: expected Cash in Hand %, got % (%)', v_cash, v_got, v_res->>'account_name';
+  end if;
+
+  -- E: income names only the kind; the only bank account is set aside → it still lands there, not in Cash.
+  v_msg := 'f1-auto-pick-e-' || gen_random_uuid();
+  v_res := public.whatsapp_log_transaction(v_user, v_hh, 20, 'USD', 'income', 'other_income', 'bank', null,
+                                           v_msg, 'F1 test E', null, null);
+  select to_account_id into v_got from transactions where id = (v_res->>'transaction_id')::uuid;
+  if v_res->>'status' <> 'success' or v_got is distinct from v_saver then
+    raise exception 'F1 auto-pick check — FAIL E: expected F1 Rainy day %, got % (%)', v_saver, v_got, v_res;
   end if;
 
   -- An everyday bank account, newer than the set-aside default; set_aside never asked (NULL).
@@ -112,6 +129,43 @@ begin
     raise exception 'F1 auto-pick check — FAIL D: expected F1 Joint % to pay, got %', v_joint, v_got;
   end if;
 
+  -- E2: income "bank" with an everyday bank account present → the everyday one (set aside is ordered last).
+  v_msg := 'f1-auto-pick-e2-' || gen_random_uuid();
+  v_res := public.whatsapp_log_transaction(v_user, v_hh, 20, 'USD', 'income', 'other_income', 'bank', null,
+                                           v_msg, 'F1 test E2', null, null);
+  select to_account_id into v_got from transactions where id = (v_res->>'transaction_id')::uuid;
+  if v_res->>'status' <> 'success' or v_got is distinct from v_joint then
+    raise exception 'F1 auto-pick check — FAIL E2: expected F1 Joint %, got % (%)', v_joint, v_got, v_res;
+  end if;
+
+  -- F: a payment whose alias is only part of the set-aside account's name ("rainy") → skipped, the fallback pays.
+  v_msg := 'f1-auto-pick-f-' || gen_random_uuid();
+  v_res := public.whatsapp_pay_loan(v_user, v_hh, v_debt, 100, current_date, v_msg, 'rainy');
+  if v_res->>'status' <> 'success' then
+    raise exception 'F1 auto-pick check — FAIL F (inconclusive): the payment did not go through: %', v_res;
+  end if;
+  select (request->>'funding')::uuid into v_got from loan_payment_events
+   where operation_id = md5('wa-loan:' || v_msg)::uuid;
+  if v_got is distinct from v_joint then
+    raise exception 'F1 auto-pick check — FAIL F: expected F1 Joint % to pay, got %', v_joint, v_got;
+  end if;
+
+  -- G: a loan whose own paying account is the set-aside one → honoured, a person chose it.
+  insert into debts (household_id, type, name, current_balance, interest_rate, minimum_payment, due_date, currency,
+                     direction, funding_account_id)
+  values (v_hh, 'personal_loan', 'F1 test loan G', 1000, 0, 100, current_date, 'USD', 'owed_by_me', v_saver)
+  returning id into v_debt2;
+  v_msg := 'f1-auto-pick-g-' || gen_random_uuid();
+  v_res := public.whatsapp_pay_loan(v_user, v_hh, v_debt2, 100, current_date, v_msg, null);
+  if v_res->>'status' <> 'success' then
+    raise exception 'F1 auto-pick check — FAIL G (inconclusive): the payment did not go through: %', v_res;
+  end if;
+  select (request->>'funding')::uuid into v_got from loan_payment_events
+   where operation_id = md5('wa-loan:' || v_msg)::uuid;
+  if v_got is distinct from v_saver then
+    raise exception 'F1 auto-pick check — FAIL G: expected F1 Rainy day % to pay, got %', v_saver, v_got;
+  end if;
+
   raise exception
-    'F1 auto-pick check — PASS: B (only bank set aside → Cash in Hand), A (set-aside default → everyday bank), C (exact name → set-aside account), D (loan payment → everyday bank). Rolled back.';
+    'F1 auto-pick check — PASS: B (only bank set aside → Cash in Hand), A (set-aside default → everyday bank), C (exact name → set-aside account), D (loan payment → everyday bank), E (income, only bank set aside → that bank), E2 (income → everyday bank first), F (partial name → set-aside skipped), G (loan funding account → honoured). Rolled back.';
 end $$;

@@ -64,7 +64,8 @@ const blank = (currency: string): FormState => ({
   currency,
   liquidity: ASSET_TYPES.investment.liquidity,
   note: '',
-  setAside: null,
+  // F1 (R12): a new liquid asset starts as everyday, like a new bank account.
+  setAside: false,
 });
 
 const LIQUIDITIES: { key: Asset['liquidity']; label: string; desc: string }[] = [

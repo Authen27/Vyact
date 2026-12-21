@@ -270,10 +270,14 @@ export function parseDateEntity(value: string | undefined | null, now = new Date
  *
  * F1 (v10.155.0, D7): the kind word alone is an automatic pick, so it skips a bank account marked money set aside
  * and, when that leaves no bank account, falls to Cash. A stated name still wins.
+ * R18: income names where the money LANDS, so set-aside accounts are ordered last instead of skipped — an everyday
+ * account of that kind first, else the set-aside one; income never falls to Cash because of set aside (mirrors
+ * whatsapp_log_transaction, 20261221120100_f1_set_aside_auto_pick.sql).
  */
 export function matchAccountId(
   stated: string | undefined | null,
   accounts: readonly { id: string; name: string; kind?: string; isArchived?: boolean; setAside?: boolean | null }[],
+  entryType?: string,
 ): string | null {
   const raw = (stated ?? '').trim().toLowerCase();
   if (!raw || accounts.length === 0) return null;
@@ -311,8 +315,10 @@ export function matchAccountId(
       const ofKind = accounts.filter(a => a.kind === kind && !setAside(a));
       if (ofKind.length === 1) return ofKind[0].id;
       if (ofKind.length > 1) return null;
+      const heldOfKind = accounts.filter(a => a.kind === kind && setAside(a));
+      if (entryType === 'income' && heldOfKind.length) return heldOfKind.length === 1 ? heldOfKind[0].id : null;
       // F1 (D7): "bank" found only money set aside, so the automatic pick falls to Cash.
-      if (accounts.some(a => a.kind === kind && setAside(a))) {
+      if (heldOfKind.length) {
         return accounts.find(a => a.kind === 'cash' && !a.isArchived)?.id ?? null;
       }
     }

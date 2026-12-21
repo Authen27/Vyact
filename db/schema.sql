@@ -18899,7 +18899,7 @@ COMMIT;
 -- everyday, NULL = never asked (counts as everyday). Existing rows stay NULL; there is no backfill.
 --
 -- Only a bank account can be set aside, and only a liquid asset: the checks refuse a true on any other kind.
--- Undo:
+-- Undo: revert 20261221120100 first (the redefined WhatsApp functions read set_aside), then:
 --   alter table public.accounts drop constraint if exists accounts_set_aside_bank_only;
 --   alter table public.assets   drop constraint if exists assets_set_aside_liquid_only;
 --   alter table public.accounts drop column if exists set_aside;
@@ -18933,8 +18933,11 @@ alter table public.assets add constraint assets_set_aside_liquid_only
 -- funding_account_id (chosen by a person). NULL (never asked) counts as everyday: an India-style household whose
 -- only bank account is "HDFC Savings" keeps landing there until someone marks it set aside.
 --
---   - whatsapp_log_transaction: the paying-account alias (p_account_alias) only. The destination alias is not an
---     automatic spend and is unchanged.
+--   - whatsapp_log_transaction: the p_account_alias match only. For a payment (expense, investment, transfer) it
+--     names the PAYING account, and a kind-word match skips set-aside accounts. For income the WhatsApp parser sends
+--     the DESTINATION through p_account_alias ("got 500 in bank"), so set-aside accounts are not skipped there: they
+--     are ordered last (R18), so income prefers an everyday bank account, falls back to the set-aside one, and never
+--     lands in Cash in Hand because of set aside. p_to_account_alias is unchanged.
 --   - whatsapp_pay_loan: the alias's partial-name matches, and the final household-default fallback.
 --
 -- Each function is its current definition (20261109120600_q3a_activity_actor.sql) with only the set_aside clauses
@@ -19016,10 +19019,11 @@ begin
        and deleted_at is null
        and (lower(name) = lower(p_account_alias) or lower(kind) = lower(p_account_alias))
        -- F1 (D7): a kind word ("bank") is an automatic pick and skips money set aside; an exact name is honoured.
-       and (lower(name) = lower(p_account_alias) or coalesce(set_aside, false) = false)
+       -- Income (R18): this alias is where the money LANDS, so set-aside accounts are kept and ordered last instead.
+       and (lower(name) = lower(p_account_alias) or p_txn_type = 'income' or coalesce(set_aside, false) = false)
      -- Q3a (DB-INT-13; owner, 20 Oct 2026: "use the default"): the account named exactly, else the household's
      -- default when it is of that kind, else the oldest of that kind. The reply names the account.
-     order by (lower(name) = lower(p_account_alias)) desc, coalesce(is_default, false) desc, created_at, id
+     order by (lower(name) = lower(p_account_alias)) desc, coalesce(set_aside, false) asc, coalesce(is_default, false) desc, created_at, id
      limit 1;
   end if;
 

@@ -2802,8 +2802,11 @@ function parseDateEntity(value, now = /* @__PURE__ */ new Date()) {
 *
 * F1 (v10.155.0, D7): the kind word alone is an automatic pick, so it skips a bank account marked money set aside
 * and, when that leaves no bank account, falls to Cash. A stated name still wins.
+* R18: income names where the money LANDS, so set-aside accounts are ordered last instead of skipped — an everyday
+* account of that kind first, else the set-aside one; income never falls to Cash because of set aside (mirrors
+* whatsapp_log_transaction, 20261221120100_f1_set_aside_auto_pick.sql).
 */
-function matchAccountId(stated, accounts) {
+function matchAccountId(stated, accounts, entryType) {
 	const raw = (stated ?? "").trim().toLowerCase();
 	if (!raw || accounts.length === 0) return null;
 	const byName = accounts.find((a) => a.name && raw.includes(a.name.toLowerCase()));
@@ -2835,7 +2838,9 @@ function matchAccountId(stated, accounts) {
 		const ofKind = accounts.filter((a) => a.kind === kind && !setAside(a));
 		if (ofKind.length === 1) return ofKind[0].id;
 		if (ofKind.length > 1) return null;
-		if (accounts.some((a) => a.kind === kind && setAside(a))) return accounts.find((a) => a.kind === "cash" && !a.isArchived)?.id ?? null;
+		const heldOfKind = accounts.filter((a) => a.kind === kind && setAside(a));
+		if (entryType === "income" && heldOfKind.length) return heldOfKind.length === 1 ? heldOfKind[0].id : null;
+		if (heldOfKind.length) return accounts.find((a) => a.kind === "cash" && !a.isArchived)?.id ?? null;
 	}
 	return null;
 }
@@ -5511,13 +5516,17 @@ function withRequiredStatements(reply, intent, result, ctx) {
 	let out = reply;
 	if (intent.entities.simpler) out = firstSentences(out, 3);
 	const held = ctx.summary.netWorth.setAsideHeld ?? 0;
-	if (held > 0 && (intent.id === "forecast.affordability" || intent.id === "interpret.status") && result.facts && "free_to_spend_after_card_dues" in result.facts) {
+	const freeFact = result.facts && "free_to_spend_after_card_dues" in result.facts ? String(result.facts.free_to_spend_after_card_dues) : "";
+	const freeAmount = freeFact.replace(/ (free|short)$/, "");
+	const aboutFree = intent.id === "forecast.affordability" || /\b(spend|spendable|free|afford|left over|left to)\b/.test(String(intent.entities.text ?? "").toLowerCase()) || freeAmount !== "" && out.includes(freeAmount);
+	if (held > 0 && freeFact && aboutFree && (intent.id === "forecast.affordability" || intent.id === "interpret.status")) {
 		const amount = money(held, ctx);
 		const clause = setAsideClause(amount);
 		const says = (t) => t.includes(clause) || t.includes(amount) && /set aside/i.test(t);
 		if (!says(out)) {
 			if (intent.entities.simpler) out = firstSentences(out, 2);
-			if (!says(out)) out = `${out.trimEnd()} That is ${clause}.`;
+			const free = freeFact.endsWith(" short") ? `${freeAmount} short` : freeAmount;
+			if (!says(out)) out = `${out.trimEnd()} Free to spend is ${free}, ${clause}.`;
 		}
 	}
 	if (BASIS_FORECASTS.has(intent.id) && result.facts) {
@@ -6415,7 +6424,7 @@ function resolveCore(intent, ctx) {
 			};
 			const category = placed;
 			const statedDate = parseDateEntity(typeof e.date === "string" ? e.date : void 0, wallClock(ctx.tz)) ?? (typeof e.text === "string" ? dayInText(e.text, ctx) : void 0);
-			const accountId = matchAccountId(typeof e.account === "string" ? e.account : void 0, ctx.accounts ?? []);
+			const accountId = matchAccountId(typeof e.account === "string" ? e.account : void 0, ctx.accounts ?? [], type);
 			const accountName = accountId ? (ctx.accounts ?? []).find((a) => a.id === accountId)?.name : void 0;
 			const loans = (ctx.debts ?? []).filter((d) => (d.direction ?? "owed_by_me") === "owed_by_me" && !d.paidOffAt);
 			const said = normalise(String(e.merchant ?? e.text ?? ""));
