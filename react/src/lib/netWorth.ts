@@ -50,6 +50,12 @@ export interface NetWorthProjection {
   netWorth: number;
   /** Liquid assets (cash/bank accounts + liquid legacy assets). */
   liquidAssets: number;
+  /**
+   * v10.155.0 (F1, D1/D8) — the part of `liquidAssets` that is money set aside: bank accounts and liquid manual
+   * assets marked `setAside === true`, archived accounts included exactly as `liquidAssets` includes them, through
+   * the same conversion. Counted in net worth and months covered; never in what is free to spend (`freeToSpend`).
+   */
+  setAsideHeld: number;
 }
 
 const LIABILITY_KINDS: ReadonlySet<Account['kind']> = new Set(['credit_card', 'loan']);
@@ -107,6 +113,22 @@ export function cardDues(projection: Pick<NetWorthProjection, 'liabilityRows'>):
   return round2(projection.liabilityRows
     .filter(r => r.source === 'account' && r.account?.kind === 'credit_card')
     .reduce((s, r) => s + r.value, 0));
+}
+
+/**
+ * v10.155.0 (F1) — THE free-to-spend rule: liquid money, less the money set aside, less what the cards owe.
+ * Accounts' Spendable now, Net Worth and Pip all read it, so the three cannot disagree (Q5-005, Q5-005-SA).
+ */
+export function freeToSpend(projection: Pick<NetWorthProjection, 'liquidAssets' | 'setAsideHeld'>, dues: number): number {
+  return round2(projection.liquidAssets - projection.setAsideHeld - dues);
+}
+
+/** A liquid asset row that is money set aside (F1): a set-aside bank account, or a set-aside liquid manual asset. */
+function isSetAsideRow(r: NetWorthProjection['assetRows'][number]): boolean {
+  if (r.liquidity !== 'liquid') return false;
+  if (r.source === 'account') return r.account?.kind === 'bank' && r.account.setAside === true;
+  if (r.source === 'asset') return r.asset?.setAside === true;
+  return false;
 }
 
 /**
@@ -175,6 +197,7 @@ export function computeNetWorth(
   const liquidAssets = round2(
     assetRows.filter(r => r.liquidity === ('liquid' as Liquidity)).reduce((s, r) => s + r.value, 0),
   );
+  const setAsideHeld = round2(assetRows.filter(isSetAsideRow).reduce((s, r) => s + r.value, 0));
   return {
     baseCurrency,
     assetRows,
@@ -183,5 +206,6 @@ export function computeNetWorth(
     totalLiabilities,
     netWorth: round2(totalAssets - totalLiabilities),
     liquidAssets,
+    setAsideHeld,
   };
 }

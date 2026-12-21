@@ -235,8 +235,10 @@ export function staleAccounts<A extends Pick<Account, 'kind' | 'isArchived' | 'l
 // ── summary ──────────────────────────────────────────────────────────────────
 
 export interface AccountsSummary {
-  /** Everything the Bank group holds (Cash in Hand included). */
+  /** Everything the Bank group holds (Cash in Hand included), except money set aside. */
   cashAvailable: number;
+  /** v10.155.0 (F1) — what set-aside bank accounts hold, archived ones included; kept out of spendableNow. */
+  setAside: number;
   /** Everything the cards owe. */
   cardOutstanding: number;
   /** cashAvailable − cardOutstanding. */
@@ -256,15 +258,21 @@ export interface AccountsSummary {
  * Since this release an account that holds money or owes cannot be archived (accounts_guard_lifecycle,
  * `account_has_balance`), so archivedHeld / archivedOwed are 0 except for accounts archived before it; the page says
  * so when they are not. Q5-005 holds Accounts = Net Worth = Pip on one household.
+ *
+ * v10.155.0 (F1, D1) — a bank account marked as money set aside goes to `setAside`, archived or not, never to
+ * cashAvailable, so Spendable now leaves it out exactly as `freeToSpend` does (Q5-005-SA).
  */
 export function accountsSummary(accounts: Account[], balanceOf: (a: Account) => number): AccountsSummary {
   let cash = 0;
+  let setAside = 0;
   let owed = 0;
   let archivedHeld = 0;
   let archivedOwed = 0;
   for (const a of accounts) {
     const group = accountGroup(a);
-    if (group === 'bank') {
+    if (a.kind === 'bank' && a.setAside === true) {
+      setAside += balanceOf(a);
+    } else if (group === 'bank') {
       cash += balanceOf(a);
       if (a.isArchived) archivedHeld += balanceOf(a);
     } else if (group === 'credit_card') {
@@ -274,7 +282,7 @@ export function accountsSummary(accounts: Account[], balanceOf: (a: Account) => 
   }
   cash = round2(cash);
   owed = round2(owed);
-  return { cashAvailable: cash, cardOutstanding: owed, spendableNow: round2(cash - owed),
+  return { cashAvailable: cash, setAside: round2(setAside), cardOutstanding: owed, spendableNow: round2(cash - owed),
     archivedHeld: round2(archivedHeld), archivedOwed: round2(archivedOwed) };
 }
 

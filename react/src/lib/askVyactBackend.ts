@@ -30,6 +30,7 @@ import { getCat, NEEDS_WANTS_MAP, CURRENCIES, EXPENSE_CATEGORIES, CATEGORIES_BY_
 import { fmt, convert, addDaysISO } from './format';
 import { nowMonthKey, getMonthKey, wallClock, today } from './format';
 import type { SafeSummary } from './aiSummary';
+import { freeToSpend } from './netWorth';
 import { baselineLabel, spendBaseline } from './spendBaseline';
 import { expandRRule } from './rrule';
 import { ruleOf, policyOf, isLoanEmiSchedule } from './recurring';
@@ -405,6 +406,15 @@ function emergencyFloor(ctx: AssistantContext): number {
 }
 
 /**
+ * v10.155.0 (F1) — how much of `liquid_savings` is money set aside, so Pip can say "not counting {amount} you keep
+ * set aside". Only when there is some: a household with no set-aside money sees no change in its facts.
+ */
+function setAsideFact(ctx: AssistantContext): { set_aside?: string } {
+  const held = ctx.summary.netWorth.setAsideHeld ?? 0;
+  return held > 0 ? { set_aside: netMoney(held, ctx) } : {};
+}
+
+/**
  * The household position, shared by `interpret.status` and `forecast.prescriptive`.
  *
  * v10.38 — advice used to see only this month's categories, so "what should I do?"
@@ -420,13 +430,14 @@ function positionFacts(ctx: AssistantContext) {
     total_assets: money(s.netWorth.totalAssets, ctx),
     total_debt: money(s.netWorth.totalLiabilities, ctx),
     liquid_savings: netMoney(s.netWorth.liquidAssets, ctx),
+    ...setAsideFact(ctx),
     // v10.39 (P4) — the same figure, decomposed. A total nobody can trace is a
     // figure the customer has to take on trust, and this one was wrong for months.
     liquid_by_source: liquidBySource(ctx),
     // v10.39.1 (P19) — what is actually FREE: the card bill comes out of the money
     // above. Signed, because dues can exceed the cash that will pay them.
     card_dues_to_pay: money(s.netWorth.cardDues, ctx),
-    free_to_spend_after_card_dues: signedMoney(s.netWorth.liquidAssets - s.netWorth.cardDues, ctx, 'free', 'short'),
+    free_to_spend_after_card_dues: signedMoney(freeToSpend(s.netWorth, s.netWorth.cardDues), ctx, 'free', 'short'),
     // W8a (audit FE-PIP-13): with no spending history there is no "typical month" to divide by — say so
     // rather than "0.0 months, a thin cushion". Track E, E4: two labelled figures (coverFacts).
     ...coverFacts(ctx),
@@ -2208,7 +2219,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         facts: { needs: 'the purchase amount' }, analysis: ['Need the purchase amount to check affordability'] };
       // v10.154.0 (owner decision 19 Dec 2026) — next month counts next month's expected income and bills (lib/pipNextMonth).
       if (asksAboutNextMonth(String(e.text ?? ''), typeof e.period === 'string' ? e.period : undefined)) {
-        const freeToday = ctx.summary.netWorth.liquidAssets - ctx.summary.netWorth.cardDues - (ctx.summary.thisMonth.billsDue ?? 0);
+        const freeToday = freeToSpend(ctx.summary.netWorth, ctx.summary.netWorth.cardDues) - (ctx.summary.thisMonth.billsDue ?? 0);
         const position = nextMonthPosition({ freeToday, transactions: ctx.transactions, schedules: ctx.recurring ?? [], debts: ctx.debts,
           baseCurrency: ctx.baseCurrency, rates: ctx.rates, thisMonth: nowMonthKey(ctx.tz) });
         return { kind: 'forecast', outcome: 'next_month_afford', facts: {},
@@ -2233,7 +2244,8 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       // v10.148.0 (Pip review) — the bills still due this month are spoken for too ("free after card dues" did not
       // take off the rent due on the 27th).
       const billsDue = ctx.summary.thisMonth.billsDue ?? 0;
-      const free = liquid - dues - billsDue;
+      // v10.155.0 (F1): money set aside is not free to spend (freeToSpend).
+      const free = freeToSpend(ctx.summary.netWorth, dues) - billsDue;
       const headroom = free - floor;
       // v10.48.1 — WHAT DECIDES THE ANSWER. It used to be the savings floor alone: a
       // household already below its floor was told "₹5 would dip into the safety floor,
@@ -2274,6 +2286,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         } : label && annualOnly ? { budget_this_month: annualBudgetNote(label) }
           : label ? { budget_this_month: `no ${label} budget this month` } : {}),
         liquid_savings: netMoney(liquid, ctx),
+        ...setAsideFact(ctx),
         card_dues_to_pay: money(dues, ctx),
         ...(billsDue > 0 ? { bills_still_due_this_month: money(billsDue, ctx) } : {}),
         free_to_spend_after_card_dues: signedMoney(free, ctx, 'free', 'short'),

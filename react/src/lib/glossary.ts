@@ -16,8 +16,10 @@ export const METRIC = {
   monthsCoveredEssentials: { label: 'Months covered (essentials)', definition: 'How long your cash would last on essential spending only' },
   debtToIncome: { label: 'Debt-to-income', definition: 'Monthly debt payments as a share of income' },
   debtToAssets: { label: 'Debt-to-assets', definition: 'Share of what you own that is borrowed' },
-  cashAvailable: { label: 'Cash available', definition: 'Cash and bank balances you can use today' },
-  spendableNow: { label: 'Spendable now', definition: 'Cash available after card dues' },
+  cashAvailable: { label: 'Cash available', definition: 'Cash and everyday bank balances you can use today' },
+  spendableNow: { label: 'Spendable now', definition: 'Cash available after card dues. Money set aside is not included.' },
+  // v10.155.0 (F1) — the Accounts line's label; never "Savings account" (D6).
+  setAside: { label: 'Money set aside', definition: 'Money set aside: savings you keep apart from everyday spending. Counted in net worth and months covered, not in what you can spend.' },
   loanPayments: { label: 'Loan payments', definition: 'Monthly instalments on your loans' },
 } as const satisfies Record<string, Metric>;
 

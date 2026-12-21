@@ -30,6 +30,7 @@ exports[`Money-Model regression — aggregation golden file (C4.1) > CON-UNIT-MM
       "liquidAssets": 6000,
       "liquidityMonths": 2.6,
       "netWorth": 13000,
+      "setAsideHeld": 0,
       "totalAssets": 21000,
       "totalLiabilities": 8000,
     },
