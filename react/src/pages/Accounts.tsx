@@ -159,7 +159,7 @@ export default function Accounts() {
           {/* Summary — one card on mobile, three tiles on desktop. */}
           <div className="lg:hidden rounded-r3 px-4 py-3 flex items-center justify-between gap-3"
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
-            <div className="min-w-0">
+            <div className="min-w-0" data-testid="accounts-spendable">
               <div className="ui-label">Spendable now</div>
               <AnimatedMoney hero viewKey="accounts-spendable" amount={view.summary.spendableNow} currency={baseCurrency} className="num font-bold text-headline text-ink" />
             </div>

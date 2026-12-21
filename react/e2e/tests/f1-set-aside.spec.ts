@@ -6,6 +6,8 @@ import { seedWith } from '../fixtures/seed';
 const JOINT = '00000000-0000-4000-8000-0000000000e1';
 const SAVINGS = '00000000-0000-4000-8000-0000000000e2';
 const household = seedWith({
+  // An empty ledger sends a local household to onboarding unless the profile says it is done.
+  profile: { onboardedAt: '2026-01-02T00:00:00.000Z' },
   transactions: [],
   assets: [],
   accounts: [
@@ -18,7 +20,7 @@ test.describe('F1 · money set aside on Accounts', () => {
   test.use({ seed: household, viewport: { width: 375, height: 812 } });
 
   // The phone summary card (the desktop tiles are hidden at this width).
-  const spendable = (page: import('@playwright/test').Page) => page.getByText('Spendable now', { exact: true }).first().locator('..');
+  const spendable = (page: import('@playwright/test').Page) => page.getByTestId('accounts-spendable');
 
   test('F1-E2E-001 · the nudge shows for "Savings" next to "Joint", and "No" hides it for good', async ({ page }) => {
     await page.goto('/accounts');
@@ -68,7 +70,7 @@ test.describe('F1 · money set aside on Accounts', () => {
 test.describe('F1 · India-style household gets no nudge', () => {
   test.use({
     seed: seedWith({
-      transactions: [], assets: [],
+      profile: { onboardedAt: '2026-01-02T00:00:00.000Z' }, transactions: [], assets: [],
       accounts: [{ id: JOINT, kind: 'bank', name: 'HDFC Savings', currency: 'USD', isDefault: true, openingBalance: 3000 }],
     }),
     viewport: { width: 375, height: 812 },
