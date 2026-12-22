@@ -34,9 +34,10 @@ describe('UX audit fixes (v10.147.0)', () => {
     const schedules = [schedule({ category: 'rent_mortgage', amount: 2340, nextDueDate: '2027-01-01' })];
     const o = monthOutlook({ ...base, transactions, schedules, limit: 4800, now: '2026-12-08' });
     expect(o.spent).toBe(2629);
-    expect(o.billsPaid).toBe(2340);
-    // Everyday spending: $289 over 8 days, projected for the 23 days left.
-    expect(o.projected).toBeCloseTo(2629 + (289 / 8) * 23, 1);
+    // v10.153.0: education is a fixed category too, so it is counted once with the mortgage.
+    expect(o.billsPaid).toBe(2415);
+    // Day-to-day spending: $214 over 8 days, projected for the 23 days left.
+    expect(o.projected).toBeCloseTo(2629 + (214 / 8) * 23, 1);
     expect(o.verdict).toBe('under');
     // The old straight line said $10.2K (2629 / 8 × 31).
     expect(o.projected).toBeLessThan(4800);
@@ -50,7 +51,8 @@ describe('UX audit fixes (v10.147.0)', () => {
     ];
     const o = monthOutlook({ ...base, transactions, schedules, limit: 1000, now: '2026-12-08' });
     expect(o.billsDue).toBe(18);
-    expect(o.projected).toBeCloseTo(100 + 18 + (100 / 8) * 23, 1);
+    // v10.153.0: the household started recording on the 2nd, so 7 days of data on the 8th.
+    expect(o.projected).toBeCloseTo(100 + 18 + (100 / 7) * 23, 1);
   });
 
   it('UX147-003 · a loan instalment still due adds its last recorded interest (budgets count the interest)', () => {
@@ -64,11 +66,15 @@ describe('UX audit fixes (v10.147.0)', () => {
   });
 
   it('UX147-004 · the verdict: over when spending already passed the budget or the projection does; close within 10%', () => {
-    const over = monthOutlook({ ...base, transactions: [txn({ amount: 900, date: '2026-12-04' })], limit: 1000, now: '2026-12-08' });
+    // v10.153.0: a household recording since last month, so the rate is this month's (8 days).
+    const history = txn({ amount: 1, date: '2026-11-01', category: 'other_expense' });
+    const over = monthOutlook({ ...base, transactions: [history, txn({ amount: 900, date: '2026-12-04' })], limit: 1000, now: '2026-12-08' });
     expect(over.verdict).toBe('over');
-    const close = monthOutlook({ ...base, transactions: [txn({ amount: 250, date: '2026-12-08' })], limit: 1000, now: '2026-12-08' });
+    const close = monthOutlook({ ...base, transactions: [history, txn({ amount: 250, date: '2026-12-08' })], limit: 1000, now: '2026-12-08' });
     expect(close.projected).toBeCloseTo(968.75, 1);
     expect(close.verdict).toBe('close');
+    // Spending already past the budget is "over" even with no rate yet.
+    expect(monthOutlook({ ...base, transactions: [txn({ amount: 1200, date: '2026-12-04' })], limit: 1000, now: '2026-12-08' }).verdict).toBe('over');
     const none = monthOutlook({ ...base, transactions: [txn({ amount: 250 })], now: '2026-12-08' });
     expect(none.verdict).toBeNull();
   });

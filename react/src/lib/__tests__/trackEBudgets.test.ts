@@ -116,15 +116,15 @@ describe('one budget-progress basis (Track E, E5; owner E-6)', () => {
     expect(r.vars.headline).toBe('Some budgets need attention.');
   });
 
-  it('TE5-006 · a loan payment counts in full in the total and in the Loan / EMI line (Track E)', () => {
+  it('TE5-006 · a loan payment counts its interest in the total and the Loan payment line; the principal is saved (v10.153.0)', () => {
     const split = { interest: 3_000, principal: 12_000, debt_id: 'd1', kind: 'emi', operation_id: 'op1' };
     const ledger = [
       txn('2026-10-05', 'loan_emi', 3_000, { id: 'i1', debtId: 'd1', emiSplit: split } as Partial<Transaction>),
       txn('2026-10-05', '', 12_000, { id: 'p1', type: 'transfer', debtId: 'd1', linkedTxnId: 'i1', emiSplit: split } as Partial<Transaction>),
     ];
     const p = budgetProgress(OCT, [alloc('oct', 'loan_emi', 15_000)], ledger, opts);
-    expect(p.spent).toBe(15_000);
-    expect(p.lines).toEqual([expect.objectContaining({ category: 'loan_emi', spent: 15_000, pct: 100, left: 0 })]);
+    expect(p.spent).toBe(3_000);
+    expect(p.lines).toEqual([expect.objectContaining({ category: 'loan_emi', spent: 3_000, pct: 20, left: 12_000 })]);
     expect(p.notPlanned).toEqual([]);
   });
 

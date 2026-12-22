@@ -16,7 +16,6 @@ import type { AssistantContext } from './askVyactBackend';
 import type { AssistantChip } from './askVyactResponses';
 import { fmt, getMonthKey, wallClock } from './format';
 import { normalise, statedAmounts } from './askVyactParser';
-import { spendByCategory } from './calculations';
 
 /** Categories that are commitments, not habits: never compared with a "usual" month, never a place to cut back. */
 export const FIXED_COMMITMENTS: ReadonlySet<string> = new Set(['loan_emi']);
@@ -80,7 +79,8 @@ export function loanPaymentsReply(ctx: AssistantContext, monthKey: string, when:
   const rows = loanPaymentsIn(ctx, monthKey);
   if (!rows.length) return null;
   // The headline is the same figure every other answer and Reports use for the category.
-  const total = spendByCategory(ctx.transactions, monthKey, ctx.baseCurrency, ctx.rates).loan_emi ?? rows.reduce((s, r) => s + r.amount, 0);
+  // v10.153.0: loan PAYMENTS in full (interest + principal); since the owner decision of 19 Dec only the interest is spending.
+  const total = round2(rows.reduce((s, r) => s + r.amount, 0));
   const out = [`Your loan payments ${when} come to ${money(total, ctx)}:`];
   for (const r of rows) {
     const notes = [r.firstRecorded ? 'the first one recorded' : '', r.prepaid > 0 ? `includes a ${money(r.prepaid, ctx)} prepayment` : '']

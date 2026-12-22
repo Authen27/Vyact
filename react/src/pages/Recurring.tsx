@@ -34,6 +34,7 @@ import { writeSetupFlag } from '../lib/setupChecklist';
 import { useHeldRemovals } from '../lib/useHeldRemovals';
 import { METRIC } from '../lib/glossary';
 import { ListDetail } from '../components/layout/PageShapes';
+import { entryIcon } from '../lib/entryIcon';
 
 // v10.148.0 (design audit M4) — a transfer too: a savings sweep or a SIP paid from one account into another.
 type SchedType = 'expense' | 'income' | 'transfer' | 'investment';
@@ -86,6 +87,7 @@ export default function Recurring() {
   }
   const baseCur = useStore(s => s.profile.baseCurrency);
   const dateFormat = useStore(s => s.profile.dateFormat);
+  const householdType = useStore(s => s.profile.household);
   const toast = useStore(s => s.toast);
   // Aurora 4.0 FR1 — opening Recurring counts as reviewing the bills setup created (the checklist step).
   const householdId = useStore(s => s.currentHouseholdId);
@@ -491,7 +493,7 @@ export default function Recurring() {
                   <button type="button" className="sm:hidden absolute inset-0 z-[1]" aria-label={`Edit ${s.transactionTemplate.description || cat.label}`}
                     onClick={() => { populateFromSchedule(s); setOpen(true); }} />
                   {/* R2 — the shared 34px raised category tile. */}
-                  <CategoryTile icon={cat.icon} color={cat.color} />
+                  <CategoryTile icon={entryIcon(s.transactionTemplate.type, s.transactionTemplate.category)} color={cat.color} />
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold text-ink truncate">{s.transactionTemplate.description}</div>
                     {/* Board B — schedules read as human sentences ("Monthly on
@@ -583,7 +585,7 @@ export default function Recurring() {
 
         {(type === 'expense' || type === 'income') && (
           <div className="mt-4">
-            <CategoryPicker type={type} value={category} onChange={c => { clearErr('category'); setCategory(c); }} exclude={['loan_emi']}
+            <CategoryPicker type={type} value={category} onChange={c => { clearErr('category'); setCategory(c); }}
               error={errors.category} />
           </div>
         )}
@@ -636,7 +638,8 @@ export default function Recurring() {
           </div>
         )}
 
-        <div className="mt-4">
+        {/* v10.153.0: a Personal household has one person, so no Owner to pick. */}
+        {householdType !== 'personal' && <div className="mt-4">
           <Field label="Owner" hint={type === 'investment' ? 'Attributed to' : undefined}>
           <Select value={ownerMemberId} onChange={event => setOwnerMemberId(event.target.value)}>
             <option value="">Household</option>
@@ -645,7 +648,7 @@ export default function Recurring() {
             ))}
           </Select>
           </Field>
-        </div>
+        </div>}
         </FormSection>
 
         <FormSection title="When">

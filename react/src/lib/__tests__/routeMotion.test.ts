@@ -1,4 +1,4 @@
-// v10.153.0 (Android re-audit, 16 Dec 2026) — page transitions: sub-tabs slide by their order, sections fade through,
+// v10.154.3 (Android re-audit, 16 Dec 2026) — page transitions: sub-tabs slide by their order, sections fade through,
 // and the transition sits inside the route Suspense boundary so a page's first visit never flashes the skeleton.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { transitionKind, FADE_THROUGH } from '../../components/layout/RouteTrans
 const src = (p: string) => readFileSync(resolve(__dirname, '../..', p), 'utf8');
 const at = (path: string, idx: number) => ({ path, idx });
 
-describe('Route motion (v10.153.0)', () => {
+describe('Route motion (v10.154.3)', () => {
   it('RM-001 · sub-tabs slide by their order, whatever history says', () => {
     // Tapping a sub-tab always pushes history (a higher idx), so history alone slid every one in from the right.
     expect(transitionKind(at('/budgets', 4), '/accounts', 5)).toBe('push');

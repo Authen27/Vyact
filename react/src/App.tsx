@@ -124,6 +124,7 @@ function AppShell() {
   const subscribeRealtime = useStore(s => s.subscribeRealtime);
   const refreshHouseholds = useStore(s => s.refreshHouseholds);
   const runRecurring = useStore(s => s.runRecurringEngine);
+
   const location = useLocation();
   const profile = useStore(s => s.profile);
   const transactions = useStore(s => s.transactions);
@@ -285,8 +286,9 @@ function AppShell() {
 
   return (
     <Layout>
-      <Suspense fallback={<PageSkeleton shape={shapeForPath(location.pathname)} />}>
-        {/* v10.153.0 — the page transition sits INSIDE the Suspense boundary: keyed by path around it, it remounted
+      {/* v10.154.1 — a page's code arriving is not the household loading: say so only while it is. */}
+      <Suspense fallback={<PageSkeleton shape={shapeForPath(location.pathname)} message={loading ? 'Loading your household…' : 'Opening…'} />}>
+        {/* v10.154.3 — the page transition sits INSIDE the Suspense boundary: keyed by path around it, it remounted
             the boundary on every navigation, so the skeleton flashed while a page's code loaded. Here React Router's
             transition keeps the old page up until the new one can render, and the new one animates in whole. */}
         <RouteTransition>

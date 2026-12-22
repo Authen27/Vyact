@@ -149,8 +149,8 @@ describe('consent is recorded with the account, and asked again on change (XC-PR
     await signUp({ email: 'a@example.com', password: 'longenough', displayName: 'Asha' });
     expect(sbMock.signUp.mock.calls[0][0].options.data).toMatchObject({ display_name: 'Asha', policy_version: POLICY_VERSION });
     // Moved to 2026-10-25 by Q4 (v10.132.0): Privacy names Sentry. Moved to 2026-12-08 by v10.146.0: bank messages.
-    // Moved to 2026-12-16 by v10.152.1: Firebase Analytics, Remote Config and Crashlytics in the Android app.
-    expect(POLICY_VERSION).toBe('2026-12-16');
+    // Moved to 2026-12-22 by v10.154.3: Firebase Analytics, Remote Config and Crashlytics in the Android app.
+    expect(POLICY_VERSION).toBe('2026-12-22');
   });
 
   it('T4B-005 · the sheet says what changed and asks to accept (18 or older); AuthGate asks only when the record is older, never over the legal pages', () => {

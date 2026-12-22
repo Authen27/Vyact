@@ -12,9 +12,9 @@ import { useStore } from '../../store';
 import PullDownSheet from '../ui/PullDownSheet';
 import { PROFILE_TYPES, deterministicColor } from '../../constants';
 import { roleLabel } from '../../lib/permissions';
+import { initialsOf } from '../../lib/initials';
 
-const initials = (name: string) =>
-  name.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'H';
+const initials = (name: string) => initialsOf(name, 'H');
 
 export default function HouseholdSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
@@ -88,7 +88,7 @@ export default function HouseholdSheet({ open, onClose }: { open: boolean; onClo
                         color: i === 0 ? 'var(--accent-ink)' : '#fff',
                       }}
                     >
-                      {initials(m.name || '?')}
+                      {initialsOf(m.name)}
                     </span>
                   ))}
                 </span>

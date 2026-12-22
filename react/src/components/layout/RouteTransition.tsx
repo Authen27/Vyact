@@ -7,7 +7,7 @@
 // Enter-only by design: the old page leaves at once, so nothing renders twice and a slow page never holds up
 // the next one. Composite-only properties (transform, opacity); the transform ends as `none`.
 //
-// v10.153.0 (Android re-audit, 16 Dec 2026):
+// v10.154.3 (Android re-audit, 16 Dec 2026):
 //   · Sub-tabs of one section (Budgets · Recurring · Debts · Accounts) slide by their ORDER, not by history: a tab
 //     to the left comes in from the left. Tapping a sub-tab always pushed history, so every one slid in from the
 //     right, whichever way you went (Material "shared axis X").

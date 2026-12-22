@@ -28,6 +28,7 @@ import { recentCategories, suggestCategory, type CategorySuggestion } from '../.
 import { buildTxn, undoableNewTxn, txnFieldErrors, type TxnField } from '../../lib/txnBuild';
 import { confirmAndDeleteTxn, markJustSaved } from '../../lib/txnDelete';
 import type { Transaction, TxnType, Recurrence, PaymentMode, LoanDue } from '../../types';
+import { holdInvestDraft, peekInvestDraft, releaseInvestDraft, addedInvestment } from '../../lib/investReturn';
 
 interface Props {
   /** v10.28.0 — rendered as the /transactions/new and /transactions/:id/edit
@@ -170,6 +171,8 @@ export default function TransactionFormModal(props: Props) {
   }, [members, profile.name, session?.user?.id]);
 
   const [form, setForm]    = useState<FormState>(blank(profile.baseCurrency, defaultMemberId));
+  // v10.154.1 — an Invest entry left for "Add an investment" comes back as typed (read once at open).
+  const [heldInvest] = useState(() => (props.initial ? null : peekInvestDraft<FormState>()));
   const [saving, setSaving] = useState(false);
   const loanOperation = useRef<string | null>(null);
   const [showTimeDial, setShowTimeDial] = useState(false); // v10.17 — circular 24h picker panel
@@ -305,6 +308,13 @@ export default function TransactionFormModal(props: Props) {
         recurring: initial.recurring ?? '',
         excluded: Boolean(initial.excluded),
       });
+    } else if (heldInvest) {
+      // v10.154.1 — back from "Add an investment": the entry as typed, with the new investment selected.
+      // It wins over any seed still in the router state, which is older.
+      releaseInvestDraft(heldInvest.at);
+      const added = addedInvestment(assets, heldInvest.assetIds);
+      setSuggestion(null);
+      setForm({ ...heldInvest.draft, paymentMethodTo: added?.id ?? heldInvest.draft.paymentMethodTo });
     } else {
       // v7.4.5 — `seed` (from Ask Vyact's two-tap flow, or a notification
       // deep-action like "Record payment") pre-fills the form and names a track.
@@ -321,7 +331,11 @@ export default function TransactionFormModal(props: Props) {
         date: seed?.date ?? base.date,
         // v10.38 — the paying account an Ask Vyact capture identified (a card named
         // in a bank message, say). `paymentMethod` IS the account field here.
-        paymentMethod: seed?.accountId ?? base.paymentMethod,
+        // v10.154.0 (persona review A-BUG-12): as the picker's own value (a card or cash account is not its raw id), so
+        // the account shows by name, never as "<id> (legacy)".
+        paymentMethod: seed?.accountId
+          ? (() => { const acc = accountsState.find(a => a.id === seed.accountId); return acc ? accountValueOf(acc) : seed.accountId!; })()
+          : base.paymentMethod,
         linkedDebtId: seed?.linkedDebtId ?? seed?.debtId ?? base.linkedDebtId,
       };
       // CAT2 — a seeded description with no category gets the same suggestion typing would.
@@ -645,7 +659,7 @@ export default function TransactionFormModal(props: Props) {
         </Field>
       )}
       {isInvestment && investmentAssets.length === 0 &&
-        <button type="button" onClick={() => openAddAsset()} className="btn-ghost">Add an investment</button>}
+        <button type="button" onClick={() => { holdInvestDraft(form, assets.map(a => a.id)); openAddAsset(); }} className="btn-ghost">Add an investment</button>}
 
       {/* v10.149.0 (owner critique #4) — "More details" hid two controls behind a third. They are shown in place:
           who it was is only asked when there is more than one person to choose from (otherwise it is you), and leaving

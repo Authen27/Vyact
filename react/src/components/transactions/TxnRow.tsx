@@ -152,7 +152,7 @@ export default function TxnRow({ txn: t, showActions = false, onEdit, dateShown 
             screens and in the entry itself, and who added it is an initial that never truncates. */}
         <div className="text-meta text-ink-dim mt-px flex items-center gap-1.5 min-w-0">
           <span className="truncate min-w-0">
-            {loanSpend ? <span title="Counted in Loan payment spending">Loan principal</span> : (isXfer || isInv) ? (isXfer ? 'Transfer' : 'Investment') : cat.label}
+            {loanSpend ? <span title="Pays down the loan · counted as saved">Loan principal</span> : (isXfer || isInv) ? (isXfer ? 'Transfer' : 'Investment') : cat.label}
             {dateShown ? ` · ${formatDate(t.date, dateFormat)}` : ''}
             {t.time ? ` · ${formatTime(t.time)}` : ''}
             {/* v10.148.0 (owner) — how it was paid (card, online, autopay) lives in the entry, not the list. */}

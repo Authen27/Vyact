@@ -71,7 +71,8 @@ describe('A5 · Plan and Track pages', () => {
     expect(tile).toMatch(/color-mix\(in srgb, #c08040 16%, transparent\)/);
     expect(tile).toMatch(/box-shadow:var\(--neu-sm\)/);
     const s = read('pages/Recurring.tsx');
-    expect(s).toMatch(/<CategoryTile icon=\{cat\.icon\} color=\{cat\.color\} \/>/);
+    // v10.154.1 (BUG-15): one icon per schedule on every screen (lib/entryIcon).
+    expect(s).toMatch(/<CategoryTile icon=\{entryIcon\(s\.transactionTemplate\.type, s\.transactionTemplate\.category\)\} color=\{cat\.color\} \/>/);
     expect(s).toMatch(/aria-label="Edit schedule"[^]*?aria-label="Delete schedule"/);
     expect(s).toMatch(/className="sm:hidden absolute inset-0 z-\[1\]"/);
     expect(s).toMatch(/if \(await deleteSchedule\(editing\)\)/);
@@ -120,7 +121,8 @@ describe('A5 · Plan and Track pages', () => {
     // v10.134.0 (Q6): the fourth is Owed to you.
     expect(s.match(/className="tile px-4 py-3/g)).toHaveLength(4);
     expect(s).toMatch(/<div className="text-meta leading-snug text-ink-dim">\{r\.sub\}<\/div>/);
-    expect(s).toContain('sub: METRIC.debtToAssets.definition');   // v10.147.0: from lib/glossary
+    // v10.147.0: from lib/glossary; v10.153.0: card bills due are named instead when there are any.
+    expect(s).toContain(': METRIC.debtToAssets.definition,');
     for (const sub of ['Cash and savings you could use today', 'No income recorded this month']) {
       expect(s).toContain(`'${sub}'`);
     }

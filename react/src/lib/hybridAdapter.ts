@@ -438,24 +438,35 @@ export class HybridAdapter implements DataAdapter {
   }
 
   // Profile is per-user in cloud; cache it locally per-household for parity.
+  // v10.154.2 — returns the device's copy with the patch applied. It used to return getProfile(), a
+  // cloud read that ran before the queued write landed: the OLD name came back (and was copied over the
+  // device's copy), so the first save looked lost and only the second stuck.
   async updateProfile(householdId: string, patch: Partial<Profile>): Promise<Profile> {
-    await this.cache.updateProfile(householdId, patch);
+    const merged = await this.cache.updateProfile(householdId, patch);
     await outbox.enqueueOp(
       { ts: Date.now(), op: 'updateProfile', householdId, payload: patch },
       await this.ownerForWrite(),
     );
     void this.flushQueue();
-    return (await this.getProfile(householdId))!;
+    return merged;
   }
   async getProfile(householdId: string): Promise<Profile | null> {
-    // Try cloud first for source of truth, fall back to cache
+    // Try cloud first for source of truth, fall back to cache. The cloud adapter throws when it could
+    // not read (no session yet, a failed select) — that, not null, is what sends us to the cache.
     try {
+      // v10.154.2 — a profile change still queued here wins over the cloud's older copy. Read the queue
+      // before AND after the cloud read: a flush can land and ack the change while the read is in flight,
+      // and the read may still carry the old value.
+      const owner = await this.ownerForWrite();
+      const before = await outbox.pendingProfilePatch(owner, householdId);
       const cloud = await this.cloud.getProfile(householdId);
       if (cloud) {
-        await this.cache.updateProfile(householdId, cloud);
-        return cloud;
+        const after = await outbox.pendingProfilePatch(owner, householdId);
+        const current = (before || after) ? { ...cloud, ...before, ...after } as Profile : cloud;
+        await this.cache.updateProfile(householdId, current);
+        return current;
       }
-    } catch { /* fault-ok: offline: the cached profile is used */ }
+    } catch { /* fault-ok: offline or the session is not ready yet: the cached profile is used */ }
     return this.cache.getProfile(householdId);
   }
 

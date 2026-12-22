@@ -18,7 +18,7 @@
 //     three times overall (localStorage counter) — keeps the nag low.
 //   • the device is iOS (any browser).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { canPrompt, isIos, isStandalone, promptInstall } from '../../lib/pwa';
 import { shouldOfferPlayStore, playStoreUrl } from '../../lib/playStore';
@@ -29,6 +29,19 @@ const MAX_DISMISSALS = 3;
 
 export default function InstallBanner() {
   const [show, setShow] = useState(false);
+  // v10.154.1 (persona review BUG-14) — the banner gets its own slot: while it shows, the page keeps room for it
+  // at the bottom (--install-banner-h, read by #main-content), so it never covers the last row or a button.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = box.current;
+    if (!show || !el) { root.style.removeProperty('--install-banner-h'); return; }
+    const measure = () => root.style.setProperty('--install-banner-h', `${Math.ceil(el.getBoundingClientRect().height) + 16}px`);
+    measure();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => { ro?.disconnect(); root.style.removeProperty('--install-banner-h'); };
+  }, [show]);
 
   useEffect(() => {
     if (isStandalone()) return;
@@ -71,6 +84,7 @@ export default function InstallBanner() {
 
   return (
     <div
+      ref={box}
       role="region"
       aria-label="Install Vyact"
       data-install-banner

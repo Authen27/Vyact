@@ -40,6 +40,8 @@ export const INTENT_IDS = [
   // v10.107.0 — Pip as the household's planner. Each is computed in resolve().
   'interpret.review', 'interpret.subscriptions',
   'forecast.emergency_fund', 'forecast.surplus', 'forecast.save_for',
+  // v10.154.0 — a savings goal with a target and a date or age; worked out in code (lib/pipGoal).
+  'forecast.goal',
   // v10.107.0 — a general money concept: answered from Learn's lessons, never from the
   // model's own knowledge.
   'learn.concept',
@@ -161,8 +163,8 @@ export class InventedFigureError extends Error {
  * in PHRASE_SYSTEM, but a prompt is a request; this is the guarantee.
  */
 export class OffScopeReplyError extends Error {
-  readonly reason: 'code' | 'web address' | 'too long';
-  constructor(reason: 'code' | 'web address' | 'too long') {
+  readonly reason: 'code' | 'web address' | 'too long' | 'unbacked claim';
+  constructor(reason: 'code' | 'web address' | 'too long' | 'unbacked claim') {
     super(`Model reply was not a money answer: ${reason}`);
     this.name = 'OffScopeReplyError';
     this.reason = reason;
@@ -178,6 +180,18 @@ const CODE_SHAPE = /```|(^|\n)\s*(def |function |class |import |from \S+ import 
 // A fence with a language tag other than json: `stripFences` removes the fence but leaves the tag, so the
 // raw reply is checked too (prose wrapped in a bare fence is still accepted, as before).
 const LANGUAGE_FENCE = /```[ \t]*(?!json\b)[a-z][\w+#-]*/i;
+
+/**
+ * v10.154.0 (owner decisions 19 Dec 2026, persona review ED-BUG-01) — reassurance the figures never computed. The model
+ * told a couple "you are on track … no need to change" for a goal it had not worked out. Goals are answered in code
+ * now (forecast.goal); outside the month and budget answers, which compute their verdict, a reply that says the person
+ * is on track or needs to change nothing is discarded, never shown.
+ */
+const UNBACKED_REASSURANCE = /\b(?:you(?:'|’)?re|you are|we(?:'|’)?re|we are|they(?:'|’)?re|it(?:'|’)?s)\s+(?:well\s+)?on track\b|\bno need to (?:change|increase|adjust|raise)\b/i;
+const VERDICT_INTENTS: ReadonlySet<string> = new Set(['interpret.status', 'interpret.budgets', 'interpret.review']);
+export function assertNoUnbackedReassurance(reply: string, intentId: string): void {
+  if (!VERDICT_INTENTS.has(intentId) && UNBACKED_REASSURANCE.test(reply)) throw new OffScopeReplyError('unbacked claim');
+}
 
 /** Throws OffScopeReplyError for a reply that is code, carries a web address, or is far too long. */
 export function assertReplyInScope(reply: string, channel: 'app' | 'whatsapp' = 'app', raw: string = reply): void {
@@ -200,34 +214,35 @@ Return ONLY minified JSON: {"id":"<intent>","entities":{...},"confidence":0.0-1.
 Valid ids: ${INTENT_IDS.join(', ')}
 
 WHAT EACH INTENT MEANS
-  capture.expense        recording money already spent       "spent 45 on fuel", "paid rent"
-  capture.income         recording money already received    "got paid today", "received salary", "client paid the invoice, 1800 to Monzo"
-  capture.transfer       moving money between own accounts   "moved money from bank to cash"
-  capture.investment     putting money into an investment    "invested in my index fund", "put 5000 in my SIP", "5000 SIP", "my SIP of 5000 went today"
-  capture.split          a shared bill split with others     "split dinner three ways", "I paid 80 for the tickets, Sam owes me half"
-  interpret.lookup       spend on ONE category or period     "how much on dining this month?"
-  interpret.status       overall position or net worth       "how am I doing?", "what's my net worth?"
-  interpret.diagnostic   why spending moved, where it goes   "why is spending up?", "where is my money going?"
-  interpret.budgets      budget status or budgets at risk    "which budgets are at risk?"
-  interpret.debts        debts, balances, payoff strategy    "tell me about my debts", "best way to pay them off", "car loan or home loan first?", "how much do others owe me?"
-  interpret.bills        upcoming or recurring bills         "what bills are coming up?"
-  forecast.affordability whether a purchase is affordable    "can I afford a new laptop?", "phone for 20k, ok?", "bike lena hai 60k ka, afford kar sakte hain?"
-  forecast.runway        how long money lasts without income "how long would my savings last?"
-  forecast.prescriptive  where to cut back or how to save    "where can I cut back?", "where should we reduce spending?", "how much should we spend on groceries?"
-  meta.assistant         about YOU, not their money          "what do I call you?", "why so slow?", "use bullet points", "shorter answers please"
-  capture.recurring      setting up a REPEATING bill/income  "add Netflix 649 every month", "rent 20000 on the 5th monthly", "monthly maid salary 6k"
-  unsupported            asks you to DO something you can't "pay my card bill", "send 500 to Naveen", "buy shares for me"
-  interpret.review       a review of a whole month           "review last month", "how did September go?", "month in review"
+  capture.expense  recording money already spent  "spent 45 on fuel", "paid rent"
+  capture.income  recording money already received  "got paid today", "received salary", "client paid the invoice, 1800 to Monzo"
+  capture.transfer  moving money between own accounts  "moved money from bank to cash"
+  capture.investment  putting money into an investment  "invested in my index fund", "put 5000 in my SIP", "5000 SIP", "my SIP of 5000 went today"
+  capture.split  a shared bill split with others  "split dinner three ways", "I paid 80 for the tickets, Sam owes me half"
+  interpret.lookup  spend on ONE category or period  "how much on dining this month?"
+  interpret.status  overall position or net worth  "how am I doing?", "what's my net worth?"
+  interpret.diagnostic  why spending moved, where it goes  "why is spending up?", "where is my money going?"
+  interpret.budgets  budget status or budgets at risk  "which budgets are at risk?"
+  interpret.debts  debts, balances, payoff strategy  "tell me about my debts", "best way to pay them off", "car loan or home loan first?", "how much do others owe me?"
+  interpret.bills  upcoming or recurring bills  "what bills are coming up?"
+  forecast.affordability whether a purchase is affordable  "can I afford a new laptop?", "phone for 20k, ok?", "bike lena hai 60k ka, afford kar sakte hain?"
+  forecast.runway  how long money lasts without income "how long would my savings last?"
+  forecast.prescriptive  where to cut back or how to save  "where can I cut back?", "where should we reduce spending?", "how much should we spend on groceries?"
+  meta.assistant  about YOU, not their money  "what do I call you?", "why so slow?", "use bullet points", "shorter answers please"
+  capture.recurring  setting up a REPEATING bill/income  "add Netflix 649 every month", "rent 20000 on the 5th monthly", "monthly maid salary 6k"
+  unsupported  asks you to DO something you can't "pay my card bill", "send 500 to Naveen", "buy shares for me"
+  interpret.review  a review of a whole month  "review last month", "how did September go?", "month in review"
   interpret.subscriptions reviewing their bills/subscriptions "review my subscriptions", "which bills cost me most a year?"
-  forecast.emergency_fund building a safety cushion           "how do I build an emergency fund?", "how big should my cushion be?"
-  forecast.surplus       what to do with money left over     "where should my spare money go?", "what should I do with my savings each month?"
-  forecast.save_for      how long until they can afford X   "when can I afford a 60000 bike?", "how long to save 2 lakh?"
-  learn.concept          a general money concept, not THEIR numbers  "what is an SIP?", "how does compound interest work?", "what is a credit score?"
-  off_topic              NOT about money or this household   "write a poem", "capital of France", "help with my homework", "write python code"
-  act.reconcile          stating an account's REAL balance   "my HDFC balance is 45,000", "update cash to 2,000", "card outstanding is 12,400", "I have 26 rupees cash"
-  act.account            renaming, defaulting or archiving an account  "rename HDFC to Salary account", "make ICICI my default", "archive my old SBI account"
-  capture.debt           a new debt owed, or money lent      "I owe Ravi 5,000", "borrowed 2 lakh from dad at 8%", "Priya owes me 1,500"
-  act.entry              correcting or deleting an entry ALREADY recorded  "that 4500 at DMart was groceries, not shopping", "I typed 1200 for chai, it was 120", "delete the duplicate Swiggy order", "undo the last entry"
+  forecast.emergency_fund building a safety cushion  "how do I build an emergency fund?", "how big should my cushion be?"
+  forecast.surplus  what to do with money left over  "where should my spare money go?", "what should I do with my savings each month?"
+  forecast.save_for  how long until they can afford X  "when can I afford a 60000 bike?", "how long to save 2 lakh?"
+  forecast.goal  target + date/age: on track? per month?  "750000 by 45, we invest 500/month, on track?", "6 lakh in 3 years, SIP 3000, enough?"
+  learn.concept  a general money concept, not THEIR numbers  "what is an SIP?", "how does compound interest work?", "what is a credit score?"
+  off_topic  NOT about money or this household  "write a poem", "capital of France", "help with my homework", "write python code"
+  act.reconcile  stating an account's REAL balance  "my HDFC balance is 45,000", "update cash to 2,000", "card outstanding is 12,400", "I have 26 rupees cash"
+  act.account  renaming, defaulting or archiving an account  "rename HDFC to Salary account", "make ICICI my default", "archive my old SBI account"
+  capture.debt  a new debt owed, or money lent  "I owe Ravi 5,000", "borrowed 2 lakh from dad at 8%", "Priya owes me 1,500"
+  act.entry  correcting or deleting an entry ALREADY recorded  "that 4500 at DMart was groceries, not shopping", "I typed 1200 for chai, it was 120", "delete the duplicate Swiggy order", "undo the last entry"
 
 Entities you may extract when the user states them explicitly:
   amount (number), currency (3-letter code: "$150" is USD, "€40" is EUR), category (string),
@@ -237,6 +252,7 @@ Entities you may extract when the user states them explicitly:
   frequency ("daily" | "weekly" | "monthly" | "yearly" — capture.recurring only),
   dayOfMonth (number 1-31 — the day a monthly bill or debt payment falls on, capture.recurring and capture.debt),
   topic (string, 1-4 words — the money concept asked about, learn.concept only: "SIP", "compound interest")
+  forecast.goal: amount = target; saved, monthly, months ("3 years" = 36), age (now; the older of two), targetAge, date.
   accountAction ("rename" | "default" | "archive" | "restore" — act.account only),
   newName (string — the new name for the account in act.account rename, or an entry's new description in act.entry),
   direction ("owed_by_me" | "owed_to_me" — capture.debt only: "I owe" / "borrowed" vs "owes me" / "lent"),
@@ -301,7 +317,7 @@ RULES
 - A request for advice, a strategy, or where to save is forecast.prescriptive (or
   interpret.debts for debt payoff) — never interpret.lookup.
 - "Can I afford X" (now) is forecast.affordability; "WHEN can I afford X" or "how long to
-  save for X" is forecast.save_for.
+  save for X" is forecast.save_for; a target WITH a date or age, or "is N a month enough", is forecast.goal.
 - A question about what a money term MEANS, with no reference to the user's own figures, is
   learn.concept. "What is MY net worth?" is interpret.status, never learn.concept. How a mechanism works ("why is most
   of my EMI interest at the start?") is learn.concept. "How much should WE spend on X" is about their own numbers:
@@ -821,6 +837,7 @@ export async function phraseViaModel(
     const cleaned = stripFences(raw);
     if (!cleaned) throw new ModelUnavailableError('empty reply');
     assertReplyInScope(cleaned, channel, raw);
+    assertNoUnbackedReassurance(cleaned, intent.id);
     return cleaned;
   };
 

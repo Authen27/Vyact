@@ -37,6 +37,8 @@ import { deleteHouseholdRequest, leaveHouseholdRequest, removeMemberRequest, rev
 import { checkInviteEmail, inviteEmailNotice, invitationWho, sendInviteEmail } from '../lib/invitations';
 import { Column } from '../components/layout/PageShapes';
 
+import { guessCurrency } from '../lib/localeCurrency';
+import { initialsOf, memberDisplayName } from '../lib/initials';
 interface Membership {
   id: string;
   user_id: string | null;
@@ -65,8 +67,7 @@ type ActivityEntry = ActivityRowData;
 // Board E · M1/D1 — same avatar-initials fallback used by the household-switch
 // pull-down (components/layout/HouseholdSheet.tsx), kept local since it's a
 // two-line string helper not worth sharing a module for.
-const initials = (name: string) =>
-  name.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'H';
+const initials = (name: string) => initialsOf(name, 'H');
 
 // Board E · M1 — .role pill: owner solid accent, admin denim-tint, everyone
 // else a neu-inset neutral chip. Read-only display only — an editable role
@@ -119,6 +120,8 @@ export default function Households() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  // v10.153.0 (owner decision 19 Dec 2026): a Personal household has no Invite; "Share this household" asks Couple or Family.
+  const [shareOpen, setShareOpen] = useState(false);
   // v10.49.0 (#32) — the "Invite your partner" prompt after the first entry lands here.
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
@@ -254,7 +257,7 @@ export default function Households() {
                           boxShadow: '0 0 0 2px var(--canvas)',
                           color: i === 0 ? 'var(--accent-ink)' : '#fff',
                         }}>
-                        {initials(m.name || '?')}
+                        {initialsOf(m.name)}
                       </span>
                     ))}
                   </span>
@@ -286,7 +289,12 @@ export default function Households() {
           <div className="grid lg:grid-cols-2 gap-3.5 mb-3.5">
             <Panel
               title={`Members (${members.length})`}
-              action={can(myRole, 'invite_member')
+              action={can(myRole, 'invite_member') && normalizeHouseholdType(active.type) === 'personal'
+                ? <button onClick={() => setShareOpen(true)} data-testid="share-household"
+                    className="text-small font-medium text-coral hover:opacity-70 flex items-center gap-1 min-h-[44px] px-1">
+                    <Plus size={14} /> Share this household
+                  </button>
+                : can(myRole, 'invite_member')
                 ? <button onClick={() => {
                       // v10.59.0 — Personal is private and Couple has room for one; say so up front.
                       const blocked = inviteBlockedReason(active.type, members.length, invites.length);
@@ -434,6 +442,18 @@ export default function Households() {
       />
 
       {active && (
+        <>
+        <Modal open={shareOpen} onClose={() => setShareOpen(false)} title="Share this household">
+          <p className="text-body text-ink-mid mb-4">A Personal household is just for you. To invite someone, it becomes a Couple or Family household. Your entries stay as they are.</p>
+          <div className="grid gap-2">
+            {(['couple', 'family'] as ProfileTypeKey[]).map(k => (
+              <Button key={k} variant="ghost" full onClick={async () => {
+                try { await updateProfile({ household: k }); setShareOpen(false); setInviteOpen(true); }
+                catch (err) { toast(householdLimitMessage(err) ?? (err as Error).message, 'error'); }
+              }}>{PROFILE_TYPES[k].icon} Make it a {PROFILE_TYPES[k].label} household</Button>
+            ))}
+          </div>
+        </Modal>
         <InviteModal
           open={inviteOpen}
           householdName={active.name}
@@ -441,6 +461,7 @@ export default function Households() {
           onClose={() => setInviteOpen(false)}
           onSent={() => { setInviteOpen(false); if (active) loadHouseholdDetails(active.id); }}
         />
+        </>
       )}
       </Column>
     </div>
@@ -580,17 +601,18 @@ function CreateHouseholdModal({ open, onClose, onCreated }: {
   onCreated: (name: string, type: ProfileTypeKey, currency: string) => Promise<void>;
 }) {
   const [name, setName] = useState('');
-  const [type, setType] = useState<ProfileTypeKey>('family');
-  const [currency, setCurrency] = useState('USD');
+  // v10.153.0 (owner decision 19 Dec 2026): no type is chosen for the person, and the currency comes from the device.
+  const [type, setType] = useState<ProfileTypeKey | ''>('');
+  const [currency, setCurrency] = useState(() => guessCurrency());
   const [submitting, setSubmitting] = useState(false);
 
   return (
     <Modal open={open} onClose={onClose} title="Create Household">
       <form onSubmit={async e => {
-        e.preventDefault(); if (!name.trim()) return;
+        e.preventDefault(); if (!name.trim() || !type) return;
         setSubmitting(true);
         try {
-          await onCreated(name.trim(), type, currency);
+          await onCreated(name.trim(), type as ProfileTypeKey, currency);
           setName('');
         } catch {
           // fault-ok: onCreated has already said what failed; the typed name, type and currency are kept for a retry
@@ -598,10 +620,11 @@ function CreateHouseholdModal({ open, onClose, onCreated }: {
       }}>
         <Field label="Name"><Input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="Smith Family · Acme Consulting · …" required /></Field>
         <Field label="Type">
-          <Select value={type} onChange={e => setType(e.target.value as ProfileTypeKey)}>
+          <Select value={type} onChange={e => setType(e.target.value as ProfileTypeKey)} required>
+            <option value="" disabled>Choose: just me, a couple, a family or a business</option>
             {HOUSEHOLD_TYPE_ORDER.map(k => <option key={k} value={k}>{PROFILE_TYPES[k].icon} {PROFILE_TYPES[k].label} — {PROFILE_TYPES[k].desc}</option>)}
           </Select>
-          <p className="text-small text-ink-mid mt-1.5">{PROFILE_TYPES[type].detail}</p>
+          {type && <p className="text-small text-ink-mid mt-1.5">{PROFILE_TYPES[type].detail}</p>}
         </Field>
         <Field label="Base currency">
           <Select value={currency} onChange={e => setCurrency(e.target.value)}>
@@ -610,7 +633,7 @@ function CreateHouseholdModal({ open, onClose, onCreated }: {
         </Field>
         <div className="flex gap-2 mt-5 pt-4 border-t border-line">
           <Button variant="ghost" onClick={onClose} full>Cancel</Button>
-          <Button type="submit" disabled={submitting || !name.trim()} full>
+          <Button type="submit" disabled={submitting || !name.trim() || !type} full>
             {submitting ? 'Creating…' : 'Create'}
           </Button>
         </div>
@@ -821,7 +844,7 @@ function ActivityPanel({
   const memberLookup = useMemo(
     () => memberships
       .filter(m => m.user_id)
-      .map(m => ({ userId: m.user_id, name: m.display_name })),
+      .map(m => ({ userId: m.user_id, name: memberDisplayName(m.display_name) })),
     [memberships],
   );
   const ctxWithMembers = useMemo(

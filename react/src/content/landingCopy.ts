@@ -159,7 +159,8 @@ export const FAQ: [string, string][] = [
 export const VARIANT_B = {
   hero: {
     title: 'No more “where did all the money go?”',
-    lede: 'Vyact turns your bank’s texts into entries, reminds the whole home before bills are due, and tells you what you can spend today.',
+    // v10.152.1 (owner, 19 Dec 2026): the Android app is in internal testing, so B leads with what works today.
+    lede: 'Vyact reminds the whole home before bills are due and tells you what you can spend today. Soon on Android, your bank’s texts become entries on their own.',
     fine: 'Free to start · No card needed · Android and web',
     demo: 'Try the demo household',
   },
@@ -175,6 +176,7 @@ export const VARIANT_B = {
   jobs: [
     {
       title: 'It keeps track for you.',
+      tag: 'Coming soon on Android',
       body: 'On Android, your bank’s text messages become entries you confirm in a tap. The message never leaves your phone. Or type it like a text: “640 groceries on HDFC”.',
       moment: { label: 'From your bank’s texts', lines: ['Fuel · $48.00 · Confirm', 'Pharmacy · $12.40 · Confirm'] },
     },

@@ -50,7 +50,8 @@ describe('A4 · states and first run', () => {
     expect(dash).toMatch(/role="status"[^>]*>Loading your household…/);
     const app = read('App.tsx');
     expect(app).toMatch(/if \(loading\) return <AppSkeleton pathname=\{location\.pathname\} \/>;/);
-    expect(app).toMatch(/<Suspense fallback=\{<PageSkeleton shape=\{shapeForPath\(location\.pathname\)\} \/>\}>/);
+    // v10.154.1: the words follow the store — "Loading your household…" only while it loads, else "Opening…".
+    expect(app).toMatch(/<Suspense fallback=\{<PageSkeleton shape=\{shapeForPath\(location\.pathname\)\} message=\{loading \? 'Loading your household…' : 'Opening…'\} \/>\}>/);
   });
 
   it('A4-FR1-001 · the setup checklist: five steps worked out from the household', () => {

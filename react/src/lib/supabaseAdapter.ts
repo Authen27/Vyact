@@ -99,6 +99,7 @@ interface BudgetRow extends ProvenanceRowCols {
   period?: string | null; period_start?: string | null; period_end?: string | null;
   // v9.1 §4 — strict identity columns.
   scope?: string | null; period_year?: number | null; period_month?: number | null; custom_name?: string | null;
+  set_aside?: number | null;   // v10.153.0
   updated_at: string; deleted_at: string | null;
 }
 
@@ -155,6 +156,7 @@ interface AccountRow extends ProvenanceRowCols {
   kind: string; name: string; currency: string;
   is_default: boolean; is_archived: boolean;
   opening_balance?: number | null;            // Money-Model B1.2
+  opening_as_of?: string | null;              // v10.153.0
   reconciliation_offset?: number | null;      // v9 D2
   reconciliation_log?: unknown[] | null;      // v9 D2 quiet log
   payment_modes?: string[] | null;            // v10.24.0 (R2)
@@ -284,6 +286,8 @@ const budgetToRow = (b: Partial<Budget>, hid: string): Partial<BudgetRow> => ({
   period_year: b.periodYear ?? null,
   period_month: b.periodMonth ?? null,
   custom_name: null,   // custom budgets removed; always clear the legacy column
+  // v10.153.0 — only when the form set it, so a lagging schema never gets a column it does not have.
+  ...(b.setAside !== undefined ? { set_aside: b.setAside > 0 ? b.setAside : null } : {}),
 });
 const rowToBudget = (r: BudgetRow): Budget => ({
   id: r.id, category: r.category ?? undefined, limit: parseMoneyFromCloud(r.monthly_limit),
@@ -294,6 +298,7 @@ const rowToBudget = (r: BudgetRow): Budget => ({
   scope: (r.scope as Budget['scope']) || undefined,
   periodYear: r.period_year ?? undefined,
   periodMonth: r.period_month ?? undefined,
+  ...(r.set_aside != null ? { setAside: parseMoneyFromCloud(r.set_aside) } : {}),   // v10.153.0
   updated_at: r.updated_at,   // TD-03 phase B — concurrency precondition
   ...rowToProv(r),
 });
@@ -456,6 +461,7 @@ const accountToRow = (a: Partial<Account>, hid: string): Partial<AccountRow> => 
     is_archived: a.isArchived ?? false,
   };
   if (a.openingBalance !== undefined) row.opening_balance = a.openingBalance;             // Money-Model B1.2
+  if (a.openingAsOf !== undefined) row.opening_as_of = a.openingAsOf || null;              // v10.153.0
   if (a.reconciliationOffset !== undefined) row.reconciliation_offset = a.reconciliationOffset;  // v9 D2
   if (a.reconciliationLog !== undefined) row.reconciliation_log = a.reconciliationLog as unknown[];
   // Audit F2 — explicit debt link. Conditional for the same reason as the
@@ -481,6 +487,8 @@ const rowToAccount = (r: AccountRow): Account => ({
   isDefault: r.is_default,
   isArchived: r.is_archived,
   openingBalance: r.opening_balance != null ? parseMoneyFromCloud(r.opening_balance) : 0,
+  // v10.153.0 — only when the database returned it (a lagging schema must not get the column back on a re-save).
+  ...(r.opening_as_of ? { openingAsOf: String(r.opening_as_of).slice(0, 10) } : {}),
   reconciliationOffset: r.reconciliation_offset != null ? parseMoneyFromCloud(r.reconciliation_offset) : 0,
   reconciliationLog: (r.reconciliation_log ?? []) as Account['reconciliationLog'],
   // v10.24.0 (R2) — a column the database did not RETURN stays undefined, never
@@ -799,16 +807,23 @@ export class SupabaseAdapter implements DataAdapter {
   // We keep the per-household profile signature for adapter compatibility, but
   // most fields come from the user-level profile and are merged with the
   // household's base_currency.
+  // v10.154.2 — a read that could not happen THROWS; it never answers null ("there is no profile").
+  // Right after a Google sign-in the session can still be settling: getUser() had no user, or a
+  // select failed, and the null that came back read as "no cloud profile" — the store then showed
+  // an empty name while the database still held it. Throwing lets HybridAdapter fall back to the
+  // device's copy and the store read again once the session is ready.
   async getProfile(householdId: string): Promise<Profile | null> {
     const { data: { user } } = await this.sb.auth.getUser();
-    if (!user) return null;
-    const { data: prof } = await this.sb.from('profiles')
+    if (!user) throw new Error('getProfile: no signed-in session yet');
+    const { data: prof, error: profErr } = await this.sb.from('profiles')
       .select('display_name,default_currency,language,date_format,education_progress,pip_answer_length')
       .eq('id', user.id).single();
-    const { data: hh } = await this.sb.from('households')
+    if (profErr) throw profErr;
+    const { data: hh, error: hhErr } = await this.sb.from('households')
       .select('name,type,base_currency,language,payoff_strategy,extra_payment')
       .eq('id', householdId).single();
-    if (!prof || !hh) return null;
+    if (hhErr) throw hhErr;
+    if (!prof || !hh) throw new Error('getProfile: profile or household row not returned');
     return profileFromRows(prof, hh, user.email || '');
   }
   async updateProfile(householdId: string, patch: Partial<Profile>): Promise<Profile> {
@@ -842,7 +857,13 @@ export class SupabaseAdapter implements DataAdapter {
       if (error) throw error;
       if (!data || data.length === 0) throw new WriteNotAppliedError('update', 'households', householdId);
     }
-    return (await this.getProfile(householdId))!;
+    // v10.154.2 — the writes above landed; a re-read that fails now must not turn them into a
+    // "failed" write the outbox retries. HybridAdapter ignores this return value.
+    try {
+      const fresh = await this.getProfile(householdId);
+      if (fresh) return fresh;
+    } catch { /* fault-ok: the write is saved; the caller re-reads the profile on its next refresh */ }
+    return patch as Profile;
   }
 
   /** Audit F6 — the outbox stamps every op with its owner's uid so a flush on

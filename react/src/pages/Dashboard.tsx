@@ -19,8 +19,9 @@ import {
 } from '../lib/selectors';
 import { fmtShort, monthName, nowMonthKey, shortDate, today } from '../lib/format';
 import { monthlyData } from '../lib/calculations';
-import { budgetLinesNow, monthOutlook } from '../lib/budgetProgress';
-import { debtToIncomePct, pctLabel } from '../lib/ratios';
+import { budgetBarColor, budgetLinesNow, dayToDayBudgetOf, monthOutlook } from '../lib/budgetProgress';
+import { outlookBasisLabel, outlookSentence } from '../lib/outlookCopy';
+import { debtToIncomePct, pctLabel, savingsRatePct, SAVINGS_RATE_BASIS } from '../lib/ratios';
 import Money from '../components/ui/Money';
 import AnimatedMoney from '../components/ui/AnimatedMoney';
 import EstimateHero, { useStartingBaseline } from '../components/dashboard/EstimateHero';
@@ -65,12 +66,11 @@ export default function Dashboard() {
 
   const mk = nowMonthKey();
   const month = useStore(selectMonthlyData(mk));
-  // v10.148.0 (design audit H1) — the month is rarely over: income and spending are "so far", and the
-  // savings rate is the one the month heads for (spending so far + bills still due + everyday spending at
-  // its daily rate; lib/budgetProgress monthOutlook, shared with the chips and the budget verdict).
+  // v10.153.0 (owner decision 19 Dec 2026) — ONE savings rate everywhere: so far this month, investments and loan
+  // principal count as saved (lib/ratios savingsRatePct). The month-end projection stays for spending only.
   const projection = useStore(selectMonthProjection);
   const projectedExpense = month.expense + Math.max(0, projection.projected - projection.spent);
-  const rate = month.income > 0 ? Math.round((month.income - projectedExpense) / month.income * 100) : 0;
+  const rate = savingsRatePct(month.income, month.expense);
   const insights = useStore(selectInsights);
   const spend = useStore(selectSpendByCategory(mk));
   const donutData = Object.entries(spend).map(([catId, amount]) => ({ catId, amount }));
@@ -125,7 +125,8 @@ export default function Dashboard() {
   // page, Insights and Pip use. Bills already paid count once; bills still due are added; everyday spending is
   // projected at its daily rate. Hidden when no current-month budget exists (never a fabricated pace).
   const outlook = useMemo(() => (budgetNow.month
-    ? monthOutlook({ transactions, schedules: recurringSchedules, debts, limit: budgetNow.month.limit, baseCurrency: baseCur, rates })
+    ? monthOutlook({ transactions, schedules: recurringSchedules, debts, limit: budgetNow.month.limit, baseCurrency: baseCur, rates,
+        dayToDayBudget: dayToDayBudgetOf(budgetNow.month) })
     : null), [budgetNow, transactions, recurringSchedules, debts, baseCur, rates]);
 
 
@@ -137,35 +138,31 @@ export default function Dashboard() {
   const banner = useMemo((): { good: boolean; text: ReactNode } | null => {
     if (outlook?.verdict && outlook.limit != null) {
       const good = outlook.verdict === 'under';
-      const lead = outlook.verdict === 'under' ? 'On track: spending heads for about '
-        : outlook.verdict === 'close' ? 'Close to budget: spending heads for about '
-        : 'Heading over budget: spending heads for about ';
+      // v10.153.0 — the approved projection sentence (lib/outlookCopy), with its early-estimate label.
+      const early = outlookBasisLabel(outlook);
+      const sentence = outlookSentence(outlook, baseCur);
       return {
         good,
-        text: (
-          <>
-            {lead}
-            <b style={{ color: good ? 'var(--good-text)' : 'var(--warn-text)' }}>{fmtShort(outlook.projected, baseCur)}</b>
-            {' '}of your {fmtShort(outlook.limit, baseCur)} budget{outlook.billsDue > 0 ? ', bills included' : ''}.
-          </>
+        text: sentence ? <>{sentence}{early ? <span className="text-ink-dim"> {early}.</span> : null}</> : (
+          <>Spending has passed your <b style={{ color: 'var(--warn-text)' }}>{fmtShort(outlook.limit, baseCur)}</b> budget this month.</>
         ),
       };
     }
     if (month.income > 0) {
-      // H1 — what the month heads for, not what the first days of it look like.
-      const kept = month.income - projectedExpense;
+      // v10.153.0 — what has been kept so far this month (the savings rate's basis).
+      const kept = month.income - month.expense;
       const good = kept >= 0;
       return {
         good,
         text: good ? (
-          <>This month heads for <b style={{ color: 'var(--good-text)' }}>{fmtShort(kept, baseCur)}</b> kept — about {rate}% of income.</>
+          <>So far this month you've kept <b style={{ color: 'var(--good-text)' }}>{fmtShort(kept, baseCur)}</b>, about {rate}% of income. Investments count as saved.</>
         ) : (
-          <>At this pace, spending passes income by <b style={{ color: 'var(--warn-text)' }}>{fmtShort(-kept, baseCur)}</b> this month.</>
+          <>So far this month, spending is <b style={{ color: 'var(--warn-text)' }}>{fmtShort(-kept, baseCur)}</b> more than income.</>
         ),
       };
     }
     return null;
-  }, [outlook, month.income, projectedExpense, rate, baseCur]);
+  }, [outlook, month.income, month.expense, rate, baseCur]);
 
   // v10.148.0 (design audit L6) — the greeting carries the month's state when there is one to say.
   const verdictWords = outlook?.verdict === 'under' ? 'on track this month'
@@ -184,7 +181,7 @@ export default function Dashboard() {
           const hello = who ? `${greet()}, ${who}` : greet();
           return verdictWords ? `${hello} — ${verdictWords}` : hello;
         })()}
-        subtitle={<>Family finance overview · {monthName(mk)}</>}
+        subtitle={<>{profile.household === 'personal' ? 'Your money' : profile.household === 'couple' ? 'Our money' : 'Household money'} · {monthName(mk)}</>}
         action={{ label: 'Add transaction', icon: true, entity: 'transaction', headerPlus: false, onClick: () => openAddTxn() }}
       />
 
@@ -275,7 +272,7 @@ export default function Dashboard() {
               to="/reports?from=savings" label={t('savings-rate')}
               spine={rate >= 20 ? 'hsl(var(--sage))' : rate >= 0 ? 'hsl(var(--honey))' : 'hsl(var(--terra))'}
               value={<span className={rate >= 20 ? 'text-sage' : rate >= 0 ? 'text-honey' : 'text-terra'}>{rate}%</span>}
-              sub={month.income > 0 ? 'Projected for the month' : undefined}
+              sub={month.income > 0 ? SAVINGS_RATE_BASIS : undefined}
             />
           </div>
           {insights.length > 0 && (
@@ -324,8 +321,8 @@ export default function Dashboard() {
               {budgetNow.lines.slice(0, 5).map(line => {
                 const cat = getCat(line.category);
                 const pct = Math.min(100, Math.round(line.pct ?? 0));
-                // Board trough bands: <80 good · 80–99 warn · 100 crit.
-                const color = pct > 100 ? 'hsl(var(--terra))' : pct >= 80 ? 'hsl(var(--honey))' : 'hsl(var(--sage))';
+                // v10.153.0 — the one bar colour rule (green ≤70% · amber · blue at 100% · red over), from the unclamped %.
+                const color = budgetBarColor(line.pct ?? 0);
                 return (
                   <div key={`${line.budgetId}:${line.category}`} className="mb-3 last:mb-1.5">
                     <div className="flex justify-between items-center mb-1.5 text-small gap-2">
@@ -511,7 +508,7 @@ function CashFlowHero({ series, month, rate, baseCur, mk }: {
         {/* Net worth is now its own swipeable card beside this one on mobile
             (and the side-by-side hero on desktop), so the folded footer line
             was removed to avoid showing the figure twice. */}
-        <span>Savings rate, projected <b className={`num ${rate >= 20 ? 'text-sage' : rate >= 0 ? 'text-honey' : 'text-terra'}`}>{rate}%</b></span>
+        <span>Savings rate so far <b className={`num ${rate >= 20 ? 'text-sage' : rate >= 0 ? 'text-honey' : 'text-terra'}`}>{rate}%</b></span>
       </div>
     </div>
   );

@@ -110,6 +110,16 @@ export function cardDues(projection: Pick<NetWorthProjection, 'liabilityRows'>):
 }
 
 /**
+ * v10.153.0 (owner decision 19 Dec 2026) — debt-to-assets as BORROWING: loans and other debts, not this month's card
+ * bills, which most households pay in full (Ananya saw half her assets "borrowed" from one card bill). Card bills are
+ * still subtracted in net worth and shown on their own as "Card bills due". 0 with no assets.
+ */
+export function borrowingToAssetsPct(totalAssets: number, totalLiabilities: number, dues: number): number {
+  if (!(totalAssets > 0)) return 0;
+  return round2(Math.max(0, totalLiabilities - dues) / totalAssets * 100);
+}
+
+/**
  * The ONE net-worth projection. Reads only store state; writes nothing.
  * Pure — parity-portable to the server unchanged.
  */
