@@ -6,7 +6,6 @@
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
     "strict": true,
-    "rewriteRelativeImportExtensions": true,
     // 🔴 KEEP EMIT OUT OF THE PROJECT DIRECTORY.
     //
     // `composite: true` forces emit (TypeScript refuses `noEmit` on a composite
@@ -23,5 +22,5 @@
     "outDir": "./node_modules/.tmp/tsconfig-node",
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig-node/.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "src/lib/bootMark.ts", "src/lib/vyactMarkPaths.ts"]
+  "include": ["vite.config.ts"]
 }

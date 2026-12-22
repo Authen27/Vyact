@@ -3,10 +3,10 @@
 //
 // Injected at build rather than written into index.html and main.tsx, because Vyact-Android merges those two files and
 // carries its own #vyact-boot. Installed web app only (display-mode: standalone); a browser tab paints as before.
-// scripts/landingHtml.mjs takes it out of the landing page, where the app waits for a tap.
-import { FULL } from './vyactMarkPaths.ts';
+// landingHtml.mjs takes it out of the landing page, where the app waits for a tap.
+import { FULL } from '../api/_mark.js';
 
-export function bootMarkSvg(size: number): string {
+export function bootMarkSvg(size) {
   const masks = FULL.strokes.map((s, i) => `<mask id="vb${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path class="vy-mark-cover" style="--i:${i}" d="${s.line}" pathLength="1" fill="none" stroke="#fff" stroke-width="${s.w}" stroke-linecap="square" stroke-dasharray="1 2"/></mask>`).join('');
   const strokes = FULL.strokes.map((s, i) => `<path d="${s.d}" fill="currentColor" mask="url(#vb${i})"/>`).join('');
   return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><defs>${masks}</defs>${strokes}<circle class="vy-mark-dot" cx="${FULL.dot[0]}" cy="${FULL.dot[1]}" r="${FULL.dot[2]}" fill="#EC8474"/></svg>`;
@@ -31,7 +31,7 @@ const START = '<!--vyact:boot-->';
 const END = '<!--/vyact:boot-->';
 
 /** index.html with the launch screen beside #root. Left alone when the page already has one (the Android fork). */
-export function withBootMark(html: string): string {
+export function withBootMark(html) {
   if (html.includes('id="vyact-boot"')) return html;
   const root = '<div id="root"></div>';
   if (!html.includes(root)) throw new Error('index.html lost its empty #root; the launch screen sits beside it');
