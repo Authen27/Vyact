@@ -23,6 +23,24 @@ The numbering history has some non-monotonic stretches that we keep documented h
 
 ---
 
+## v10.155 — A new Vyact mark
+
+### v10.155.0 — A new Vyact mark, and it moves when something happens *(2026-12-22)*
+
+- **A new logo.** One entry (the dot) and what it moves (four strokes, each ending higher): an account, a budget, cash
+  flow and net worth. It replaces Pip wherever he stood for the brand: the header, sign-in, the landing page, Learn and
+  the other public pages, the app icons and the link-sharing image (`components/layout/VyactMark`; the shapes are in
+  `lib/vyactMarkPaths`).
+- **Pip is still Pip.** He keeps his own page (its phone header, and now its title too), onboarding, notifications and
+  the crash screen, and he answers with typing dots only.
+- **It moves for a reason, once.** Pulling to refresh draws it; loading passes colour along it; a saved entry goes in at
+  the dot and up the strokes, in place of the tick; a closed month, a loan milestone and sign-in draw it. It stays off a
+  month that ended in the red, where rising strokes would say the wrong thing.
+- **The installed app opens on it** (`lib/bootMark`, put into `index.html` by the build): it draws while the app loads and
+  leaves the moment the first screen is ready. A browser tab opens as before.
+- With reduced motion, every one of these is the finished mark, still.
+- Tests: VMK-001..009 (`vyactMark.test.tsx`); A2's Pip page title updated.
+
 ## v10.155 — Money set aside
 
 ### v10.155.1 — Google sign-in shows vyact.app, not a Supabase address *(2026-12-22)*

@@ -7,7 +7,7 @@ import PasswordInput from '../../components/ui/PasswordInput';
 import { signIn, signInMagicLink } from '../../lib/auth';
 import GoogleButton from '../../components/auth/GoogleButton';
 import { useStore } from '../../store';
-import { Pip } from '../../components/layout/Brand';
+import VyactMark from '../../components/layout/VyactMark';
 import { postAuthPath } from '../../lib/postAuth';
 
 // W0 (audit 2026-10-04, FE-PLT-01) — this page used its own helper that returned `next`
@@ -109,13 +109,13 @@ export default function SignIn() {
 }
 
 // Board E — auth-card: a single glass card on the aurora ambient background,
-// pip up top, whisper inputs. Shared by every auth screen.
+// the Vyact mark up top, whisper inputs. Shared by every auth screen.
 export function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="ui-pilot min-h-screen flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-[380px]">
         <Link to="/" className="flex flex-col items-center gap-2 text-center mb-7">
-          <Pip size={40} />
+          <VyactMark size={48} motion="grow" className="text-ink" />
           <div>
             <div className="display-italic text-headline text-ink leading-none">Vy<span style={{ color: 'var(--accent)' }}>act</span></div>
             <div className="text-meta text-ink-dim mt-1.5">Family budget app</div>

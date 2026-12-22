@@ -25,21 +25,21 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1870 passing deterministic cases in 215 files. Zero failed, skipped or TODO cases at generation.**
+**1821 passing deterministic cases in 214 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
 | admin | contract-unit | conditional | 5 |
 | admin | unit | available | 22 |
 | admin | unit | conditional | 15 |
-| react | contract-unit | available | 142 |
+| react | contract-unit | available | 151 |
 | react | contract-unit | conditional | 156 |
 | react | handler-integration | conditional | 118 |
 | react | sql-integration | conditional | 213 |
 | react | storage-integration | available | 28 |
 | react | store-integration | available | 77 |
 | react | store-integration | conditional | 44 |
-| react | unit | available | 616 |
+| react | unit | available | 558 |
 | react | unit | conditional | 432 |
 | react | unit | infrastructure | 2 |
 
@@ -106,7 +106,6 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/eraseHouseholdSql.test.ts](../react/src/lib/__tests__/eraseHouseholdSql.test.ts) | Household erase SQL | sql-integration | conditional | 8 |
 | [react/src/lib/__tests__/essentialRunway.test.ts](../react/src/lib/__tests__/essentialRunway.test.ts) | Reports consultation | unit | available | 4 |
 | [react/src/lib/__tests__/exclusive.test.ts](../react/src/lib/__tests__/exclusive.test.ts) | Frontend guards (W6) | unit | available | 2 |
-| [react/src/lib/__tests__/f1SetAside.test.ts](../react/src/lib/__tests__/f1SetAside.test.ts) | Accounts | unit | available | 43 |
 | [react/src/lib/__tests__/faults.test.ts](../react/src/lib/__tests__/faults.test.ts) | Permissions and faults | unit | available | 3 |
 | [react/src/lib/__tests__/fcmSend.test.ts](../react/src/lib/__tests__/fcmSend.test.ts) | Firebase Cloud Messaging sender (T4d) | contract-unit | available | 5 |
 | [react/src/lib/__tests__/featureOutputs.test.ts](../react/src/lib/__tests__/featureOutputs.test.ts) | Reports, Planner, Insights, notifications | unit | available | 6 |
@@ -115,7 +114,6 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/funnelAnalytics.test.ts](../react/src/lib/__tests__/funnelAnalytics.test.ts) | Marketing funnel and auth landing | unit | available | 5 |
 | [react/src/lib/__tests__/fxCentralization.test.ts](../react/src/lib/__tests__/fxCentralization.test.ts) | Money model | unit | available | 2 |
 | [react/src/lib/__tests__/gatewayWorkflow.test.ts](../react/src/lib/__tests__/gatewayWorkflow.test.ts) | Ask gateway | handler-integration | conditional | 19 |
-| [react/src/lib/__tests__/googleIdToken15501.test.ts](../react/src/lib/__tests__/googleIdToken15501.test.ts) | Marketing funnel and auth landing | unit | available | 14 |
 | [react/src/lib/__tests__/helpContent.test.ts](../react/src/lib/__tests__/helpContent.test.ts) | Help and adoption guidance | contract-unit | available | 5 |
 | [react/src/lib/__tests__/householdAuthzSql.test.ts](../react/src/lib/__tests__/householdAuthzSql.test.ts) | Household authorization SQL | sql-integration | conditional | 8 |
 | [react/src/lib/__tests__/householdJoinSql.test.ts](../react/src/lib/__tests__/householdJoinSql.test.ts) | Household joining SQL (T2a) | sql-integration | conditional | 8 |
@@ -190,7 +188,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/q3bActivityActor.test.ts](../react/src/lib/__tests__/q3bActivityActor.test.ts) | Activity feed actor (Q3b) | unit | available | 1 |
 | [react/src/lib/__tests__/q4JobHealthSql.test.ts](../react/src/lib/__tests__/q4JobHealthSql.test.ts) | Job runs and health (Q4) | sql-integration | conditional | 8 |
 | [react/src/lib/__tests__/q4Observability.test.ts](../react/src/lib/__tests__/q4Observability.test.ts) | Observability and WhatsApp consent (Q4) | unit | available | 14 |
-| [react/src/lib/__tests__/q5AppCorrectness.test.ts](../react/src/lib/__tests__/q5AppCorrectness.test.ts) | App correctness (Q5) | unit | available | 12 |
+| [react/src/lib/__tests__/q5AppCorrectness.test.ts](../react/src/lib/__tests__/q5AppCorrectness.test.ts) | App correctness (Q5) | unit | available | 11 |
 | [react/src/lib/__tests__/q5ArchiveSql.test.ts](../react/src/lib/__tests__/q5ArchiveSql.test.ts) | Archive at zero (Q5) | sql-integration | conditional | 4 |
 | [react/src/lib/__tests__/q6SplitMoney.test.ts](../react/src/lib/__tests__/q6SplitMoney.test.ts) | Split full debit and Owed to you (Q6) | unit | available | 6 |
 | [react/src/lib/__tests__/q6SplitSql.test.ts](../react/src/lib/__tests__/q6SplitSql.test.ts) | Split receipts on the server (Q6) | sql-integration | conditional | 4 |
@@ -246,6 +244,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/uxAudit149.test.ts](../react/src/lib/__tests__/uxAudit149.test.ts) | Pip confirmed actions | unit | conditional | 22 |
 | [react/src/lib/__tests__/uxAudit150.test.tsx](../react/src/lib/__tests__/uxAudit150.test.tsx) | v10.150 open items (Pip card edits, debt milestone, range name, loan wording) | contract-unit | available | 10 |
 | [react/src/lib/__tests__/v91.test.ts](../react/src/lib/__tests__/v91.test.ts) | Recurring and budgets | unit | available | 5 |
+| [react/src/lib/__tests__/vyactMark.test.tsx](../react/src/lib/__tests__/vyactMark.test.tsx) | The Vyact mark and its motion | contract-unit | available | 9 |
 | [react/src/lib/__tests__/w7aAppFixes.test.ts](../react/src/lib/__tests__/w7aAppFixes.test.ts) | Small app fixes (W7a) | unit | available | 13 |
 | [react/src/lib/__tests__/w7bPublicBuild.test.ts](../react/src/lib/__tests__/w7bPublicBuild.test.ts) | Public site and build config (W7b) | contract-unit | available | 7 |
 | [react/src/lib/__tests__/w8aAppFixes.test.ts](../react/src/lib/__tests__/w8aAppFixes.test.ts) | App fixes (W8a) | unit | available | 12 |

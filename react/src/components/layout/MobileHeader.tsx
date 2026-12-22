@@ -1,6 +1,6 @@
 // Aurora mobile header (Batch A fidelity pass · board M1 §m-header).
 // The board has NO fixed top bar on phones — this header scrolls with the
-// page. One row: pip → home · page identity (greeting on Home, section +
+// page. One row: the Vyact mark → home · page identity (greeting on Home, section +
 // page title elsewhere) · the page's own + · bell → NotificationSheet ·
 // avatar → account menu. Desktop keeps TopBar; this renders below `sm` only.
 // Aurora 4.0: the household-type chip is gone — the avatar carries a household
@@ -11,6 +11,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useStore } from '../../store';
 import { Pip } from './Brand';
+import VyactMark from './VyactMark';
 import AccountMenu from './AccountMenu';
 import NotificationCenter from './NotificationCenter';
 import { SECTIONS, ACCOUNT_ROUTES, STANDALONE_ROUTES, sectionForPath } from './navModel';
@@ -38,8 +39,9 @@ export default function MobileHeader({ onOpenSearch }: { onOpenSearch?: () => vo
 
   return (
     <div className="sm:hidden max-w-[1320px] mx-auto px-4 pt-2.5 pb-3.5 flex items-center gap-2">
-      <Link to="/dashboard" aria-label="Home" className="flex-shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-coral/40">
-        <Pip size={30} />
+      <Link to="/dashboard" aria-label="Home" className="flex-shrink-0 rounded-r2 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-coral/40">
+        {/* Pip keeps his own page (owner, 22 Dec 2026); everywhere else this is the brand. */}
+        {standalone ? <Pip size={30} /> : <VyactMark size={30} />}
       </Link>
 
       {/* Page identity — greeting on Home (board M1), section·title elsewhere. */}
