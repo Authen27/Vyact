@@ -178,7 +178,8 @@ describe('H5 · one search finds pages, entries and Pip', async () => {
 
 describe('Motion spec · native feel', () => {
   it('UXA148-MO-001 · page push/pop/tab crossfade, a sliding segment pill, sheets drag to close', () => {
-    expect(src('components/layout/Layout.tsx')).toContain('<RouteTransition>{children}</RouteTransition>');
+    // v10.153.0: rendered inside the route Suspense in App.tsx (routeMotion.test.ts RM-003), no longer around Layout's children.
+    expect(src('App.tsx')).toContain('<RouteTransition>');
     const rt = src('components/layout/RouteTransition.tsx');
     expect(rt).toContain("kind === 'push' ? 24 : -24");
     expect(src('components/ui/SegRail.tsx')).toContain('layoutId={pillId}');

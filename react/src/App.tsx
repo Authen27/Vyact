@@ -8,6 +8,7 @@ import { onStorageEvent } from './lib/storageEvents';
 import { isOnboardingEnabled } from './config/features';
 import { shouldOnboard, migrateExistingHousehold } from './lib/onboardingState';
 import Layout from './components/layout/Layout';
+import RouteTransition from './components/layout/RouteTransition';
 import ToastHost from './components/ui/ToastHost';
 import ConfirmHost from './components/ui/ConfirmHostLazy';
 import DeferredFlush from './components/layout/DeferredFlush';
@@ -287,6 +288,10 @@ function AppShell() {
     <Layout>
       {/* v10.154.1 — a page's code arriving is not the household loading: say so only while it is. */}
       <Suspense fallback={<PageSkeleton shape={shapeForPath(location.pathname)} message={loading ? 'Loading your household…' : 'Opening…'} />}>
+        {/* v10.154.3 — the page transition sits INSIDE the Suspense boundary: keyed by path around it, it remounted
+            the boundary on every navigation, so the skeleton flashed while a page's code loaded. Here React Router's
+            transition keeps the old page up until the new one can render, and the new one animates in whole. */}
+        <RouteTransition>
         <Routes>
           <Route path="/dashboard"    element={<Dashboard />} />
           <Route path="/transactions" element={<Transactions />} />
@@ -313,6 +318,7 @@ function AppShell() {
           {import.meta.env.MODE !== 'production' && E2EErrorTest && <Route path="/__e2e_error" element={<E2EErrorTest />} />}
           <Route path="*"             element={<Navigate to="/dashboard" replace />} />
         </Routes>
+        </RouteTransition>
       </Suspense>
     </Layout>
   );
