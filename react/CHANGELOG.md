@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.154.1`** (consumer)
+> **Current production version: `v10.154.2`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,14 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.154 — Pip gets the sums right
+
+### v10.154.2 — Your name stays put *(2026-12-21)*
+
+What a household saw, and what is fixed:
+
+- **After signing in with Google, your name sometimes showed empty.** The app read your profile before the sign-in had fully settled, took the failed read for "no profile", and showed a blank name, though it was saved all along. Now a read that could not happen is never treated as "no profile": the name on screen stays, and the app reads your profile again as soon as the sign-in is ready.
+- **Changing your name only stuck on the second try.** The first save showed the old name straight back (it was read from the cloud before the change had arrived there) and put it back on the device too. Now the name you saved is what you see, and a change still on its way to the cloud is never undone by an older copy.
+- **Creating a new household blanked your name.** Setting up the household also reset your own name to empty. Now it only sets the new household's own details (its type and currency).
 
 ### v10.154.1 — Polish: names, the Invest round trip, card bills, switching household *(2026-12-20)*
 

@@ -807,16 +807,23 @@ export class SupabaseAdapter implements DataAdapter {
   // We keep the per-household profile signature for adapter compatibility, but
   // most fields come from the user-level profile and are merged with the
   // household's base_currency.
+  // v10.154.2 — a read that could not happen THROWS; it never answers null ("there is no profile").
+  // Right after a Google sign-in the session can still be settling: getUser() had no user, or a
+  // select failed, and the null that came back read as "no cloud profile" — the store then showed
+  // an empty name while the database still held it. Throwing lets HybridAdapter fall back to the
+  // device's copy and the store read again once the session is ready.
   async getProfile(householdId: string): Promise<Profile | null> {
     const { data: { user } } = await this.sb.auth.getUser();
-    if (!user) return null;
-    const { data: prof } = await this.sb.from('profiles')
+    if (!user) throw new Error('getProfile: no signed-in session yet');
+    const { data: prof, error: profErr } = await this.sb.from('profiles')
       .select('display_name,default_currency,language,date_format,education_progress,pip_answer_length')
       .eq('id', user.id).single();
-    const { data: hh } = await this.sb.from('households')
+    if (profErr) throw profErr;
+    const { data: hh, error: hhErr } = await this.sb.from('households')
       .select('name,type,base_currency,language,payoff_strategy,extra_payment')
       .eq('id', householdId).single();
-    if (!prof || !hh) return null;
+    if (hhErr) throw hhErr;
+    if (!prof || !hh) throw new Error('getProfile: profile or household row not returned');
     return profileFromRows(prof, hh, user.email || '');
   }
   async updateProfile(householdId: string, patch: Partial<Profile>): Promise<Profile> {
@@ -850,7 +857,13 @@ export class SupabaseAdapter implements DataAdapter {
       if (error) throw error;
       if (!data || data.length === 0) throw new WriteNotAppliedError('update', 'households', householdId);
     }
-    return (await this.getProfile(householdId))!;
+    // v10.154.2 — the writes above landed; a re-read that fails now must not turn them into a
+    // "failed" write the outbox retries. HybridAdapter ignores this return value.
+    try {
+      const fresh = await this.getProfile(householdId);
+      if (fresh) return fresh;
+    } catch { /* fault-ok: the write is saved; the caller re-reads the profile on its next refresh */ }
+    return patch as Profile;
   }
 
   /** Audit F6 — the outbox stamps every op with its owner's uid so a flush on

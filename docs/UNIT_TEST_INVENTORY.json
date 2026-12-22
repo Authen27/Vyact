@@ -2503,6 +2503,29 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/profileName15442.test.ts",
+      "feature": "Formatting and structured content",
+      "availability": "available",
+      "layer": "unit",
+      "owner": "format / learnJsonLd",
+      "count": 12,
+      "tests": [
+        "1 · the cloud read never answers \"no profile\" when it simply could not read PN-15442-001 · no session yet → throws, not null",
+        "1 · the cloud read never answers \"no profile\" when it simply could not read PN-15442-002 · a failed profiles select → throws, not null",
+        "1 · the cloud read never answers \"no profile\" when it simply could not read PN-15442-003 · both rows read → the merged profile",
+        "2 · the hybrid adapter: a saved name sticks the first time PN-15442-004 · updateProfile returns the new name, not the cloud’s old one, and the device copy keeps it",
+        "2 · the hybrid adapter: a saved name sticks the first time PN-15442-005 · a read while the save is still queued shows the queued name",
+        "2 · the hybrid adapter: a saved name sticks the first time PN-15442-006 · cloud unreachable → the device copy",
+        "2 · the hybrid adapter: a saved name sticks the first time PN-15442-010 · the queued save lands while the cloud read is in flight → the old cloud copy still does not win",
+        "store: the name is never blanked by a load that found no profile, and is read again PN-15442-007 · refresh with no profile keeps the name on screen",
+        "store: the name is never blanked by a load that found no profile, and is read again PN-15442-008 · a load that found no profile is read again once the session is ready",
+        "store: the name is never blanked by a load that found no profile, and is read again PN-15442-009 · creating a household sends only the household’s own fields — never the name",
+        "store: the name is never blanked by a load that found no profile, and is read again PN-15442-011 · saving the name with no device copy yet keeps the email and currency on screen",
+        "store: the name is never blanked by a load that found no profile, and is read again PN-15442-012 · at most one re-read timer is pending at a time"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/publicPages.test.ts",
       "feature": "Formatting and structured content",
       "availability": "available",
