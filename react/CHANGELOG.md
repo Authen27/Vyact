@@ -36,7 +36,7 @@ The numbering history has some non-monotonic stretches that we keep documented h
 - **It moves for a reason, once.** Pulling to refresh draws it; loading passes colour along it; a saved entry goes in at
   the dot and up the strokes, in place of the tick; a closed month, a loan milestone and sign-in draw it. It stays off a
   month that ended in the red, where rising strokes would say the wrong thing.
-- **The installed app opens on it** (`lib/bootMark`, put into `index.html` by the build): it draws while the app loads and
+- **The installed app opens on it** (`scripts/bootMark.mjs`, put into `index.html` by the build): it draws while the app loads and
   leaves the moment the first screen is ready. A browser tab opens as before.
 - With reduced motion, every one of these is the finished mark, still.
 - Tests: VMK-001..009 (`vyactMark.test.tsx`); A2's Pip page title updated.

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import VyactMark, { strokeProgress } from '../../components/layout/VyactMark';
-import { BOOT_CSS, withBootMark } from '../bootMark';
+import { BOOT_CSS, withBootMark } from '../../../scripts/bootMark.mjs';
 import { FULL, SMALL } from '../vyactMarkPaths';
 import { vyactMark } from '../../../api/_mark.js';
 

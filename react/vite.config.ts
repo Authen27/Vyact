@@ -2,7 +2,7 @@ import { analyticsSnippet } from './api/_consent.js';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { withBootMark } from './src/lib/bootMark.ts';
+import { withBootMark } from './scripts/bootMark.mjs';
 import { readFileSync } from 'node:fs';
 
 // Single source of truth for the app version shown in-app (Help & Guide):
@@ -64,7 +64,7 @@ export default defineConfig({
       },
     },
     {
-      // The installed app's launch screen: the Vyact mark draws itself while the app loads (lib/bootMark.ts).
+      // The installed app's launch screen: the Vyact mark draws itself while the app loads (scripts/bootMark.mjs).
       name: 'vyact-boot-mark',
       transformIndexHtml: (html) => withBootMark(html),
     },

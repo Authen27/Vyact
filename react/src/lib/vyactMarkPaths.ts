@@ -1,4 +1,4 @@
-// The Vyact mark's shapes, in a 100 × 100 box. Pure data: read by the component and by the boot screen at build time.
+// The Vyact mark's shapes, in a 100 × 100 box. Pure data; api/_mark.js holds the same for plain JavaScript.
 // `d` is the tapered stroke; `line` and `w` are the centre line and width that uncover it when it is drawn.
 export interface Cut { dot: [number, number, number]; strokes: { d: string; line: string; w: number }[] }
 
