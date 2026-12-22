@@ -1,7 +1,8 @@
-// pip + wordmark (Aurora v10). pip keeps his coral face on any theme;
+// The Vyact mark + wordmark. Pip (the assistant's face, below) keeps his coral face on any theme;
 // wordmark is "Vy" in ink + "act" in the accent, per handoff §10.
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
+import VyactMark from './VyactMark';
 
 export function Pip({ size = 28 }: { size?: number }) {
   // Unique per instance — TopBar (desktop) and MobileHeader both mount a
@@ -33,7 +34,7 @@ export default function Brand({ size = 26 }: { size?: number }) {
       aria-label="Vyact — go to dashboard"
       className="flex items-center gap-2 rounded-r2 focus:outline-none focus-visible:ring-2 focus-visible:ring-coral/40"
     >
-      <Pip size={size} />
+      <VyactMark size={size} className="text-ink" />
       <span className="font-display font-semibold text-title leading-none text-ink tracking-tight">
         Vy<span style={{ color: 'var(--accent)' }}>act</span>
       </span>

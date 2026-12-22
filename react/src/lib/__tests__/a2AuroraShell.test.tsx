@@ -80,7 +80,7 @@ describe('A2 · Aurora 4.0 shell', () => {
 
   it('A2-FIT3-001 · Pip: the heading hides on phones and the toolbar stays in one row', () => {
     const chat = read('pages/Chat.tsx');
-    expect(chat).toMatch(/<PageHead\s+title=\{<span className="flex items-center gap-2\.5"><MessageCircle className="text-coral" \/> Pip<\/span>\}/);
+    expect(chat).toMatch(/<PageHead\s+title=\{<span className="flex items-center gap-2\.5"><Pip size=\{28\} \/> Pip<\/span>\}/);
     expect(chat).toMatch(/aside=\{toolbar\}/);
   });
 

@@ -25,14 +25,14 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1812 passing deterministic cases in 213 files. Zero failed, skipped or TODO cases at generation.**
+**1821 passing deterministic cases in 214 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
 | admin | contract-unit | conditional | 5 |
 | admin | unit | available | 22 |
 | admin | unit | conditional | 15 |
-| react | contract-unit | available | 142 |
+| react | contract-unit | available | 151 |
 | react | contract-unit | conditional | 156 |
 | react | handler-integration | conditional | 118 |
 | react | sql-integration | conditional | 213 |
@@ -244,6 +244,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/uxAudit149.test.ts](../react/src/lib/__tests__/uxAudit149.test.ts) | Pip confirmed actions | unit | conditional | 22 |
 | [react/src/lib/__tests__/uxAudit150.test.tsx](../react/src/lib/__tests__/uxAudit150.test.tsx) | v10.150 open items (Pip card edits, debt milestone, range name, loan wording) | contract-unit | available | 10 |
 | [react/src/lib/__tests__/v91.test.ts](../react/src/lib/__tests__/v91.test.ts) | Recurring and budgets | unit | available | 5 |
+| [react/src/lib/__tests__/vyactMark.test.tsx](../react/src/lib/__tests__/vyactMark.test.tsx) | The Vyact mark and its motion | contract-unit | available | 9 |
 | [react/src/lib/__tests__/w7aAppFixes.test.ts](../react/src/lib/__tests__/w7aAppFixes.test.ts) | Small app fixes (W7a) | unit | available | 13 |
 | [react/src/lib/__tests__/w7bPublicBuild.test.ts](../react/src/lib/__tests__/w7bPublicBuild.test.ts) | Public site and build config (W7b) | contract-unit | available | 7 |
 | [react/src/lib/__tests__/w8aAppFixes.test.ts](../react/src/lib/__tests__/w8aAppFixes.test.ts) | App fixes (W8a) | unit | available | 12 |

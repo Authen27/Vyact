@@ -480,6 +480,7 @@ export default function TransactionFormModal(props: Props) {
         initial ? 'Transaction updated' : 'Transaction added',
         'success',
         undoable ? { label: 'Undo', run: () => { void removeTransaction(createdId); } } : undefined,
+        !initial,
       );
       if (addAnother && !initial) {
         resetForNext();

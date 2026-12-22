@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useStore } from '../../store';
 import Money from '../ui/Money';
+import VyactMark from '../layout/VyactMark';
 import { getCat } from '../../constants';
 import { monthName } from '../../lib/format';
 import { markMonthClosedSeen, monthClosed, monthClosedSeen } from '../../lib/monthClosed';
@@ -32,6 +33,8 @@ export default function MonthClosedCard() {
         className="absolute top-2 right-2 w-10 h-10 flex items-center justify-center text-ink-dim rounded-full hover:bg-bg3">
         <X size={16} aria-hidden />
       </button>
+      {/* Rising strokes would say the wrong thing over a month that ended in the red. */}
+      {recap.kept >= 0 && <VyactMark size={36} motion="grow" className="text-ink mb-2" />}
       <h2 id="month-closed-title" className="font-display text-title font-semibold text-ink pr-10">{closed} is closed</h2>
       <p className="text-small text-ink-mid mt-0.5">{recap.entries} entries. Here is how it ended.</p>
       <dl className="grid grid-cols-3 gap-3 mt-4">

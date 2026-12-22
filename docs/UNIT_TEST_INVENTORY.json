@@ -3726,6 +3726,26 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/vyactMark.test.tsx",
+      "feature": "The Vyact mark and its motion",
+      "availability": "available",
+      "layer": "contract-unit",
+      "owner": "one mark in two cuts, still at rest and under reduced motion, drawn by pull to refresh; the installed app launch screen",
+      "count": 9,
+      "tests": [
+        "VyactMark VMK-001 at rest it is the plain mark: no masks, no motion",
+        "VyactMark VMK-002 under 32px it uses the heavier three-stroke cut",
+        "VyactMark VMK-003 progress draws nothing at 0 and everything at 1, and wins over motion",
+        "VyactMark VMK-004 strokes start in turn, never go backwards and stay within 0–1",
+        "VyactMark VMK-005 every keyframe animation is behind prefers-reduced-motion",
+        "launch screen VMK-006 sits beside an empty #root and shows only in the installed app",
+        "launch screen VMK-007 leaves a page that already has one alone, and refuses a page without #root",
+        "where the mark and Pip stand VMK-008 the server-rendered pages draw the same shapes as the app",
+        "where the mark and Pip stand VMK-009 Pip keeps his own page: the phone header and the page title show him there"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/w7aAppFixes.test.ts",
       "feature": "Small app fixes (W7a)",
       "availability": "available",

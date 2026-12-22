@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Users, CalendarClock, Split, LineChart, ShieldCheck, BookOpen, Play, Check, X, ArrowRight, MessageSquare, Bell, Sparkles } from 'lucide-react';
 import { Pip } from '../components/layout/Brand';
+import VyactMark from '../components/layout/VyactMark';
 import {
   HERO, PROOF, THREE_APPS, STEPS, CLOSEUPS, PIP, AUDIENCES, TRUST, LESSONS, FAQ, SHORTS, YOUTUBE_CHANNEL, DEMO_URL,
   PROMO, promoWatchUrl, promoEmbedUrl, VARIANT_B,
@@ -298,7 +299,7 @@ function PromoVideo({ playing, onPlay }: { playing: boolean; onPlay?: () => void
           <span aria-hidden className="absolute inset-0 transition-opacity opacity-80 group-hover:opacity-100"
             style={{ background: 'radial-gradient(90% 120% at 80% 0%, color-mix(in srgb, hsl(var(--coral)) 30%, transparent), transparent 65%)' }} />
           <span aria-hidden className="absolute left-4 top-4 sm:left-6 sm:top-6 flex items-center gap-2">
-            <Pip size={30} />
+            <VyactMark size={30} className="text-ink" />
             <span>
               <span className="block display-italic text-title text-ink leading-none">Vyact</span>
               <span className="block text-caption font-medium text-coral">Family budget app</span>
@@ -382,7 +383,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
       <header className="border-b border-line">
         <div className={`${FRAME} py-3.5 flex items-center justify-between`}>
           <Link to="/" className="flex items-center gap-2" aria-label="Vyact home">
-            <Pip size={30} />
+            <VyactMark size={30} className="text-ink" />
             <div>
               <div className="display-italic text-title text-ink leading-none">Vyact</div>
               <div className="text-caption font-medium text-coral">Family budget app</div>
@@ -579,7 +580,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
         <div className={`${FRAME} py-8 flex flex-wrap justify-between gap-6`}>
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <Pip size={22} />
+              <VyactMark size={22} className="text-ink" />
               <div>
                 <div className="display-italic text-lead text-ink leading-none">Vyact</div>
                 <div className="text-caption font-medium text-coral">Family budget app</div>

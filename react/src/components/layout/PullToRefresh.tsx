@@ -7,9 +7,9 @@
 // same, so the gesture is never the only way.
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
 import { useStore } from '../../store';
 import { haptic } from '../../lib/haptics';
+import VyactMark from './VyactMark';
 
 export const PULL_THRESHOLD = 70;
 const MAX_PULL = 96;
@@ -90,8 +90,10 @@ export default function PullToRefresh() {
       style={{ top: `calc(env(safe-area-inset-top) + ${Math.max(pull, shown ? 52 : 0) - 44}px)`, opacity: shown ? 1 : 0, transition: start.current === null ? 'top .2s ease, opacity .2s ease' : 'none' }}>
       <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-meta font-medium text-ink"
         style={{ background: 'var(--canvas)', boxShadow: 'var(--neu-sm)' }}>
-        <RefreshCw size={14} aria-hidden className={phase === 'refreshing' ? 'animate-spin motion-reduce:animate-none' : ''}
-          style={{ transform: phase === 'refreshing' ? undefined : `rotate(${pull * 3}deg)` }} />
+        {/* The mark is drawn by the pull, passes colour while the household loads, and takes the result once. */}
+        {phase === 'refreshing' ? <VyactMark key="busy" size={20} motion="busy" />
+          : phase === 'done' ? <VyactMark key="done" size={20} motion="logged" />
+            : <VyactMark key="pull" size={20} progress={pull / PULL_THRESHOLD} />}
         {shown ? label : ''}
       </span>
     </div>

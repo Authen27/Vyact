@@ -690,7 +690,7 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
       if (get().cloudEnabled && can(get().myRole, 'invite_member') && get().profile.household !== 'personal') {
         get().toast('First entry saved. Invite your partner so you both see the same money.', 'success', {
           label: 'Invite', run: () => appNavigate('/households?invite=1'),
-        });
+        }, true);
       }
     }
     // F1b (FE-SYN-06) — into the CURRENT list: one captured before the await would undo anything a
