@@ -4956,7 +4956,8 @@ const FEATURES = {
 		proactiveInsight: true
 	},
 	txnRedesign: { enabled: true },
-	savedViews: { show: false }
+	savedViews: { show: false },
+	googleIdToken: { enabled: true }
 };
 /** True when the Ask Vyact assistant is active. When false, the Chat launcher
 *  must behave exactly as it did in v7.4.5 (no free-text parsing, no buckets,
