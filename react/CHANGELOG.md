@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.157.0`** (consumer)
+> **Current production version: `v10.156.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -23,9 +23,9 @@ The numbering history has some non-monotonic stretches that we keep documented h
 
 ---
 
-## v10.157 — A new Vyact mark
+## v10.156 — A new Vyact mark
 
-### v10.157.0 — A new Vyact mark, and it moves when something happens *(2026-12-23)*
+### v10.156.0 — A new Vyact mark, and it moves when something happens *(2026-12-23)*
 
 - **A new logo.** One entry (the dot) and what it moves (four strokes, each ending higher): an account, a budget, cash
   flow and net worth. It replaces Pip wherever he stood for the brand: the header, sign-in, the landing page, Learn and
