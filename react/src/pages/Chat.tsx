@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { spring as houseSpring, ease as houseEase } from '../lib/motion';
 import {
-  MessageCircle, Mic, ArrowUpRight, ArrowUp, Square, Plus, Copy, Check, ThumbsUp, ThumbsDown, RotateCcw, BookOpen,
+  Mic, ArrowUpRight, ArrowUp, Square, Plus, Copy, Check, ThumbsUp, ThumbsDown, RotateCcw, BookOpen,
 } from 'lucide-react';
 import { useStore } from '../store';
 import { Panel } from '../components/ui/Card';
@@ -33,6 +33,7 @@ import {
 } from '../lib/askVyactBackend';
 import { earlierTurns } from '../lib/askVyactLlm';
 import PageHead from '../components/ui/PageHead';
+import { Pip } from '../components/layout/Brand';
 import CaptureCard from '../components/chat/CaptureCard';
 import SplitCaptureCard from '../components/chat/SplitCaptureCard';
 import ActionCard, { type ActionStatus } from '../components/chat/ActionCard';
@@ -697,7 +698,7 @@ function ChatForHousehold({ embedded = false }: { embedded?: boolean } = {}) {
           New chat sit right-aligned in one row. */}
       {!embedded && (
         <PageHead
-          title={<span className="flex items-center gap-2.5"><MessageCircle className="text-coral" /> Pip</span>}
+          title={<span className="flex items-center gap-2.5"><Pip size={28} /> Pip</span>}
           subtitle="Record money · understand your household · explore a decision"
           aside={toolbar}
         />

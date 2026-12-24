@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { useStore } from '../../store';
 import { fmt, today } from '../../lib/format';
+import VyactMark from '../layout/VyactMark';
 import type { LoanView } from '../../lib/loanSchedule';
 import {
   clearsSnapshot, debtMilestone, markMilestoneSeen, milestoneSeen, readClearsSnapshot, writeClearsSnapshot,
@@ -54,6 +55,7 @@ export default function DebtMilestoneCard({ views }: { views: readonly LoanView[
         className="absolute top-2 right-2 w-10 h-10 flex items-center justify-center text-ink-dim rounded-full hover:bg-bg3">
         <X size={16} aria-hidden />
       </button>
+      <VyactMark size={36} motion="grow" className="text-ink mb-2" />
       <h2 id="debt-milestone-title" className="font-display text-lead font-semibold pr-10" style={{ color: 'var(--good-text)' }}>{title}</h2>
       <p className="text-small text-ink-mid mt-0.5">{body}</p>
     </section>

@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.155.1`** (consumer)
+> **Current production version: `v10.156.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -22,6 +22,24 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.156 — A new Vyact mark
+
+### v10.156.0 — A new Vyact mark, and it moves when something happens *(2026-12-23)*
+
+- **A new logo.** One entry (the dot) and what it moves (four strokes, each ending higher): an account, a budget, cash
+  flow and net worth. It replaces Pip wherever he stood for the brand: the header, sign-in, the landing page, Learn and
+  the other public pages, the app icons and the link-sharing image (`components/layout/VyactMark`; the shapes are in
+  `lib/vyactMarkPaths`).
+- **Pip is still Pip.** He keeps his own page (its phone header, and now its title too), onboarding, notifications and
+  the crash screen, and he answers with typing dots only.
+- **It moves for a reason, once.** Pulling to refresh draws it; loading passes colour along it; a saved entry goes in at
+  the dot and up the strokes, in place of the tick; a closed month, a loan milestone and sign-in draw it. It stays off a
+  month that ended in the red, where rising strokes would say the wrong thing.
+- **The installed app opens on it** (`scripts/bootMark.mjs`, put into `index.html` by the build): it draws while the app loads and
+  leaves the moment the first screen is ready. A browser tab opens as before.
+- With reduced motion, every one of these is the finished mark, still.
+- Tests: VMK-001..009 (`vyactMark.test.tsx`); A2's Pip page title updated.
 
 ## v10.155 — Money set aside
 

@@ -10,6 +10,8 @@
 // Analytics load async and ONLY on vyact.app (#3/#4).
 // Underscore file: Vercel does not expose it as an endpoint.
 
+import { vyactMark } from './_mark.js';
+
 export const BASE = 'https://vyact.app';
 export const OG_IMAGE = `${BASE}/og-vyact.png`;
 export { GA_ID } from './_consent.js';
@@ -129,9 +131,6 @@ body{margin:0;background:var(--canvas);color:hsl(var(--ink));font-family:Inter,s
 .sticky a{background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:600;padding:9px 14px;border-radius:999px;white-space:nowrap}.lx-nav-secondary{display:none}.lx{padding-bottom:88px}}
 `;
 
-// The app's pip (components/layout/Brand.tsx), as static SVG. `id` keeps gradients unique.
-const pip = (size, id) => `<svg viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true"><defs><radialGradient id="${id}" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#F4B6A8"/><stop offset="100%" stop-color="#E26D5C"/></radialGradient></defs><path d="M18 3 C 27 3, 33 9, 33 18 C 33 27, 27 33, 18 33 C 9 33, 3 27, 3 18 C 3 9, 9 3, 18 3 Z" fill="url(#${id})" stroke="#2A2522" stroke-width="1.2"/><ellipse cx="13" cy="16" rx="1.4" ry="1.8" fill="#2A2522"/><ellipse cx="23" cy="16" rx="1.4" ry="1.8" fill="#2A2522"/><circle cx="9.5" cy="20" r="1.6" fill="#F4B6A8" opacity="0.8"/><circle cx="26.5" cy="20" r="1.6" fill="#F4B6A8" opacity="0.8"/><path d="M14 22 Q 18 25, 22 22" stroke="#2A2522" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M18 3 Q 16 -1, 14 1 Q 17 3, 18 3 Z" fill="#85A88A" stroke="#2A2522" stroke-width="0.8"/></svg>`;
-
 // v10.148.0 (owner, 10 Dec — layout audit items 1–5) — the landing page's header and footer (LandingView.tsx), with
 // the same 1320px frame: the logo, nav and edges sit in the same place on /, Learn, /for, /about and /private. One CTA
 // label ("Start free"), labels at 11px or more in sentence case, one tagline. publicPages tests keep the two in step.
@@ -139,14 +138,14 @@ const FRAME = 'max-w-[1320px] mx-auto px-4 lg:px-7';
 const link = (href, text) => `<a href="${href}" class="hover:text-ink" style="color:inherit;text-decoration:none">${text}</a>`;
 const header = ctaHref => `<header class="border-b border-line">
 <div class="${FRAME} py-3.5 flex items-center justify-between">
-<a href="${BASE}/" class="flex items-center gap-2" aria-label="Vyact home" style="text-decoration:none">${pip(30, 'pip-h')}<div><div class="display-italic text-title text-ink leading-none">Vyact</div><div class="text-caption font-medium text-coral">Family budget app</div></div></a>
+<a href="${BASE}/" class="flex items-center gap-2" aria-label="Vyact home" style="text-decoration:none">${vyactMark(30)}<div><div class="display-italic text-title text-ink leading-none">Vyact</div><div class="text-caption font-medium text-coral">Family budget app</div></div></a>
 <nav class="flex items-center gap-3 sm:gap-5" aria-label="Main"><a href="${BASE}/learn" class="text-body font-medium text-ink-mid hover:text-ink" style="text-decoration:none">Learn</a><a href="/auth/sign-in" class="lx-nav-secondary text-body font-medium text-ink-mid hover:text-ink" style="text-decoration:none">Sign in</a><a href="${esc(ctaHref)}" data-cta="nav" class="btn-primary px-5 py-2.5 text-body font-semibold rounded-full" style="text-decoration:none">Start free</a></nav>
 </div>
 </header>`;
 
 const footer = `<footer class="border-t border-line">
 <div class="${FRAME} py-8 flex flex-wrap justify-between gap-6">
-<div><div class="flex items-center gap-2 mb-1.5">${pip(22, 'pip-f')}<div><div class="display-italic text-lead text-ink leading-none">Vyact</div><div class="text-caption font-medium text-coral">Family budget app</div></div></div>
+<div><div class="flex items-center gap-2 mb-1.5">${vyactMark(22)}<div><div class="display-italic text-lead text-ink leading-none">Vyact</div><div class="text-caption font-medium text-coral">Family budget app</div></div></div>
 <p class="text-small text-ink-dim">Run your home’s money together.</p>
 <p class="text-meta text-ink-dim mt-2">Lessons are educational, not individual financial advice.</p></div>
 <div class="text-right"><a href="${esc(signUpUrl('learn_footer', '/dashboard'))}" data-cta="footer" class="text-body font-medium text-coral hover:underline" style="text-decoration:none">Start free →</a>

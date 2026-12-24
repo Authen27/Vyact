@@ -2,6 +2,7 @@ import { analyticsSnippet } from './api/_consent.js';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { withBootMark } from './scripts/bootMark.mjs';
 import { readFileSync } from 'node:fs';
 
 // Single source of truth for the app version shown in-app (Help & Guide):
@@ -61,6 +62,11 @@ export default defineConfig({
         if (!html.includes('<!--vyact:analytics-->')) throw new Error('index.html lost its analytics placeholder');
         return html.replace('<!--vyact:analytics-->', analyticsSnippet());
       },
+    },
+    {
+      // The installed app's launch screen: the Vyact mark draws itself while the app loads (scripts/bootMark.mjs).
+      name: 'vyact-boot-mark',
+      transformIndexHtml: (html) => withBootMark(html),
     },
     {
       // v10.57.1 — the guest demo is never indexed, whichever address serves it (demo.vyact.app also

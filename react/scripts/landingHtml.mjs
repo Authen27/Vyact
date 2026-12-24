@@ -85,7 +85,8 @@ function must(html, re, what) {
 /** v10.152.0 — `variant` is the landing A/B page ('a' | 'b'): set on window.__vyLV for the app, sent with every CTA click. */
 export function landingHtml(indexHtml, markup, copy, variant = 'a') {
   if (variant !== 'a' && variant !== 'b') throw new Error(`landing.html: unknown variant ${variant}`);
-  let h = indexHtml;
+  // The installed app's launch screen (bootMark.mjs) leaves when the app mounts; here the app waits for a tap.
+  let h = indexHtml.replace(/<!--vyact:boot-->[\s\S]*?<!--\/vyact:boot-->/g, '');
   // W7b (audit FE-PUB-10): a function replacement, so "$&", "$1" or "$'" in copy or markup (a price, a
   // "$" in a lesson title) is inserted as written, not expanded as a replacement pattern.
   const sub = (re, what, to) => { must(h, re, what); h = h.replace(re, () => to); };
