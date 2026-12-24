@@ -6,7 +6,7 @@
 //   • Offline: queue persists; flushes on reconnect
 //
 // This is the production adapter. SupabaseAdapter alone works but blocks the
-// UI on every read; HybridAdapter is what FinFlow ships with.
+// UI on every read; HybridAdapter is what Vyact ships with.
 //
 // TD-26: the sync-queue mechanics (persistence, op-validity, dead-lettering,
 // backoff, conflict resolution) live in `./sync/*`. This file keeps the

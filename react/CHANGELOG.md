@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.156.4`** (consumer)
+> **Current production version: `v10.157.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -22,6 +22,26 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+## v10.157 — Pip's sparkle, and emails that look like Vyact
+
+### v10.157.0 — Pip gets AI sparkles, deleting your data works again, and every email looks like Vyact *(2026-12-24)*
+
+- **Pip wears AI sparkles.** Three small gold sparkles on its head say "assistant" at a glance. Below 32 px it wears one,
+  the same full/small pairing as the Vyact mark (`components/layout/Brand.tsx`, owner-approved variant A). The Vyact mark
+  stays the brand; Pip is the face you talk to. Pip is "it" in all copy.
+- **Erase, deactivate and delete work again.** These actions ask for the code we email. Supabase sends 8 digits, but the
+  code box kept only 6, so the check could never pass. The box now takes 6–10 digits and is labelled "Code from the
+  email" (`ui/ConfirmHost.tsx`, `lib/confirmSheet.ts`, `lib/confirmCopy.ts`). The sign-in email now shows that code
+  first (Supabase template, see `docs/EMAIL_TEMPLATES.md`).
+- **Invite and split emails look like Vyact.** The shared email layout (`_shared/emailTemplates.ts`) uses the app's light
+  canvas, the app icon, a coral button with dark text, a "button not working?" link and dark-mode colours. Sign-up,
+  sign-in, reset and change-email emails got the same design in Supabase and now come from `Vyact <support@vyact.app>`
+  through Resend.
+- **WhatsApp message pictures show Pip with sparkles.** All 18 header images swap the old corner logo for Pip with its
+  sparkles; nothing else in them changes (`public/whatsapp/`). The approved templates stay as they are.
+- **Housekeeping.** The 8 old help screenshots that still showed the retired name "FinFlow" are deleted (nothing linked
+  them; they were still public at `/help/*.webp`). Landing page B's typed example no longer names one country's bank.
 
 ## v10.156 — A new Vyact mark
 

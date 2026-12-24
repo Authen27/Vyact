@@ -162,7 +162,7 @@ export default function Settings() {
   const [deactivating, setDeactivating] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  // Sends a 6-digit code to the account's own email and blocks until the
+  // Sends a code to the account's own email and blocks until the
   // user enters it correctly. Every irreversible Danger Zone action must
   // pass this before it runs — a warm/idle browser session alone is not
   // sufficient proof the request is really coming from the account holder.
@@ -174,7 +174,8 @@ export default function Settings() {
       toast(`Could not send verification code: ${(e as Error).message}`, 'error');
       return false;
     }
-    // Aurora 4.0 CF17 — a proper 6-digit field with Resend, not a browser prompt.
+    // Aurora 4.0 CF17 — a proper code field with Resend, not a browser prompt. Accepts 6–10 digits (v10.157.0:
+    // Supabase sends 8, and the old 6-digit field cut them short, so erase/deactivate/delete never verified).
     const { ok, value: code } = await askSheet(verificationCodeRequest({
       email, action: actionLabel,
       resend: async () => {

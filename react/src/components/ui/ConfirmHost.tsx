@@ -103,9 +103,9 @@ export default function ConfirmHost() {
               id="confirm-input"
               className={`input field-control w-full ${request.input.code ? 'num text-center text-title tracking-[0.4em]' : ''}`}
               value={value}
-              onChange={event => setValue(request.input?.code ? event.target.value.replace(/\D/g, '').slice(0, 6) : event.target.value)}
+              onChange={event => setValue(request.input?.code ? event.target.value.replace(/\D/g, '').slice(0, 10) : event.target.value)}
               placeholder={request.input.placeholder}
-              maxLength={request.input.code ? 6 : request.input.maxLength}
+              maxLength={request.input.code ? 10 : request.input.maxLength}
               inputMode={request.input.code ? 'numeric' : undefined}
               autoComplete={request.input.code ? 'one-time-code' : 'off'}
               autoFocus

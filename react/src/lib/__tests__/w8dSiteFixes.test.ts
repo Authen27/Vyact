@@ -24,7 +24,7 @@ describe('W8d · site, platform and docs', { timeout: 20_000 }, () => {
     const re = new RegExp(`^${mw.config.matcher[0]}$`);
     // Real routes and static files are still skipped (vercel.json serves them).
     for (const p of ['/learn', '/learn/', '/learn/ev-001-x', '/learn/topic/saving', '/for/couples', '/sitemap.xml', '/robots.txt',
-      '/assets/index-1.js', '/site.css', '/help/pulse.webp', '/whatsapp/01-bill-reminder.jpg', '/.well-known/assetlinks.json']) {
+      '/assets/index-1.js', '/site.css', '/help/current/expense.png', '/whatsapp/01-bill-reminder.jpg', '/.well-known/assetlinks.json']) {
       expect(re.test(p), p).toBe(false);
     }
     // These used to fall through to the app shell (200); now they reach routeFor.

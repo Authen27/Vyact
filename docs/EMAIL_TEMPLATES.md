@@ -7,6 +7,31 @@ preview text, heading, body, button, footer) and what's live today.
 "the family budget app", for any household anywhere. Lead with what Vyact does. Never "Vyact Finance". No
 WhatsApp in public or marketing copy. No figures that the app didn't compute.
 
+## Status (24 Dec 2026, v10.157.0): sending works
+
+- **Resend** sends for vyact.app. The domain is verified in the Tokyo region (ap-northeast-1). Records in GoDaddy
+  (customer 550800890): DKIM TXT `resend._domainkey`, CNAME `send` → `send.forge.rmta.net`, CNAME `rsend` →
+  `rsend-apne1.forge.rmta.net`. The root SPF and MX (GoDaddy mail for support@) and `_dmarc` are unchanged; DMARC
+  passes through DKIM alignment.
+- **Supabase Auth** uses custom SMTP: `smtp.resend.com`, port 465, user `resend`, sender `Vyact <support@vyact.app>`
+  (the owner chose support@ over hello@). The key is the Resend key "Supabase Auth SMTP".
+- **Auth templates A1–A4** are live in Authentication → Email Templates, in the Vyact design: canvas `#E7EDEC`, white
+  card, app icon, coral button `#E26D5C` with ink `#2A1712`, dark-mode colours, a "button not working?" link and a
+  tagged footer link.
+  - The **"Magic link or OTP"** template leads with `{{ .Token }}`. The app asks for that code before erase,
+    deactivate and delete; Supabase sends **8 digits**, and the app accepts 6–10 from v10.157.0.
+  - Subjects: A1 "Confirm your email for Vyact", A2 "Your Vyact code: {{ .Token }}", A3 "Reset your Vyact password",
+    A4 "Confirm your new email address".
+  - The replaced 23 Sep custom copy is kept outside the repo, in the owner's brand kit
+    (`email-templates/backup-before-24dec`).
+- **App emails** (household invite, splits, job-health) use the same layout from `_shared/emailTemplates.ts`. They send
+  once `RESEND_API_KEY` (key "Vyact edge functions") and `SPLIT_EMAIL_FROM = Vyact <support@vyact.app>` are set as
+  Edge Function secrets.
+- **Tracking:** no click tracking on vyact.app (it would rewrite one-time sign-in links); no pixels in Auth templates.
+  Links without a token carry `utm_source=email&utm_medium=transactional&utm_campaign=<template>` so GA4 attributes
+  visits. Marketing and report email (weekly and monthly reports, the welcome series) needs opt-in by Resend Topic,
+  one-click unsubscribe, Resend tags and a postal address before any send. The designs are in the owner's brand kit.
+
 ## 0. Sending setup — why email doesn't work today (triage, 4 Oct 2026)
 
 | # | Finding | Evidence | Effect |
