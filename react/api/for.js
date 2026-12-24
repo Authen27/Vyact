@@ -16,7 +16,7 @@ const LESSON = (slug, fallback) => ({ slug, title: (seoFor(slug) || {}).title ||
 
 export const AUDIENCES = {
   couples: {
-    title: 'Budget App for Couples – Track Expenses Together',   // v10.55.0 #59 keyword map
+    title: 'Budget App for Couples: One Shared Budget | Vyact',   // v10.55.0 #59 keyword map
     description: 'A budget app for couples: one shared budget, separate logins, bills before they’re due, fair splits by income and a debt payoff plan. Free to start.',
     h1: 'The budget app for couples',
     answer: 'A good budget app for couples gives each partner their own login to the same numbers: one shared budget by category, the bills coming up, what each of you spent, and your net worth. Vyact does that, lets you keep personal spending out of the shared totals, and is free to start.',
@@ -77,7 +77,7 @@ export const AUDIENCES = {
   // Consumer tone, no feature matrix, no knocking the other app.
   'splitwise-users': {
     kicker: 'Splitwise users',
-    title: 'A Splitwise Alternative for Couples & Families',
+    title: 'Splitwise Alternative for Couples and Families | Vyact',
     description: 'Splitwise is great for settling up. When your household wants one budget, shared bills and a picture of where the money goes, here’s how to move to Vyact.',
     h1: 'When settling up isn’t enough: run your household’s money together',
     answer: 'Keep Splitwise for trips and friends. If you share a home — rent, groceries, bills, savings — you probably want more than a running tab of who owes whom. Vyact gives your household one shared budget, the bills that are coming, and cash flow and net worth everyone can see, and you can still split a bill with anyone. Moving takes about fifteen minutes.',
@@ -112,7 +112,7 @@ export const AUDIENCES = {
   // of (or the reverse). Plain cash loans are not a feature — don't claim them.
   'money-owed': {
     kicker: 'Money owed',
-    title: 'Track Money You’re Owed: Who Owes You, and How Much',
+    title: 'Who Owes Me? Track Money Owed to You | Vyact',
     description: 'Paid for dinner, a trip or a bill for someone else? Vyact keeps track of who owes you, who you owe, and settles it — while your budget counts only your share.',
     h1: 'Know who owes you, and how much',
     answer: 'When you pay for something shared — a dinner, a trip, a bill — record who owes you their part. Vyact keeps a running total per person of what you’re owed and what you owe, lets you mark a share paid or settle everything at once, and counts only your own share in your budget. It’s free to start.',
