@@ -29,6 +29,9 @@ export const STANDARD_DESCRIPTION =
 
 // v10.148.0 (landing rebuild, owner-approved 10 Dec) — the hero shows the product and says what makes it different
 // (a household runs its money together). No pricing, proof numbers or quotes until the owner supplies real ones.
+/** The brand line that opens the hero heading, so the page's main heading names Vyact and what it is (SEO, Dec 2026). */
+export const HERO_BRAND = 'Vyact, the family budget app';
+
 export const HERO = {
   title: 'Run your home’s money together.',
   lede:

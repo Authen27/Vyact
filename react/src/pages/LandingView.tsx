@@ -18,7 +18,7 @@ import { Users, CalendarClock, Split, LineChart, ShieldCheck, BookOpen, Play, Ch
 import { Pip } from '../components/layout/Brand';
 import VyactMark from '../components/layout/VyactMark';
 import {
-  HERO, PROOF, THREE_APPS, STEPS, CLOSEUPS, PIP, AUDIENCES, TRUST, LESSONS, FAQ, SHORTS, YOUTUBE_CHANNEL, DEMO_URL,
+  HERO, HERO_BRAND, PROOF, THREE_APPS, STEPS, CLOSEUPS, PIP, AUDIENCES, TRUST, LESSONS, FAQ, SHORTS, YOUTUBE_CHANNEL, DEMO_URL,
   PROMO, promoWatchUrl, promoEmbedUrl, VARIANT_B,
 } from '../content/landingCopy';
 
@@ -193,7 +193,7 @@ function MainB({ primary, primaryLabel, cta, demoOffered }: MainProps) {
     <main className={FRAME}>
       <section className="pt-12 pb-12 md:pt-16 md:pb-14 grid md:grid-cols-[minmax(0,1fr)_minmax(0,400px)] gap-10 md:gap-14 items-center">
         <div className="max-w-xl">
-          <h1 className="display-italic text-[2.5rem] md:text-[3.25rem] text-ink mb-5 leading-[1.06]">{H.title}</h1>
+          <h1 className="display-italic text-[2.5rem] md:text-[3.25rem] text-ink mb-5 leading-[1.06]"><span className="block not-italic font-sans text-small font-semibold tracking-wide text-ink-mid mb-3">{HERO_BRAND}</span>{H.title}</h1>
           <p className="text-lead leading-7 text-ink mb-8">{H.lede}</p>
           <div className="flex flex-wrap items-center gap-3">
             <Link to={primary('landing_hero_b')} onClick={cta('hero')} data-cta="hero" className="btn-primary inline-flex items-center gap-2 px-6 py-3.5 text-lead font-semibold rounded-full">
@@ -406,7 +406,7 @@ export default function LandingView({ cloudMode, signedIn, onCta, promoPlaying =
         {/* Hero — the promise on the left, the product on the right (below the buttons on phones). */}
         <section className="pt-12 pb-12 md:pt-16 md:pb-16 grid md:grid-cols-[minmax(0,1fr)_minmax(0,400px)] gap-10 md:gap-14 items-center">
           <div className="max-w-xl">
-            <h1 className="display-italic text-[2.5rem] md:text-[3rem] text-ink mb-5 leading-[1.06]">{HERO.title}</h1>
+            <h1 className="display-italic text-[2.5rem] md:text-[3rem] text-ink mb-5 leading-[1.06]"><span className="block not-italic font-sans text-small font-semibold tracking-wide text-ink-mid mb-3">{HERO_BRAND}</span>{HERO.title}</h1>
             <p className="text-lead leading-7 text-ink-mid mb-8">{HERO.lede}</p>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <Link to={primary('landing_hero')} onClick={cta('hero')} data-cta="hero" className="btn-primary inline-flex items-center gap-2 px-6 py-3.5 text-lead font-semibold rounded-full">

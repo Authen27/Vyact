@@ -248,3 +248,8 @@ jobs:
           VERCEL_TEAM: ${{ vars.VERCEL_TEAM }}
           VERCEL_PROMOTE_PROJECTS: ${{ vars.VERCEL_PROMOTE_PROJECTS }}
         run: node scripts/promote-app.mjs "${{ github.sha }}"
+      # SEO (Dec 2026): once the new build is live, tell Bing (IndexNow: Bing, Copilot, DuckDuckGo, Yandex) to
+      # re-crawl the public pages. Never fails the deploy: a ping that is refused only warns.
+      - name: Ask search engines to re-crawl the public pages (IndexNow)
+        continue-on-error: true
+        run: node react/scripts/indexnow-ping.mjs
