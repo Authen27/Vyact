@@ -25,7 +25,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1881 passing deterministic cases in 216 files. Zero failed, skipped or TODO cases at generation.**
+**1887 passing deterministic cases in 217 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
@@ -40,7 +40,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | react | store-integration | available | 77 |
 | react | store-integration | conditional | 44 |
 | react | unit | available | 618 |
-| react | unit | conditional | 432 |
+| react | unit | conditional | 438 |
 | react | unit | infrastructure | 2 |
 
 ### Executed Files
@@ -178,6 +178,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/pipThrottleFixes.test.ts](../react/src/lib/__tests__/pipThrottleFixes.test.ts) | Pip confirmed actions | unit | conditional | 7 |
 | [react/src/lib/__tests__/pipTranscript.test.ts](../react/src/lib/__tests__/pipTranscript.test.ts) | Pip confirmed actions | unit | conditional | 3 |
 | [react/src/lib/__tests__/pipTurnsSql.test.ts](../react/src/lib/__tests__/pipTurnsSql.test.ts) | Pip confirmed actions | unit | conditional | 5 |
+| [react/src/lib/__tests__/playReviewPrompt.test.ts](../react/src/lib/__tests__/playReviewPrompt.test.ts) | Play rating prompt (Android app) | unit | conditional | 6 |
 | [react/src/lib/__tests__/postAuth.test.ts](../react/src/lib/__tests__/postAuth.test.ts) | Marketing funnel and auth landing | unit | available | 3 |
 | [react/src/lib/__tests__/prepareAiCallSql.test.ts](../react/src/lib/__tests__/prepareAiCallSql.test.ts) | AI usage metering SQL | sql-integration | conditional | 15 |
 | [react/src/lib/__tests__/privacyCompliance.test.tsx](../react/src/lib/__tests__/privacyCompliance.test.tsx) | Privacy and consent in the app (T4b) | contract-unit | available | 9 |

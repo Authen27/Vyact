@@ -2523,6 +2523,23 @@
     },
     {
       "app": "react",
+      "file": "react/src/lib/__tests__/playReviewPrompt.test.ts",
+      "feature": "Play rating prompt (Android app)",
+      "availability": "conditional",
+      "layer": "unit",
+      "owner": "playStore.maybeAskForReview (moments, 120-day gap, either plugin, never on the web); Play deciding to show the sheet is not covered",
+      "count": 6,
+      "tests": [
+        "Play rating prompt REV-001 · asks at the 10th entry, and at no other count",
+        "Play rating prompt REV-002 · asks after a month that kept money, never after one that broke even or went over",
+        "Play rating prompt REV-003 · waits 120 days between asks, whichever moment comes next",
+        "Play rating prompt REV-004 · works with either plugin; without one it does nothing and does not use up the ask",
+        "Play rating prompt REV-005 · never on the web, and a plugin error never reaches the person",
+        "Play rating prompt REV-006 · the prompt is on while the public Play banner stays off"
+      ]
+    },
+    {
+      "app": "react",
       "file": "react/src/lib/__tests__/postAuth.test.ts",
       "feature": "Marketing funnel and auth landing",
       "availability": "available",

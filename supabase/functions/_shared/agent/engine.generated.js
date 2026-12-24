@@ -4939,7 +4939,9 @@ const FEATURES = {
 	playStore: {
 		live: false,
 		packageId: "com.vyact.app",
-		reviewAfterEntries: 10
+		reviewAfterEntries: 10,
+		reviewPrompt: true,
+		reviewEveryDays: 120
 	},
 	dashboard: { showDebtSummary: false },
 	onboarding: {
