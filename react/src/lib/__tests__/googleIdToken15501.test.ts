@@ -9,8 +9,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   sha256Hex, makeNonce, shouldUseGoogleIdToken, googleButtonMode, idTokenSwitchOn,
-  completeGoogleCredential, loadGis, GIS_SCRIPT_SRC,
-} from '../googleIdToken';
+  completeGoogleCredential, loadGis, GIS_SCRIPT_SRC, gisDrawn } from '../googleIdToken';
 
 const src = resolve(__dirname, '../..');
 const read = (p: string) => readFileSync(resolve(src, p), 'utf8').replace(/\r\n/g, '\n');
@@ -86,6 +85,27 @@ describe('GIS-04 · finishing sign-in with the credential', () => {
     expect(s).toMatch(/complete: \(\) => navigate\(postAuthPath\(\)/);
     expect(s).toMatch(/rememberNext\(next\)/);
     expect(s).toMatch(/sessionStorage\.setItem\('pending_policy_accept', '1'\)/);
+  });
+});
+
+describe('GIS-06 · the button stays one size and never flashes (v10.157.2)', () => {
+  const slot = (scrollHeight: number, frameHeight: number | null) => ({
+    scrollHeight, querySelector: () => (frameHeight === null ? null : { offsetHeight: frameHeight }),
+  }) as unknown as HTMLElement;
+  it('GIS-06-001 · Google’s button counts as drawn only when its frame has a height and is alone in the slot', () => {
+    expect(gisDrawn(slot(44, null))).toBe(false);   // only Google's first-pass markup
+    expect(gisDrawn(slot(44, 0))).toBe(false);      // the frame is there, still empty
+    expect(gisDrawn(slot(80, 44))).toBe(false);     // both passes stacked: this was the jump
+    expect(gisDrawn(slot(44, 44))).toBe(true);
+  });
+  it('GIS-06-002 · one fixed-height box, drawn out of sight, in a light colour scheme, with a limit on the wait', () => {
+    const s = read('components/auth/GoogleButton.tsx');
+    expect(s).toMatch(/className="relative h-11" data-testid="google-signin"/);
+    expect(s).toMatch(/colorScheme: 'light'/);      // without it a dark page puts a white block behind the frame
+    expect(s).toMatch(/inert=\{!showGis\}/);
+    expect(s).toMatch(/Date\.now\(\) - started > GIS_DRAW_LIMIT_MS/);
+    expect(s).toMatch(/setTimeout\(\(\) => setGisShown\(true\), GIS_SETTLE_MS\)/);   // clicks on a frame that just moved are dropped
+    expect(s).not.toMatch(/className=\{?[`"][^`"]*overflow-hidden/);   // lifting a clip counts as a move
   });
 });
 
