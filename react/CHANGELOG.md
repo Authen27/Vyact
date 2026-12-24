@@ -54,6 +54,15 @@ The numbering history has some non-monotonic stretches that we keep documented h
 
 ## v10.156 — A new Vyact mark
 
+### v10.156.8 — Ad landing pages keep their campaign tags *(2026-12-24)*
+
+- The server-rendered pages (`/for/*`, `/learn`, `/about`, `/private`) now keep the same first touch as the app (`vy_first_touch`: the first utm tags or outside referrer, first touch wins, own site ignored). The app's code doesn't run on those pages, so before this an ad landing on `/for/couples` lost its tags by the time the visitor reached sign-up; only the `?ref=` survived. Same data as the Privacy Policy's "How you found Vyact"; no new data.
+
+### v10.156.7 — Sign-ups remember where they came from *(2026-12-24)*
+
+- A new account keeps how the person arrived: the `?ref=` of the sign-up link, the first utm tags this device saw, and the referring site's host (own-site referrers ignored, first touch wins, 80 characters each). It is saved in the account's sign-up metadata (`vy_signup_source`) in the same call that marks the sign-up as counted, so sign-ups can be counted by channel whether or not the visitor allowed analytics. No cookie, no id; the device copy is cleared once saved.
+- Privacy Policy: new "How you found Vyact" paragraph (owner, approved 24 Dec 2026). `POLICY_VERSION` 2026-12-24, so existing accounts are asked to accept the updated policy once.
+
 ### v10.156.6 — The families page names Vyact too *(2026-12-24)*
 
 - `/for/families` title becomes "Family Expense Tracker: See Who Spent What | Vyact". It keeps the keyword map's (#59) "family expense tracker" target, so it still doesn't compete with the home page for "family budget app".

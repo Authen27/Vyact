@@ -85,6 +85,12 @@ export { analyticsSnippet };
 // scripts/landingHtml.mjs). Without one, the stylesheet's :root default (Nocturne) applies.
 const THEME_BOOT = `<script>(function(){try{var t=localStorage.getItem('vt_theme')||localStorage.getItem('ff_theme');if(!t)return;t=t.replace(/"/g,'');var r=document.documentElement;if(t==='system'){var d=matchMedia('(prefers-color-scheme: dark)').matches;r.classList.toggle('dark',d);r.dataset.theme=d?'dark':'warm';}else{r.classList.toggle('dark',t==='dark');r.dataset.theme=t;}}catch(e){}})();</script>`;
 
+// Dec 2026 (CAC tracking, v10.156.8) — the same first touch the app keeps (src/lib/analytics.ts rememberFirstTouch):
+// the first utm tags or outside referrer this device arrived with, until sign-up. These pages are served by the
+// server, so the app's own code doesn't run here; without this, an ad landing on /for/* or /learn lost its tags.
+// Key and rules must match rememberFirstTouch: first touch wins, own-site referrers ignored, 80 characters each.
+export const FIRST_TOUCH = `<script>(function(){try{var K='vy_first_touch';if(localStorage.getItem(K))return;var q=new URLSearchParams(location.search),t={},n=0;['utm_source','utm_medium','utm_campaign'].forEach(function(k){var v=q.get(k);if(v){t[k]=v.slice(0,80);n++;}});var h='';try{h=document.referrer?new URL(document.referrer).hostname:'';}catch(e){}var o=location.hostname,b=o.replace(/^www\\./,'');if(h&&h!==o&&h.slice(-(b.length+1))!=='.'+b&&h!==b){t.referrer=h.slice(0,80);n++;}if(n)localStorage.setItem(K,JSON.stringify(t));}catch(e){}})();</script>`;
+
 const FONTS = 'https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap';
 
 // Learn-only styles. Everything else is the app's own classes from /site.css.
@@ -168,6 +174,7 @@ export function page({ title, description, canonical, jsonld, body, ogType = 'we
   return `<!DOCTYPE html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 ${THEME_BOOT}
+${FIRST_TOUCH}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${robots ? `<meta name="robots" content="${esc(robots)}">` : ''}

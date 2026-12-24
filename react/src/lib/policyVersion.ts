@@ -27,12 +27,13 @@
 // 2026-12-22: v10.154.3 (owner, approved 22 Dec 2026) — the Android app: usage counts through Google Analytics for Firebase,
 // experiments with Firebase Remote Config (never the advertising ID, never ads), and opt-in crash reports through
 // Firebase Crashlytics.
-export const POLICY_VERSION = '2026-12-22';
+// 2026-12-24: v10.156.7 (owner, approved 24 Dec 2026) — a new account keeps how the person arrived (the Vyact link,
+// its campaign tags and the referring website's name), used only to learn which channels bring people to Vyact.
+export const POLICY_VERSION = '2026-12-24';
 
 /** What changed in POLICY_VERSION, one sentence each: the re-consent sheet lists them. */
 export const POLICY_CHANGES: readonly string[] = [
-  'In the Vyact Android app, usage counts go through Google Analytics for Firebase, and we may show two versions of a feature to different groups of people to learn which works better. It never uses your advertising ID.',
-  'If you turn on crash reports in the Android app, a crash sends Google\'s Firebase Crashlytics where in the app it happened, the app version and your phone model, never your entries or figures.',
+  'When you create an account, we keep with it how you arrived: the Vyact link you followed, any campaign tags in that link, and the name of the website that sent you. We use it only to learn which channels bring people to Vyact. It is deleted with your account.',
 ];
 
 /** POLICY_VERSION (an ISO date) as people read it: "Oct 19, 2026". */
