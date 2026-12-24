@@ -123,7 +123,7 @@ describe('A5 · Plan and Track pages', () => {
     expect(s).toMatch(/<div className="text-meta leading-snug text-ink-dim">\{r\.sub\}<\/div>/);
     // v10.147.0: from lib/glossary; v10.153.0: card bills due are named instead when there are any.
     expect(s).toContain(': METRIC.debtToAssets.definition,');
-    for (const sub of ['Cash and savings you could use today', 'No income recorded this month']) {
+    for (const sub of ['Everyday cash you could use today', 'No income recorded this month']) {
       expect(s).toContain(`'${sub}'`);
     }
   });

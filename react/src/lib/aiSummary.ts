@@ -135,6 +135,11 @@ export interface SafeSummary {
      * overstates it by exactly the bill.
      */
     cardDues: number;
+    /**
+     * v10.155.0 (F1) — the part of `liquidAssets` that is money set aside (`computeNetWorth().setAsideHeld`). Free to
+     * spend is `freeToSpend(netWorth, cardDues)` = liquidAssets − setAsideHeld − cardDues; cover still counts it all.
+     */
+    setAsideHeld: number;
   };
   /** v10.38 — the ONE spend baseline every cover/floor figure divides by. */
   spendBasis: SpendBasis;
@@ -314,6 +319,7 @@ export function buildSafeSummary(
       // v10.153.0: borrowing only — this month's card bills are kept apart (cardDues).
       debtToAssetPct: borrowingToAssetsPct(ta, tl, cardDues(nwProjection)),
       cardDues: cardDues(nwProjection),
+      setAsideHeld: nwProjection.setAsideHeld,
     },
     spendBasis: basis,
     // The SAME rows the projection totalled, so a breakdown can never disagree with

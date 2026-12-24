@@ -267,7 +267,8 @@ export default function Reports() {
           <dl className="col-span-2 sm:col-span-1 grid grid-cols-2 gap-5 min-w-0">
             {[
               { label: 'Net worth', value: position.netWorth },
-              { label: METRIC.cashAvailable.label, value: position.liquidAssets },
+              // v10.155.0 (F1) — the everyday figure: money set aside is left out (the runway above keeps the gross liquid money).
+              { label: METRIC.cashAvailable.label, value: position.liquidAssets - position.setAsideHeld },
             ].map(item => <div key={item.label} className="min-w-0"><dt className="text-meta text-ink-dim">{item.label}</dt><dd className="num text-title font-semibold text-ink mt-0.5 [overflow-wrap:anywhere]">{item.value < 0 ? fmtSigned(item.value, baseCur) : fmt(item.value, baseCur)}</dd></div>)}
           </dl>
 

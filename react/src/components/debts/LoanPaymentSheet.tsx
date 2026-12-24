@@ -13,6 +13,7 @@ import SegmentedControl from '../ui/SegmentedControl';
 import { Field, Select, Input } from '../ui/Input';
 import { AmountField } from '../ui/NumericKeypad';
 import { parseAmount } from '../../lib/amountInput';
+import { preferredAccount } from '../../lib/accounts';
 import { useStore } from '../../store';
 import { fmt, formatDate, today, uid } from '../../lib/format';
 import { CURRENCIES } from '../../constants';
@@ -45,9 +46,9 @@ export default function LoanPaymentSheet({ debt, open, onClose }: Props) {
     if (!open || !debt) return;
     setDue(null); setKind('emi'); setDate(today()); setChoice('reduce_tenure'); setBankInterest(''); setBankPrincipal('');
     setOperationId(uid());
-    setFundingId(debt.fundingAccountId && funding.some(a => a.id === debt.fundingAccountId)
-      ? debt.fundingAccountId
-      : (funding.find(a => a.isDefault) ?? funding.find(a => a.kind === 'bank') ?? funding[0])?.id ?? '');
+    // The loan's own paying account (chosen by a person) is honoured; otherwise an automatic pick that skips money set
+    // aside (F1, D7).
+    setFundingId(preferredAccount(funding, funding.find(a => a.id === debt.fundingAccountId))?.id ?? '');
     let live = true;
     loanDue(debt.id).then(d => {
       if (!live) return;

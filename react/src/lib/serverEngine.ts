@@ -122,7 +122,7 @@ export function contextFromRows(rows: HouseholdRows): AssistantContext {
   return {
     summary, transactions, budgets, budgetAllocations, goals, debts, assets, recurring,
     profile, rates, baseCurrency: profile.baseCurrency,
-    accounts: accounts.map((a) => ({ id: a.id, name: a.name, kind: a.kind, isArchived: a.isArchived, isDefault: a.isDefault })),
+    accounts: accounts.map((a) => ({ id: a.id, name: a.name, kind: a.kind, isArchived: a.isArchived, isDefault: a.isDefault, setAside: a.setAside })),
     channel: 'whatsapp',
     tz,
   };

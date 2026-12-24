@@ -95,15 +95,19 @@ export default function Transactions() {
   );
   // v10.153.0 (owner decision 19 Dec 2026) — "Out" is spending (loan interest included); what else left the
   // spending pool is named under it, so nothing is hidden: loan principal, investments, own-account transfers.
-  const railMoved = useMemo(() => {
+  const accountsForFlow = useStore(s => s.accounts);
+  const railFlow = useMemo(() => {
     const mk = nowMonthKey();
-    const f = moneyFlow(txns, `${mk}-01`, `${mk}-31`, profile.baseCurrency, rates);
+    return moneyFlow(txns, `${mk}-01`, `${mk}-31`, profile.baseCurrency, rates, accountsForFlow);
+  }, [txns, profile.baseCurrency, rates, accountsForFlow]);
+  const railMoved = useMemo(() => {
+    const f = railFlow;
     return [
       f.principal > 0 ? `loan principal ${fmt(f.principal, profile.baseCurrency)}` : '',
       f.invested > 0 ? `invested ${fmt(f.invested, profile.baseCurrency)}` : '',
       f.transfers > 0 ? `transfers ${fmt(f.transfers, profile.baseCurrency)}` : '',
     ].filter(Boolean).join(' · ');
-  }, [txns, profile.baseCurrency, rates]);
+  }, [railFlow, profile.baseCurrency]);
   const openAddTxn  = useStore(s => s.openAddTxn);
   const openEditTxn = useStore(s => s.openEditTxn);
   const budgets     = useStore(s => s.budgets);
@@ -748,6 +752,7 @@ export default function Transactions() {
             </b>
           </div>
           {railMoved && <div className="text-caption text-ink-dim pt-1" data-testid="txn-also-moved">Also moved: {railMoved}</div>}
+          {railFlow.fromSetAside > 0 && <div className="text-caption text-ink-dim pt-1" data-testid="txn-from-set-aside">Taken from money set aside: {fmt(railFlow.fromSetAside, profile.baseCurrency)}</div>}
         </div>
         )}
         <div className={searchSummary ? 'opacity-50 transition-opacity' : 'transition-opacity'}>

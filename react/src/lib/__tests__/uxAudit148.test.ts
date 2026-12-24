@@ -140,7 +140,8 @@ describe('Pip review · what Pip says', async () => {
   it('UXA148-P-003 · "how am I doing" leads with the month; affordability takes off bills still due', () => {
     const s = src('lib/askVyactBackend.ts');
     expect(s).toContain("question_is_about: 'how THIS MONTH is going");
-    expect(s).toContain('const free = liquid - dues - billsDue;');
+    // v10.155.0 (F1): free is freeToSpend (money set aside left out), less the bills still due.
+    expect(s).toContain('const free = freeToSpend(ctx.summary.netWorth, dues) - billsDue;');
     const llm = src('lib/askVyactLlm.ts');
     expect(llm).toContain('Never write YYYY-MM-DD');
     expect(llm).toContain('two answers in a row never begin the same way');

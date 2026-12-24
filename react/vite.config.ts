@@ -213,6 +213,9 @@ export default defineConfig({
             // v10.145.1: React Router 7 imports react-dom, so React gets its own eager chunk; while it stayed in
             // the entry, vendor-core and the entry imported each other and the group was folded into the entry.
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            // F1 (v10.155.0): constants + feature flags stay one shared chunk; without a name rolldown folded them into the entry once netWorth/askVyactBackend gained a shared import (+36 KB).
+            // Anchored to the app's own src/ (never a node_modules path).
+            { name: 'features', test: /^(?!.*[\\/]node_modules[\\/]).*[\\/]src[\\/](constants|config[\\/]features|lib[\\/](format|rrule|calculations))\.ts$/ },
             { name: 'vendor-core', test: /node_modules[\\/](react-router|react-router-dom|@remix-run|cookie|set-cookie-parser|zustand|dinero\.js|@dinero\.js)[\\/]/ },
           ],
         },

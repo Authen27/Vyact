@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react';
 import { Check, PencilLine, X } from 'lucide-react';
 import { useStore } from '../../store';
 import { Input, Select } from '../ui/Input';
-import { buildAccountsFromStore, notInvestment, ACCOUNT_REQUIRED_TYPES } from '../../lib/accounts';
+import { buildAccountsFromStore, notInvestment, ACCOUNT_REQUIRED_TYPES, preferredAccount } from '../../lib/accounts';
 import { accountValueOf } from '../../lib/accountBalance';
 import { buildSplitTxn, commitSplit, evenShares } from '../../lib/splitBuild';
 import { splitSavedNotice } from '../../lib/splitParticipants';
@@ -49,7 +49,8 @@ export default function SplitCaptureCard({ seed, saved, cancelled, onSaved, onCa
   const ways = Math.max(2, Math.min(20, seed.split?.participants?.length ?? 2));
   const options = useMemo(() => buildAccountsFromStore(accountsState, { filter: notInvestment }), [accountsState]);
   const [account, setAccount] = useState(() => {
-    const preferred = accountsState.find(a => a.isDefault && !a.isArchived && a.kind !== 'loan');
+    // F1 (D7): an automatic pick skips money set aside.
+    const preferred = preferredAccount(accountsState);
     const value = preferred ? accountValueOf(preferred) : '';
     return options.some(o => o.value === value) ? value : '';
   });

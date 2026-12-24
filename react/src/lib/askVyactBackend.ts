@@ -30,6 +30,7 @@ import { getCat, NEEDS_WANTS_MAP, CURRENCIES, EXPENSE_CATEGORIES, CATEGORIES_BY_
 import { fmt, convert, addDaysISO } from './format';
 import { nowMonthKey, getMonthKey, wallClock, today } from './format';
 import type { SafeSummary } from './aiSummary';
+import { freeToSpend } from './netWorth';
 import { baselineLabel, spendBaseline } from './spendBaseline';
 import { expandRRule } from './rrule';
 import { ruleOf, policyOf, isLoanEmiSchedule } from './recurring';
@@ -43,7 +44,7 @@ import type { EarlierTurn } from './askVyactLlm';
 import { resolveEntryChange, entryAcknowledgement, entryDay, wantsEntryList, entryListReply } from './pipEntry';
 import { goalPlan, goalReply, spanWords } from './pipGoal';
 import { dailyAllowanceReply, wantsDailyAllowance } from './pipDaily';
-import { asksAboutNextMonth, nextMonthPosition, nextMonthReply } from './pipNextMonth';
+import { asksAboutNextMonth, nextMonthPosition, nextMonthReply, setAsideClause } from './pipNextMonth';
 import { isMaterialChange } from './materialChange';
 import { FIXED_COMMITMENTS, loanPaymentsReply, missingDebtReply, payingLoans, payoffPlanReply, wantsPayoffPlan } from './pipLoans';
 import { resolveConfiguredModelCall } from './askVyactModelCall';
@@ -75,7 +76,7 @@ export interface AssistantContext {
    * comes from the summary's canonical projection). Optional: callers that never
    * capture can omit it.
    */
-  accounts?: { id: string; name: string; kind?: string; isArchived?: boolean; isDefault?: boolean }[];
+  accounts?: { id: string; name: string; kind?: string; isArchived?: boolean; isDefault?: boolean; setAside?: boolean | null }[];
   /**
    * v10.46.0 — where the answer will be read. WhatsApp answers are shorter, carry no
    * links and are English only; the app mirrors Hinglish. Defaults to the app.
@@ -405,6 +406,15 @@ function emergencyFloor(ctx: AssistantContext): number {
 }
 
 /**
+ * v10.155.0 (F1) — how much of `liquid_savings` is money set aside, so Pip can say "not counting {amount} you keep
+ * set aside". Only when there is some: a household with no set-aside money sees no change in its facts.
+ */
+function setAsideFact(ctx: AssistantContext): { set_aside?: string } {
+  const held = ctx.summary.netWorth.setAsideHeld ?? 0;
+  return held > 0 ? { set_aside: netMoney(held, ctx) } : {};
+}
+
+/**
  * The household position, shared by `interpret.status` and `forecast.prescriptive`.
  *
  * v10.38 — advice used to see only this month's categories, so "what should I do?"
@@ -420,13 +430,14 @@ function positionFacts(ctx: AssistantContext) {
     total_assets: money(s.netWorth.totalAssets, ctx),
     total_debt: money(s.netWorth.totalLiabilities, ctx),
     liquid_savings: netMoney(s.netWorth.liquidAssets, ctx),
+    ...setAsideFact(ctx),
     // v10.39 (P4) — the same figure, decomposed. A total nobody can trace is a
     // figure the customer has to take on trust, and this one was wrong for months.
     liquid_by_source: liquidBySource(ctx),
     // v10.39.1 (P19) — what is actually FREE: the card bill comes out of the money
     // above. Signed, because dues can exceed the cash that will pay them.
     card_dues_to_pay: money(s.netWorth.cardDues, ctx),
-    free_to_spend_after_card_dues: signedMoney(s.netWorth.liquidAssets - s.netWorth.cardDues, ctx, 'free', 'short'),
+    free_to_spend_after_card_dues: signedMoney(freeToSpend(s.netWorth, s.netWorth.cardDues), ctx, 'free', 'short'),
     // W8a (audit FE-PIP-13): with no spending history there is no "typical month" to divide by — say so
     // rather than "0.0 months, a thin cushion". Track E, E4: two labelled figures (coverFacts).
     ...coverFacts(ctx),
@@ -717,9 +728,32 @@ const BASIS_FORECASTS = new Set(['forecast.affordability', 'forecast.runway', 'f
  * a forecast on 12 days of entries that never said so, an affordability answer that never said what it assumed, and
  * a "say it more simply" answered in five sentences. The sentence added here uses only figures the app computed.
  */
-function withRequiredStatements(reply: string, intent: IntentResult, result: ResolveResult, ctx: AssistantContext): string {
+export function withRequiredStatements(reply: string, intent: IntentResult, result: ResolveResult, ctx: AssistantContext): string {
   let out = reply;
   if (intent.entities.simpler) out = firstSentences(out, 3);
+  // v10.155.0 (F1) — what can we spend / can I afford: the free figure leaves money set aside out, and the reply says so.
+  // Not repeated when the reply already says it, in the exact words or its own ("£1,350 of that is set aside").
+  // "Say it more simply" keeps three sentences, so the clause takes one of them.
+  // The clause is anchored to the free figure it qualifies ("Free to spend is £X, not counting…"). interpret.status
+  // also answers "net worth" / "my balance", and net worth INCLUDES set-aside money, so there the sentence is added
+  // only when the question is about spending or the reply states the free figure.
+  const held = ctx.summary.netWorth.setAsideHeld ?? 0;
+  const freeFact = result.facts && 'free_to_spend_after_card_dues' in result.facts
+    ? String((result.facts as Record<string, unknown>).free_to_spend_after_card_dues) : '';
+  const freeAmount = freeFact.replace(/ (free|short)$/, '');
+  const aboutFree = intent.id === 'forecast.affordability'
+    || /\b(spend|spendable|free|afford|left over|left to)\b/.test(String(intent.entities.text ?? '').toLowerCase())
+    || (freeAmount !== '' && out.includes(freeAmount));
+  if (held > 0 && freeFact && aboutFree && (intent.id === 'forecast.affordability' || intent.id === 'interpret.status')) {
+    const amount = money(held, ctx);
+    const clause = setAsideClause(amount);
+    const says = (t: string) => t.includes(clause) || (t.includes(amount) && /set aside/i.test(t));
+    if (!says(out)) {
+      if (intent.entities.simpler) out = firstSentences(out, 2);
+      const free = freeFact.endsWith(' short') ? `${freeAmount} short` : freeAmount;
+      if (!says(out)) out = `${out.trimEnd()} Free to spend is ${free}, ${clause}.`;
+    }
+  }
   if (BASIS_FORECASTS.has(intent.id) && result.facts) {
     const b = basisOf(ctx);
     const thin = b.partialMonthOnly || !(b.monthsConsidered > 0);
@@ -1576,7 +1610,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       // entry was dated today. When it does, the day is read from the person's own words.
       const statedDate = parseDateEntity(typeof e.date === 'string' ? e.date : undefined, wallClock(ctx.tz))
         ?? (typeof e.text === 'string' ? dayInText(e.text, ctx) : undefined);
-      const accountId = matchAccountId(typeof e.account === 'string' ? e.account : undefined, ctx.accounts ?? []);
+      const accountId = matchAccountId(typeof e.account === 'string' ? e.account : undefined, ctx.accounts ?? [], type);
       const accountName = accountId ? (ctx.accounts ?? []).find(a => a.id === accountId)?.name : undefined;
       // W4f (D19) — an EMI pays a loan: the form shows that loan's instalment due and the server splits
       // it. The loan the words name, else the only one there is; otherwise the user picks it.
@@ -2208,12 +2242,12 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         facts: { needs: 'the purchase amount' }, analysis: ['Need the purchase amount to check affordability'] };
       // v10.154.0 (owner decision 19 Dec 2026) — next month counts next month's expected income and bills (lib/pipNextMonth).
       if (asksAboutNextMonth(String(e.text ?? ''), typeof e.period === 'string' ? e.period : undefined)) {
-        const freeToday = ctx.summary.netWorth.liquidAssets - ctx.summary.netWorth.cardDues - (ctx.summary.thisMonth.billsDue ?? 0);
+        const freeToday = freeToSpend(ctx.summary.netWorth, ctx.summary.netWorth.cardDues) - (ctx.summary.thisMonth.billsDue ?? 0);
         const position = nextMonthPosition({ freeToday, transactions: ctx.transactions, schedules: ctx.recurring ?? [], debts: ctx.debts,
           baseCurrency: ctx.baseCurrency, rates: ctx.rates, thisMonth: nowMonthKey(ctx.tz) });
         return { kind: 'forecast', outcome: 'next_month_afford', facts: {},
           analysis: ["Took today's free cash", "Added next month's expected income", "Took off next month's bills and loan payments"],
-          vars: { message: nextMonthReply(Math.round(e.amount), position, n => money(n, ctx)) } };
+          vars: { message: nextMonthReply(Math.round(e.amount), position, n => money(n, ctx), ctx.summary.netWorth.setAsideHeld ?? 0) } };
       }
       // W5 (P3): affordability is checked against THIS month's budget and the money free today.
       // A purchase in another month ("in December") is not answered with this month's figures.
@@ -2233,7 +2267,8 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
       // v10.148.0 (Pip review) — the bills still due this month are spoken for too ("free after card dues" did not
       // take off the rent due on the 27th).
       const billsDue = ctx.summary.thisMonth.billsDue ?? 0;
-      const free = liquid - dues - billsDue;
+      // v10.155.0 (F1): money set aside is not free to spend (freeToSpend).
+      const free = freeToSpend(ctx.summary.netWorth, dues) - billsDue;
       const headroom = free - floor;
       // v10.48.1 — WHAT DECIDES THE ANSWER. It used to be the savings floor alone: a
       // household already below its floor was told "₹5 would dip into the safety floor,
@@ -2274,6 +2309,7 @@ function resolveCore(intent: IntentResult, ctx: AssistantContext): ResolveResult
         } : label && annualOnly ? { budget_this_month: annualBudgetNote(label) }
           : label ? { budget_this_month: `no ${label} budget this month` } : {}),
         liquid_savings: netMoney(liquid, ctx),
+        ...setAsideFact(ctx),
         card_dues_to_pay: money(dues, ctx),
         ...(billsDue > 0 ? { bills_still_due_this_month: money(billsDue, ctx) } : {}),
         free_to_spend_after_card_dues: signedMoney(free, ctx, 'free', 'short'),

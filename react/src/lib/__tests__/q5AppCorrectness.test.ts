@@ -10,8 +10,10 @@ import { onboardingScheduleId, wireOnboardingToMoney } from '../onboardingWiring
 import { trapFocus, trapTabTarget, type TrapDocument } from '../focusTrap';
 import { accountsSummary, archiveBlockedByBalance } from '../accountsView';
 import { computeAccountBalance, reconcileAccount } from '../accountBalance';
-import { cardDues, computeNetWorth } from '../netWorth';
+import { cardDues, computeNetWorth, freeToSpend } from '../netWorth';
 import { buildSafeSummary } from '../aiSummary';
+import { resolve, type AssistantContext } from '../askVyactBackend';
+import type { IntentResult } from '../askVyactIntents';
 import { profileFromRows } from '../supabaseAdapter';
 import { can } from '../permissions';
 import { isHouseholdKey, purgeHouseholdCache } from '../cacheInvalidation';
@@ -170,10 +172,37 @@ describe('one "free to spend" (FE-UIC-12, FE-MNY-12)', () => {
     const projection = computeNetWorth({ assets: [flat], accounts, debts: [], transactions: [] }, 'INR', {});
     const pip = buildSafeSummary([], [], [], [], [flat], { baseCurrency: 'INR' } as Profile, {}, accounts);
     // 120,000 + 3,000 + 9,000 held; 18,000 + 500 owed; the overpaid card and the loan are neither.
-    expect(summary).toEqual({ cashAvailable: 132000, cardOutstanding: 18500, spendableNow: 113500, archivedHeld: 9000, archivedOwed: 500 });
+    expect(summary).toEqual({ cashAvailable: 132000, setAside: 0, cardOutstanding: 18500, spendableNow: 113500, archivedHeld: 9000, archivedOwed: 500 });
     expect(round2(projection.liquidAssets - cardDues(projection))).toBe(summary.spendableNow);
     expect(round2(pip.netWorth.liquidAssets - pip.netWorth.cardDues)).toBe(summary.spendableNow);
     expect(src('pages/Accounts.tsx')).toMatch(/summary: accountsSummary\(onScreen, a => balances\.get\(a\.id\) \?\? 0\),/);
+  });
+
+  it('Q5-005-SA · with money set aside, Accounts, Net Worth and Pip still say the same free-to-spend (F1, v10.155.0)', () => {
+    // A made-up GBP household: Cash £200, Joint £3,850, a set-aside Saver £850 (one currency per household, D14),
+    // an archived set-aside account still holding £100, a set-aside "Emergency fund" liquid asset £500, a card owing £300.
+    const g = (p: Partial<Account>): Account => acct({ currency: 'GBP', ...p });
+    const gb = [g({ name: 'Cash in Hand', kind: 'cash', openingBalance: 200 }), g({ name: 'Joint', openingBalance: 3850 }),
+      g({ name: 'Saver', currency: 'EUR', openingBalance: 850, setAside: true }),
+      g({ name: 'Old saver', openingBalance: 100, setAside: true, isArchived: true }),
+      g({ name: 'Visa', kind: 'credit_card', openingBalance: -300 })];
+    const fund = { id: 'fund', name: 'Emergency fund', type: 'savings', value: 500, currency: 'GBP', liquidity: 'liquid', setAside: true } as Asset;
+    const balance = (a: Account) => computeAccountBalance(a, [], 'GBP', {});
+    const summary = accountsSummary(gb, balance);
+    const projection = computeNetWorth({ assets: [fund], accounts: gb, debts: [], transactions: [] }, 'GBP', {});
+    const pip = buildSafeSummary([], [], [], [], [fund], { baseCurrency: 'GBP' } as Profile, {}, gb);
+    expect(summary).toEqual({ cashAvailable: 4050, setAside: 950, cardOutstanding: 300, spendableNow: 3750, archivedHeld: 0, archivedOwed: 0 });
+    // Accounts never counted manual assets: Spendable now is the free figure over the accounts alone.
+    const accountsOnly = computeNetWorth({ assets: [], accounts: gb, debts: [], transactions: [] }, 'GBP', {});
+    expect(freeToSpend(accountsOnly, cardDues(accountsOnly))).toBe(summary.spendableNow);
+    // Net Worth and Pip agree with each other, set-aside asset included in both.
+    expect(projection.setAsideHeld).toBe(1450);
+    expect(freeToSpend(pip.netWorth, pip.netWorth.cardDues)).toBe(freeToSpend(projection, cardDues(projection)));
+    const ctx = { summary: pip, transactions: [], budgets: [], goals: [], debts: [], assets: [fund], accounts: gb, recurring: [],
+      profile: { baseCurrency: 'GBP' } as Profile, rates: {}, baseCurrency: 'GBP' } as unknown as AssistantContext;
+    const facts = resolve({ id: 'interpret.status', bucket: 'interpret', confidence: 0.9, entities: { text: 'q' } } as unknown as IntentResult, ctx)
+      .facts as Record<string, string>;
+    expect(Number(facts.free_to_spend_after_card_dues.replace(/[^\d.]/g, ''))).toBe(freeToSpend(projection, cardDues(projection)));
   });
 
   it('Q5-006 · Net Worth no longer offers cash, checking or savings as an asset type', () => {

@@ -7,7 +7,7 @@ import { fmt, fmtNet, nowMonthKey } from '../lib/format';
 import Money from '../components/ui/Money';
 import { monthlyData } from '../lib/calculations';
 import { keptThisMonthPct, SAVINGS_RATE_BASIS } from '../lib/ratios';
-import { computeNetWorth, cardDues, borrowingToAssetsPct } from '../lib/netWorth';
+import { computeNetWorth, cardDues, borrowingToAssetsPct, cashAvailableView } from '../lib/netWorth';
 import { liabilityList as liabilityRowsOwed, liabilityRowLabel } from '../lib/liabilityList';
 // v10.38.1 — the one spend baseline, shared with Ask Vyact so the two screens
 // cannot quote different months of cover for the same household.
@@ -76,6 +76,8 @@ export default function NetWorth() {
   // v10.39.1 (P19) — the card bill is paid from `la`, so what is FREE is less by it.
   // Same helper as the assistant's facts: one figure, whichever screen asks.
   const dues = cardDues(projection);
+  // v10.155.0 (F1) — Cash available is the everyday figure; the cushion tone below still reads the total.
+  const cash = cashAvailableView(projection, dues);
   const { income, expense } = monthlyData(transactions, nowMonthKey(), c, rates);
 
   // v10.38.1 — ONE cover figure, on the SAME baseline as everywhere else.
@@ -220,14 +222,21 @@ export default function NetWorth() {
           // should say what it means. Thresholds are unchanged.
           {
             label: METRIC.cashAvailable.label,
-            value: fmtNet(Math.round(la), c),
-            sub: dues <= 0 ? 'Cash and savings you could use today'
-              : la >= dues
-                ? `${fmt(Math.round(la - dues), c)} free after ${fmt(Math.round(dues), c)} card dues`
-                : `${fmt(Math.round(dues - la), c)} short of ${fmt(Math.round(dues), c)} card dues`,
-            good: la >= typicalMonthly * 6,
-            warn: la >= typicalMonthly * 3,
+            value: fmtNet(Math.round(cash.everyday), c),
+            sub: dues <= 0 ? 'Everyday cash you could use today'
+              : cash.everyday >= dues
+                ? `${fmt(Math.round(cash.free), c)} free after ${fmt(Math.round(dues), c)} card dues`
+                : `${fmt(Math.round(dues - cash.everyday), c)} short of ${fmt(Math.round(dues), c)} card dues`,
+            good: cash.toneBase >= typicalMonthly * 6,
+            warn: cash.toneBase >= typicalMonthly * 3,
           },
+          // v10.155.0 (F1) — beside Cash available, only when there is some. Counted in net worth and Months covered.
+          ...(cash.setAside > 0 ? [{
+            label: METRIC.setAside.label,
+            value: fmtNet(Math.round(cash.setAside), c),
+            sub: 'Counted in your net worth and months covered, not in what you can spend',
+            good: false, warn: false, muted: true,
+          }] : []),
           {
             label: METRIC.monthsCovered.label,
             value: `${monthsOfCover.toFixed(1)} months`,

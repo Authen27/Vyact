@@ -19,7 +19,8 @@ import { useEffect, useMemo, useState } from 'react';
 import FormPage from '../ui/FormPage';
 import FormFooter from '../ui/FormFooter';
 import { focusFirstInvalid, type FieldErrors } from '../../lib/formErrors';
-import { paymentRegion } from '../../lib/accountsView';
+import { paymentRegion, assetSetAsideFor } from '../../lib/accountsView';
+import SegmentedControl from '../ui/SegmentedControl';
 import { Input, Select, Field, FieldRow } from '../ui/Input';
 import { useStore } from '../../store';
 import { uid, today } from '../../lib/format';
@@ -52,6 +53,8 @@ interface FormState {
   currency: string;
   liquidity: Asset['liquidity'];
   note: string;
+  /** F1 — liquid assets only: true = money set aside, false = everyday, null = never asked. */
+  setAside: boolean | null;
 }
 
 const blank = (currency: string): FormState => ({
@@ -61,6 +64,8 @@ const blank = (currency: string): FormState => ({
   currency,
   liquidity: ASSET_TYPES.investment.liquidity,
   note: '',
+  // F1 (R12): a new liquid asset starts as everyday, like a new bank account.
+  setAside: false,
 });
 
 const LIQUIDITIES: { key: Asset['liquidity']; label: string; desc: string }[] = [
@@ -109,6 +114,7 @@ export default function AssetFormModal(props: Props) {
         currency: initial.currency,
         liquidity: initial.liquidity,
         note: initial.note ?? '',
+        setAside: initial.setAside ?? null,
       });
     } else {
       setForm(blank(profile.baseCurrency));
@@ -138,6 +144,7 @@ export default function AssetFormModal(props: Props) {
           currency: profile.baseCurrency,   // W3b: one currency per household
           liquidity: form.liquidity,
           note: form.note.trim() || undefined,
+          setAside: assetSetAsideFor(form.liquidity, form.setAside),
         };
         await upsertAsset(details);
         const changed = Math.round((value - liveValue) * 100) !== 0;
@@ -158,6 +165,7 @@ export default function AssetFormModal(props: Props) {
           currency: profile.baseCurrency,
           liquidity: form.liquidity,
           note: form.note.trim() || undefined,
+          setAside: assetSetAsideFor(form.liquidity, form.setAside),
           lastUpdated: today(),
         };
         await upsertAsset(asset);
@@ -256,6 +264,17 @@ export default function AssetFormModal(props: Props) {
           />
         </Field>
       </FieldRow>
+
+      {/* F1 (v10.155.0) — a liquid asset can be money set aside (an emergency fund typed in by hand). */}
+      {form.liquidity === 'liquid' && (
+        <div className="mb-3">
+          <SegmentedControl label="What is this for?" value={form.setAside === null ? '' : form.setAside ? 'set_aside' : 'everyday'}
+            onChange={v => { if (v) setForm(f => ({ ...f, setAside: v === 'set_aside' })); }}
+            options={[{ value: 'everyday', label: 'Everyday spending', testId: 'asset-purpose-everyday' },
+              { value: 'set_aside', label: 'Money set aside', testId: 'asset-purpose-set-aside' }]} />
+          <p className="text-meta text-ink-dim mt-2 leading-snug">Set aside is kept out of Spendable now. It still counts in your net worth.</p>
+        </div>
+      )}
 
       {(form.type === 'investment' || folds) && (
         <p className="text-meta text-ink-dim leading-snug -mt-1 mb-3">

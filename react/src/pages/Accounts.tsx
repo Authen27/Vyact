@@ -40,6 +40,7 @@ import {
 import type { Account, Transaction } from '../types';
 import PageHead from '../components/ui/PageHead';
 import { METRIC } from '../lib/glossary';
+import { nudgeCandidate, nudgeAnswerPatch } from '../lib/setAsideNudge';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const ordinal = (n: number) => {
@@ -97,6 +98,11 @@ export default function Accounts() {
       banks,
       cards,
       archived: onScreen.filter(a => a.isArchived).sort(order),
+      // F1 (v10.155.0): the oldest bank account worth asking about, once.
+      nudge: nudgeCandidate(live),
+      // F1: money set aside in archived accounts. It is in the "Money set aside" line, never in archivedHeld.
+      archivedSetAside: round2(onScreen.filter(a => a.isArchived && a.kind === 'bank' && a.setAside === true)
+        .reduce((sum, a) => sum + (balances.get(a.id) ?? 0), 0)),
       // v10.133.0 (Q5, FE-UIC-12): archived accounts count, as in Net Worth and Pip.
       summary: accountsSummary(onScreen, a => balances.get(a.id) ?? 0),
       bankTotal: round2(banks.reduce((sum, a) => sum + (balances.get(a.id) ?? 0), 0)),
@@ -107,6 +113,16 @@ export default function Accounts() {
       lastChecked: [...cash, ...banks, ...cards].map(a => lastReconciledAt(a)).filter((d): d is string => !!d).sort().pop() ?? null,
     };
   }, [accounts, transactions, baseCurrency, rates, now]);
+
+  // F1: either answer is saved, so the card never comes back for that account (on any device).
+  async function answerNudge(a: Account, setAside: boolean) {
+    try {
+      await upsertAccount(nudgeAnswerPatch(a, setAside, baseCurrency));
+      toast(setAside ? `${a.name} is now money set aside` : `${a.name} stays for everyday spending`, 'success');
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    }
+  }
 
   async function restore(a: Account) {
     try {
@@ -143,13 +159,16 @@ export default function Accounts() {
           {/* Summary — one card on mobile, three tiles on desktop. */}
           <div className="lg:hidden rounded-r3 px-4 py-3 flex items-center justify-between gap-3"
             style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
-            <div className="min-w-0">
+            <div className="min-w-0" data-testid="accounts-spendable">
               <div className="ui-label">Spendable now</div>
               <AnimatedMoney hero viewKey="accounts-spendable" amount={view.summary.spendableNow} currency={baseCurrency} className="num font-bold text-headline text-ink" />
             </div>
             <div className="text-right text-meta leading-[1.75] text-ink-dim">
               <div>{METRIC.cashAvailable.label} <span className="num font-semibold" style={{ color: 'var(--good-text)' }}>{fmtNet(view.summary.cashAvailable, baseCurrency)}</span></div>
               <div>On card <span className="num font-semibold" style={{ color: 'var(--warn-text)' }}>{fmt(view.summary.cardOutstanding, baseCurrency)}</span></div>
+              {view.summary.setAside > 0 && (
+                <div data-testid="accounts-set-aside">{METRIC.setAside.label} <span className="num font-semibold text-ink-mid">{fmtNet(view.summary.setAside, baseCurrency)}</span></div>
+              )}
             </div>
           </div>
           <div className="hidden lg:grid grid-cols-3 gap-3">
@@ -157,6 +176,26 @@ export default function Accounts() {
             <SummaryTile label="Card outstanding" amount={view.summary.cardOutstanding} currency={baseCurrency} tone="honey" />
             <SummaryTile label="Spendable now" amount={view.summary.spendableNow} currency={baseCurrency} />
           </div>
+          {view.summary.setAside > 0 && (
+            <p className="hidden lg:block text-small text-ink-dim mt-2" data-testid="accounts-set-aside">
+              {METRIC.setAside.label} <span className="num font-semibold text-ink-mid">{fmtNet(view.summary.setAside, baseCurrency)}</span>
+            </p>
+          )}
+          {view.archivedSetAside !== 0 && (
+            <p className="text-small text-ink-dim">
+              {METRIC.setAside.label} includes {fmtNet(view.archivedSetAside, baseCurrency)} in archived accounts. Restore one to move or reconcile it.
+            </p>
+          )}
+          {view.nudge && (
+            <div className="rounded-r3 p-4 mt-3" role="group" aria-label="Money set aside question" data-testid="set-aside-nudge"
+              style={{ background: 'var(--canvas)', boxShadow: 'var(--neu)' }}>
+              <p className="text-body text-ink">Is <b>{view.nudge.name}</b> money set aside? It would be kept out of Spendable now.</p>
+              <div className="flex flex-wrap gap-2 mt-3">
+                <Button onClick={() => answerNudge(view.nudge!, true)} className="min-h-[44px]">Yes, set aside</Button>
+                <Button variant="ghost" onClick={() => answerNudge(view.nudge!, false)} className="min-h-[44px]">No, it's for everyday spending</Button>
+              </div>
+            </div>
+          )}
           {(view.summary.archivedHeld !== 0 || view.summary.archivedOwed !== 0) && (
             <p className="text-small text-ink-dim">
               Includes {[
@@ -371,6 +410,10 @@ function AccountRow({ acc, balance, currency, now, ledgerOpen, onOpen, onReconci
                   {/* v10.148.0 (Android UX audit #16) — the star says what it means on every width. */}
                   <span className="text-caption text-ink-dim flex-shrink-0"><span className="lg:hidden">Default</span><span className="hidden lg:inline">Default account</span></span>
                 </>
+              )}
+              {/* F1 (v10.155.0): money set aside is kept out of Spendable now. */}
+              {acc.kind === 'bank' && acc.setAside === true && (
+                <span className="inline-flex items-center rounded-full border border-line bg-bg3 px-1.5 py-0.5 text-caption font-medium leading-none text-ink-mid flex-shrink-0" data-testid="set-aside-tag">Set aside</span>
               )}
             </span>
             {phoneLine !== null && <span className="lg:hidden block text-meta text-ink-dim truncate mt-0.5">{phoneLine}</span>}
