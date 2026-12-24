@@ -205,7 +205,7 @@
         "A3 · confirmations and undo A3-CF1-001 · reversible actions do not ask: skip a bill (Undo restores it), sign out",
         "A3 · confirmations and undo A3-CF1-002 · an Undo toast stays 8 s; a held action commits after 8 s, on navigation, never on Undo",
         "A3 · confirmations and undo A3-CF2-001 · the sheet resolves with the answer; a second request cancels the first",
-        "A3 · confirmations and undo A3-CF2-002 · inputs gate the action: a 6-digit code, the typed household name, an optional note",
+        "A3 · confirmations and undo A3-CF2-002 · inputs gate the action: an emailed code (6–10 digits), the typed household name, an optional note",
         "A3 · confirmations and undo A3-FB1-001 · over the total shows while editing, with Raise total and Trim; Save no longer asks",
         "A3 · confirmations and undo A3-MD1-001 · one host renders it: a 460px dialog on desktop, buttons right-aligned, Cancel first",
         "A3 · confirmations and undo A3-X6-001 · no window.confirm() or window.prompt() is left anywhere in the app"
