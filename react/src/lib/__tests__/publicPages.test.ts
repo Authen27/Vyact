@@ -320,7 +320,7 @@ describe('the landing page (#9, #12, #19)', () => {
     expect(await res.text()).toContain('<meta name="robots" content="noindex">');
     // The matcher skips static files, api, assets, icons, Learn, /for/* and .well-known.
     const re = new RegExp(`^${mw.config.matcher[0]}$`);
-    for (const p of ['/assets/index-1.js', '/favicon.svg', '/landing.html', '/1ad202c3ca28f7e2c7245752d1f27eba.txt', '/api/for', '/learn', '/learn/ev-001-x', '/for/couples', '/.well-known/assetlinks.json', '/icons/a.png']) {
+    for (const p of ['/assets/index-1.js', '/favicon.svg', '/favicon.ico', '/landing.html', '/1ad202c3ca28f7e2c7245752d1f27eba.txt', '/api/for', '/learn', '/learn/ev-001-x', '/for/couples', '/.well-known/assetlinks.json', '/icons/a.png']) {
       expect(re.test(p), p).toBe(false);
     }
     for (const p of ['/', '/about', '/dashboard', '/nope']) expect(re.test(p), p).toBe(true);

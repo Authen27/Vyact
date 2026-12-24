@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.156.2`** (consumer)
+> **Current production version: `v10.156.3`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,14 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.156 — A new Vyact mark
+
+### v10.156.3 — The browser tab shows the new mark *(2026-12-24)*
+
+- **A real `/favicon.ico`.** Browsers, bookmarks and Google's search results ask for `/favicon.ico` first. There was no
+  such file, so the request fell through to the app and they kept showing an old icon. The new mark now ships as
+  `favicon.ico` (16, 32 and 48 px) and `favicon-96.png`, drawn from `favicon.svg`.
+- **The SVG icon link carries `?v=2`,** so browsers that cached the old icon fetch the new one. The app shell and every
+  public page (`api/_page.js`) link all three.
 
 ### v10.156.2 — Search engines can tell this Vyact apart *(2026-12-24)*
 
