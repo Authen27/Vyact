@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.156.7`** (consumer)
+> **Current production version: `v10.156.8`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,10 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.156 — A new Vyact mark
+
+### v10.156.8 — Ad landing pages keep their campaign tags *(2026-12-24)*
+
+- The server-rendered pages (`/for/*`, `/learn`, `/about`, `/private`) now keep the same first touch as the app (`vy_first_touch`: the first utm tags or outside referrer, first touch wins, own site ignored). The app's code doesn't run on those pages, so before this an ad landing on `/for/couples` lost its tags by the time the visitor reached sign-up; only the `?ref=` survived. Same data as the Privacy Policy's "How you found Vyact"; no new data.
 
 ### v10.156.7 — Sign-ups remember where they came from *(2026-12-24)*
 
