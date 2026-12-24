@@ -25,7 +25,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1856 passing deterministic cases in 214 files. Zero failed, skipped or TODO cases at generation.**
+**1870 passing deterministic cases in 215 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
@@ -39,7 +39,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | react | storage-integration | available | 28 |
 | react | store-integration | available | 77 |
 | react | store-integration | conditional | 44 |
-| react | unit | available | 602 |
+| react | unit | available | 616 |
 | react | unit | conditional | 432 |
 | react | unit | infrastructure | 2 |
 
@@ -115,6 +115,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/funnelAnalytics.test.ts](../react/src/lib/__tests__/funnelAnalytics.test.ts) | Marketing funnel and auth landing | unit | available | 5 |
 | [react/src/lib/__tests__/fxCentralization.test.ts](../react/src/lib/__tests__/fxCentralization.test.ts) | Money model | unit | available | 2 |
 | [react/src/lib/__tests__/gatewayWorkflow.test.ts](../react/src/lib/__tests__/gatewayWorkflow.test.ts) | Ask gateway | handler-integration | conditional | 19 |
+| [react/src/lib/__tests__/googleIdToken15501.test.ts](../react/src/lib/__tests__/googleIdToken15501.test.ts) | Marketing funnel and auth landing | unit | available | 14 |
 | [react/src/lib/__tests__/helpContent.test.ts](../react/src/lib/__tests__/helpContent.test.ts) | Help and adoption guidance | contract-unit | available | 5 |
 | [react/src/lib/__tests__/householdAuthzSql.test.ts](../react/src/lib/__tests__/householdAuthzSql.test.ts) | Household authorization SQL | sql-integration | conditional | 8 |
 | [react/src/lib/__tests__/householdJoinSql.test.ts](../react/src/lib/__tests__/householdJoinSql.test.ts) | Household joining SQL (T2a) | sql-integration | conditional | 8 |

@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.155.0`** (consumer)
+> **Current production version: `v10.155.1`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,29 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.155 — Money set aside
+
+### v10.155.1 — Google sign-in shows vyact.app, not a Supabase address *(2026-12-22)*
+
+**What people see**
+
+- On vyact.app, **Continue with Google** is now Google's own button. Google's account picker says you are continuing
+  to **vyact.app** instead of the Supabase project address, and sign-in happens in a Google pop-up, without leaving
+  the page.
+- On the sign-up page the Google button appears once the Terms and Privacy box is ticked (before that, tapping
+  Continue with Google still asks you to accept them first).
+- If Google's button can't load within 5 seconds, or Google sign-in doesn't finish, the familiar Continue with Google
+  button is shown and works as before (the redirect sign-in).
+
+**Existing accounts:** unchanged. It is the same Google identity and the same Vyact account; people who signed up
+with Google sign in exactly as before. No database change.
+
+**Android app:** unchanged (it keeps the redirect sign-in).
+
+**Kill switch:** set `VITE_GOOGLE_ID_TOKEN=0` in the Vercel environment and redeploy (or set
+`FEATURES.googleIdToken.enabled` to `false`) to go back to the redirect sign-in everywhere.
+
+**Already configured:** the web client ID is listed in Supabase (Auth → Providers → Google) and vyact.app is an
+authorised JavaScript origin in Google Cloud. The report-only security policy now allows accounts.google.com.
 
 ### v10.155.0 — Mark savings as money set aside, so "what we can spend" stops counting them *(2026-12-22)*
 

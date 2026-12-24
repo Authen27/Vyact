@@ -1292,7 +1292,7 @@
       "feature": "Marketing funnel and auth landing",
       "availability": "available",
       "layer": "unit",
-      "owner": "analytics funnel events / post-auth next",
+      "owner": "analytics funnel events / post-auth next / Google ID-token sign-in (v10.155.1)",
       "count": 5,
       "tests": [
         "funnel events CON-UNIT-FUN-001 · every event carries platform (web / pwa)",
@@ -1343,6 +1343,31 @@
         "server-owned prompts (W1c) CON-UNIT-W1-034 · classify and phrase run Pip's own prompts; a retry names only the rejected figures",
         "server-owned prompts (W1c) CON-UNIT-W1-035 · an app from before this release still works, only with exactly the server's prompt; no model identity is returned",
         "server-owned prompts (W1c) CON-UNIT-W1-036 · the daily call cap is read fail-closed: only an explicit \"off\" removes it"
+      ]
+    },
+    {
+      "app": "react",
+      "file": "react/src/lib/__tests__/googleIdToken15501.test.ts",
+      "feature": "Marketing funnel and auth landing",
+      "availability": "available",
+      "layer": "unit",
+      "owner": "analytics funnel events / post-auth next / Google ID-token sign-in (v10.155.1)",
+      "count": 14,
+      "tests": [
+        "GIS-01 · nonce GIS-01-001 · sha256Hex is the hex SHA-256 of the input",
+        "GIS-01 · nonce GIS-01-002 · the raw nonce is random and Google gets its hash, never the raw value",
+        "GIS-02 · when Google’s own button is used GIS-02-001 · web + cloud + switch on + client id → yes",
+        "GIS-02 · when Google’s own button is used GIS-02-002 · the Android app, the kill switch, no client id and a local-only build → no",
+        "GIS-02 · when Google’s own button is used GIS-02-003 · VITE_GOOGLE_ID_TOKEN=0 turns it off without a code change",
+        "GIS-03 · the agreement gate and the fallback GIS-03-001 · sign-up shows no Google button until the Terms box is ticked",
+        "GIS-03 · the agreement gate and the fallback GIS-03-002 · not loaded yet, or failed (script or token) → the old redirect button",
+        "GIS-04 · finishing sign-in with the credential GIS-04-001 · prepares, signs in with the RAW nonce, then takes the normal post-sign-in path",
+        "GIS-04 · finishing sign-in with the credential GIS-04-002 · a refused token throws and never completes (the button falls back to redirect)",
+        "GIS-04 · finishing sign-in with the credential GIS-04-003 · the button falls back on a failed token and completes like VerifiedAuth",
+        "GIS-05 · loading the script GIS-05-001 · resolves at once when Google’s library is already on the page",
+        "GIS-05 · loading the script GIS-05-002 · gives up after the timeout so the redirect button stays",
+        "GIS-06 · config and CSP GIS-06-001 · the public client id is in the production env and documented",
+        "GIS-06 · config and CSP GIS-06-002 · the report-only CSP allows Google’s sign-in script, frame, calls and style"
       ]
     },
     {
@@ -2501,7 +2526,7 @@
       "feature": "Marketing funnel and auth landing",
       "availability": "available",
       "layer": "unit",
-      "owner": "analytics funnel events / post-auth next",
+      "owner": "analytics funnel events / post-auth next / Google ID-token sign-in (v10.155.1)",
       "count": 3,
       "tests": [
         "post-auth landing CON-UNIT-PA-001 · only in-app paths: other origins, protocol-relative, javascript: and auth loops are dropped",
