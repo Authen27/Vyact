@@ -8,6 +8,7 @@ import VyactMark from '../layout/VyactMark';
 import { getCat } from '../../constants';
 import { monthName } from '../../lib/format';
 import { markMonthClosedSeen, monthClosed, monthClosedSeen } from '../../lib/monthClosed';
+import { maybeAskForReview } from '../../lib/playStore';
 
 export default function MonthClosedCard() {
   const transactions = useStore(s => s.transactions);
@@ -24,7 +25,13 @@ export default function MonthClosedCard() {
   const closed = monthName(recap.monthKey).split(' ')[0];
   const nowName = now.toLocaleString(undefined, { month: 'long' });
   const hasBudget = budgets.some(b => b.scope === 'month' && b.periodYear === now.getFullYear() && b.periodMonth === now.getMonth() + 1);
-  const dismiss = () => { markMonthClosedSeen(householdId, recap.monthKey); setHidden(true); };
+  // Leaving a month that kept money is the good moment to ask for a Play rating (Android app only); asking while the
+  // card is still being read would cover it.
+  const dismiss = () => {
+    markMonthClosedSeen(householdId, recap.monthKey);
+    setHidden(true);
+    void maybeAskForReview({ kind: 'month-closed', kept: recap.kept });
+  };
   const top = recap.topCategory ? getCat(recap.topCategory.id) : null;
 
   return (

@@ -680,7 +680,7 @@ export const createDataSlice: StateCreator<Store, [], [], DataSlice> = (set, get
     const expectedUpdatedAt = t.id && t.updated_at ? t.updated_at : undefined;
     const saved = await adapter.upsert('transactions', currentHouseholdId, t, expectedUpdatedAt);
     // v10.49.0 (#30) — a Play review ask on the household's 10th entry (Android app only; inert until launch).
-    if (isNewTxn) void maybeAskForReview(transactions.length + 1);
+    if (isNewTxn) void maybeAskForReview({ kind: 'entry', count: transactions.length + 1 });
     if (isNewTxn && transactions.length === 0 && t.type) {
       track('first_transaction_logged', { track: t.type as 'expense' | 'income' | 'transfer' | 'investment' });
       // v10.49.0 (marketing #32) — right after the household's first entry, invite a partner:
