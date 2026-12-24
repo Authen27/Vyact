@@ -45,6 +45,15 @@ The numbering history has some non-monotonic stretches that we keep documented h
 
 ## v10.156 — A new Vyact mark
 
+### v10.156.6 — The families page names Vyact too *(2026-12-24)*
+
+- `/for/families` title becomes "Family Expense Tracker: See Who Spent What | Vyact". It keeps the keyword map's (#59) "family expense tracker" target, so it still doesn't compete with the home page for "family budget app".
+
+### v10.156.5 — Three audience pages name Vyact in search *(2026-12-24)*
+
+- Three audience pages get search titles that carry the Vyact name and the words people search with: "Budget App for Couples: One Shared Budget | Vyact", "Splitwise Alternative for Couples and Families | Vyact" and "Who Owes Me? Track Money Owed to You | Vyact". Descriptions and page content are unchanged.
+- `/for/families` keeps "Family Expense Tracker – See Who Spent What" for now: the keyword map (#59) gives "family budget app" to the home page, so the families page shouldn't compete for it.
+
 ### v10.156.4 — Clearer signals for search engines *(2026-12-24)*
 
 - **Privacy, Terms and Cookies have their own titles.** They are app routes, so crawlers saw the home page's title and
