@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.156.6`** (consumer)
+> **Current production version: `v10.156.7`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,11 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.156 — A new Vyact mark
+
+### v10.156.7 — Sign-ups remember where they came from *(2026-12-24)*
+
+- A new account keeps how the person arrived: the `?ref=` of the sign-up link, the first utm tags this device saw, and the referring site's host (own-site referrers ignored, first touch wins, 80 characters each). It is saved in the account's sign-up metadata (`vy_signup_source`) in the same call that marks the sign-up as counted, so sign-ups can be counted by channel whether or not the visitor allowed analytics. No cookie, no id; the device copy is cleared once saved.
+- Privacy Policy: new "How you found Vyact" paragraph (owner, approved 24 Dec 2026). `POLICY_VERSION` 2026-12-24, so existing accounts are asked to accept the updated policy once.
 
 ### v10.156.6 — The families page names Vyact too *(2026-12-24)*
 
