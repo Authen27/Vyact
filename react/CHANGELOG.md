@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.157.0`** (consumer)
+> **Current production version: `v10.157.1`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,15 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.157 — Pip's sparkle, and emails that look like Vyact
+
+### v10.157.1 — The Android app can ask for a Play rating at a good moment *(2026-12-24)*
+
+- **When it asks.** At the household's 10th entry, or when someone closes the month-end card of a month that kept money.
+  At most once every 120 days on a device, and Google Play decides whether to show it. It never asks for an opinion
+  first, as Google's rules require, and never interrupts logging (`lib/playStore.ts`, `MonthClosedCard`).
+- **Its own switch.** `FEATURES.playStore.reviewPrompt` is on; the public "Get it on Google Play" banner stays off.
+- **Android app only.** Nothing changes on the web. It starts working in the first Android build that includes a review
+  plugin (`InAppReview` or `AppReview`).
 
 ### v10.157.0 — Pip gets AI sparkles, deleting your data works again, and every email looks like Vyact *(2026-12-24)*
 

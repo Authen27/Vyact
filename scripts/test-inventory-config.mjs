@@ -24,6 +24,7 @@ export const groups = [
   group('Onboarding', 'available', 'unit', ['onboarding', 'onboardingWiring', 'onboardingWorkflow'], 'onboarding / wireOnboardingToMoney'),
   group('First-run demo household', 'available', 'unit', ['demoSeed'], 'seed (local-only demo: current model, no future dates, valid due dates)'),
   group('Reports, Planner, Insights, notifications', 'available', 'unit', ['featureOutputs'], 'calculations / evaluateRecommendations / buildInsightFeed / notifications'),
+  group('Play rating prompt (Android app)', 'conditional', 'unit', ['playReviewPrompt'], 'playStore.maybeAskForReview (moments, 120-day gap, either plugin, never on the web); Play deciding to show the sheet is not covered'),
   group('Marketing funnel and auth landing', 'available', 'unit', ['funnelAnalytics', 'postAuth', 'googleIdToken15501'], 'analytics funnel events / post-auth next / Google ID-token sign-in (v10.155.1)'),
   group('Permissions and faults', 'available', 'unit', ['permissionsRole', 'faults'], 'permissions / faults'),
   group('Cloud adapter contracts', 'conditional', 'contract-unit', ['accountPatchSafety', 'supabaseAdapter', 'loanPayment', 'cloudTransport'], 'SupabaseAdapter / askVyactModelCall / whatsappLink'),

@@ -20,6 +20,10 @@ export const FEATURES = {
     // v10.108.0 — the published app is com.vyact.app (assetlinks.json, Play Console); com.vyact.consumer was the prototype.
     packageId: 'com.vyact.app',
     reviewAfterEntries: 10,
+    // v10.157.1 — the in-app rating prompt (Android app only) has its own switch: `live` also turns on the public
+    // "Get it on Google Play" banner, which waits for the public listing.
+    reviewPrompt: true,
+    reviewEveryDays: 120,
   },
   dashboard: {
     showDebtSummary: false,
