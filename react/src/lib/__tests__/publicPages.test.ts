@@ -738,3 +738,22 @@ describe('social preview image', () => {
     expect(svg).not.toMatch(/Family Finance|Vyact Finance|Finance OS|Money conversations/i);
   });
 });
+
+describe('first touch on server pages (v10.156.8, CAC tracking)', () => {
+  it('CON-UNIT-PUB-040 · /for and /learn pages keep the first utm tags and outside referrer under the app\'s key, first touch wins, own site ignored', async () => {
+    const { FIRST_TOUCH } = await import('../../../api/_page.js');
+    const store = new Map<string, string>();
+    const run = (search: string, referrer: string) => {
+      const ls = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } };
+      const body = FIRST_TOUCH.replace(/^<script>/, '').replace(/<\/script>$/, '');
+      new Function('localStorage', 'location', 'document', body)(ls, { search, hostname: 'vyact.app' }, { referrer });
+    };
+    run('?utm_source=google&utm_medium=cpc&utm_campaign=couples', 'https://www.google.com/');
+    run('?utm_source=meta', 'https://instagram.com/');
+    expect(JSON.parse(store.get('vy_first_touch')!)).toEqual({ utm_source: 'google', utm_medium: 'cpc', utm_campaign: 'couples', referrer: 'www.google.com' });
+    store.clear();
+    run('', 'https://vyact.app/learn');
+    run('', 'https://www.vyact.app/');
+    expect(store.has('vy_first_touch')).toBe(false);
+  });
+});
