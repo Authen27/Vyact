@@ -1353,7 +1353,7 @@
       "availability": "available",
       "layer": "unit",
       "owner": "analytics funnel events / post-auth next / Google ID-token sign-in (v10.155.1)",
-      "count": 14,
+      "count": 16,
       "tests": [
         "GIS-01 · nonce GIS-01-001 · sha256Hex is the hex SHA-256 of the input",
         "GIS-01 · nonce GIS-01-002 · the raw nonce is random and Google gets its hash, never the raw value",
@@ -1368,7 +1368,9 @@
         "GIS-05 · loading the script GIS-05-001 · resolves at once when Google’s library is already on the page",
         "GIS-05 · loading the script GIS-05-002 · gives up after the timeout so the redirect button stays",
         "GIS-06 · config and CSP GIS-06-001 · the public client id is in the production env and documented",
-        "GIS-06 · config and CSP GIS-06-002 · the report-only CSP allows Google’s sign-in script, frame, calls and style"
+        "GIS-06 · config and CSP GIS-06-002 · the report-only CSP allows Google’s sign-in script, frame, calls and style",
+        "GIS-06 · the button stays one size and never flashes (v10.157.2) GIS-06-001 · Google’s button counts as drawn only when its frame has a height and is alone in the slot",
+        "GIS-06 · the button stays one size and never flashes (v10.157.2) GIS-06-002 · one fixed-height box, drawn out of sight, in a light colour scheme, with a limit on the wait"
       ]
     },
     {

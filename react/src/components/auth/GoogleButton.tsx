@@ -144,7 +144,7 @@ export default function GoogleButton({ requireAgreement = false, agreed = true, 
             type="button"
             onClick={go}
             disabled={busy}
-            className="absolute inset-x-0 top-0.5 mx-auto h-10 w-full max-w-[400px] flex items-center justify-center gap-2 rounded-[4px] border text-[14px] font-medium transition-opacity disabled:opacity-60"
+            className="absolute inset-x-0 top-0.5 mx-auto h-10 w-full max-w-[400px] flex items-center justify-center gap-2 rounded-[4px] border text-body font-medium transition-opacity disabled:opacity-60"
             style={{ background: '#FFFFFF', borderColor: '#DADCE0', color: '#3C4043' }}
           >
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
