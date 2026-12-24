@@ -142,8 +142,16 @@ export async function landingFor(request, url, env = typeof process !== 'undefin
   return { file: LANDING_FILES[variant], cookies };
 }
 
+/** SEO (Dec 2026): the legal pages are served from copies of the app shell with their own title and description
+ *  (scripts/prerender-landing.mjs writes dist/legal-<page>.html). */
+export const LEGAL_FILES = { '/privacy': 'legal-privacy.html', '/terms': 'legal-terms.html', '/cookies': 'legal-cookies.html' };
+
 export default async function middleware(request) {
   const url = new URL(request.url);
+  if (LEGAL_FILES[url.pathname] && !isDemoHost(url.hostname)) {
+    const target = new URL(`/${LEGAL_FILES[url.pathname]}${url.search}`, url.origin);
+    return new Response(null, { headers: { 'x-middleware-rewrite': target.toString() } });
+  }
   if (isDemoHost(url.hostname) && (url.pathname === '/' || url.pathname === '')) {
     return Response.redirect(new URL(`/dashboard${url.search}`, url.origin).toString(), 302);
   }

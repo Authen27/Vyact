@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.156.3`** (consumer)
+> **Current production version: `v10.156.4`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,19 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.156 — A new Vyact mark
+
+### v10.156.4 — Clearer signals for search engines *(2026-12-24)*
+
+- **Privacy, Terms and Cookies have their own titles.** They are app routes, so crawlers saw the home page's title and
+  description on all three. The build now writes `legal-privacy.html`, `legal-terms.html` and `legal-cookies.html`
+  (the app shell with that page's title, description and canonical), and `middleware.js` serves each for its path.
+- **Lessons show when they were last updated.** The line under each lesson's title adds "Updated 6 Jul 2026" (from the
+  lesson's own date), matching the Article data's `dateModified`.
+- **Honest sitemap dates for the fixed pages.** Home, About, Private and the four /for pages used today's date on every
+  request, which search engines learn to ignore. They now carry the date each page last changed (`PAGE_UPDATED` in
+  `api/sitemap.js`).
+- **Invite links say "don't index".** `/invite/*` now answers with `X-Robots-Tag: noindex, nofollow`, on top of
+  robots.txt.
 
 ### v10.156.3 — The browser tab shows the new mark *(2026-12-24)*
 

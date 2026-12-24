@@ -100,6 +100,15 @@ function listItems(cards) {
   return `<div class="grid two">${cards.map(c => `<a class="item" href="${BASE}/learn/${esc(c.slug)}"><div class="t">${esc(c.title)}</div><div class="d">${esc(firstSentence(c.body_md))}</div></a>`).join('')}</div>`;
 }
 
+/** SEO (Dec 2026): the visible "Updated" date that matches the Article's dateModified. */
+export function lessonDate(c) {
+  const d = (c.updated_at || c.published_at || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
+  const [y, m, day] = d.split('-').map(Number);
+  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
+  return ` · Updated <time datetime="${d}">${day} ${month} ${y}</time>`;
+}
+
 export function lessonPage(c, all = []) {
   const url = `${BASE}/learn/${c.slug}`;
   // #21 — a search-shaped question title and a quick answer, for the lessons that answer a live search.
@@ -152,7 +161,7 @@ export function lessonPage(c, all = []) {
   const body = `<main>
 <div class="kicker"><a href="${BASE}/learn">Learn</a> · <a href="${topicUrl(c.category)}">${esc(c.category)}</a></div>
 <h1>${esc(headline)}</h1>
-<div class="meta">${seo ? `${esc(c.title)} · ` : ''}${readTime(c.reading_seconds)} read · by Vyact</div>
+<div class="meta">${seo ? `${esc(c.title)} · ` : ''}${readTime(c.reading_seconds)} read · by Vyact${lessonDate(c)}</div>
 ${seo ? `<section class="answer" aria-label="Quick answer"><div class="kicker">Quick answer</div><p>${esc(seo.answer)}</p></section>` : ''}
 <div class="lesson${vid ? ' has-video' : ''}">
 ${vid ? `<a class="video" href="https://www.youtube.com/shorts/${vid}" data-yt="${vid}" rel="noopener"><img src="https://i.ytimg.com/vi/${vid}/oardefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${vid}/hqdefault.jpg'" alt="" loading="lazy" width="406" height="720"><span>▶ Watch the 1-minute version</span></a>` : ''}
