@@ -44,7 +44,7 @@ export const AUDIENCES = {
     ref: 'for_couples',
   },
   families: {
-    title: 'Family Expense Tracker – See Who Spent What',   // v10.55.0 #59 keyword map
+    title: 'Family Expense Tracker: See Who Spent What | Vyact',   // v10.55.0 #59 keyword map
     description: 'A family budget app for the whole household: everyone logs in, one shared budget, bills on a calendar, split costs and plan big expenses ahead. Free to start.',
     h1: 'The family budget app everyone can use',
     answer: 'A family budget app should let everyone who shares the household’s money use it — each with their own login and the right access — and show one budget, the bills coming up and where the money went. Vyact does that for families of any size, in your own currency, and is free to start.',

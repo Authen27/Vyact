@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.156.5`** (consumer)
+> **Current production version: `v10.156.6`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,10 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.156 — A new Vyact mark
+
+### v10.156.6 — The families page names Vyact too *(2026-12-24)*
+
+- `/for/families` title becomes "Family Expense Tracker: See Who Spent What | Vyact". It keeps the keyword map's (#59) "family expense tracker" target, so it still doesn't compete with the home page for "family budget app".
 
 ### v10.156.5 — Three audience pages name Vyact in search *(2026-12-24)*
 
