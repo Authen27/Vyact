@@ -45,9 +45,12 @@ describe('A3 · confirmations and undo', () => {
     expect(useConfirmStore.getState().current).toBeNull();
   });
 
-  it('A3-CF2-002 · inputs gate the action: a 6-digit code, the typed household name, an optional note', () => {
+  it('A3-CF2-002 · inputs gate the action: an emailed code (6–10 digits), the typed household name, an optional note', () => {
     expect(inputAccepts({ label: 'c', code: true }, '48121')).toBe(false);
     expect(inputAccepts({ label: 'c', code: true }, '481213')).toBe(true);
+    expect(inputAccepts({ label: 'c', code: true }, '48121355')).toBe(true);      // Supabase sends 8 digits (v10.157.0)
+    expect(inputAccepts({ label: 'c', code: true }, '12345678901')).toBe(false);
+    expect(inputAccepts({ label: 'c', code: true }, '4812a3')).toBe(false);
     expect(inputAccepts({ label: 'n', mustEqual: 'Mehta Family' }, 'mehta family')).toBe(false);
     expect(inputAccepts({ label: 'n', mustEqual: 'Mehta Family' }, ' Mehta Family ')).toBe(true);
     expect(inputAccepts({ label: 'note', optional: true }, '')).toBe(true);

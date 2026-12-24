@@ -59,9 +59,15 @@ export interface EmailContent { subject: string; html: string; text: string; }
 
 type Line = string | SafeHtml;
 
-// Shared layout. A plain-string line is escaped whole; a SafeHtml line keeps its markup
-// (e.g. <strong>) and the plaintext alternative uses its text. `cta` renders a coral button + a
-// text link.
+// Shared layout (v10.157.0: the Vyact email system — the same look as the Supabase Auth templates in
+// docs/EMAIL_TEMPLATES.md: light canvas, white card, the app icon, a coral button with dark ink, dark-mode colours for
+// clients that honour prefers-color-scheme). A plain-string line is escaped whole; a SafeHtml line keeps its markup
+// (e.g. <strong>) and the plaintext alternative uses its text. \`cta\` renders the button plus a fallback text link.
+// The logo is the live app icon, so nothing user-supplied ever becomes an <img>.
+const SANS = 'Inter,Arial,sans-serif';
+const DISPLAY = "Outfit,'Inter Tight',Inter,Arial,sans-serif";
+const SITE = 'https://vyact.app/?utm_source=email&amp;utm_medium=transactional&amp;utm_campaign=app_email';
+
 export function renderEmail(o: {
   heading: string;
   lines: Line[];
@@ -70,22 +76,40 @@ export function renderEmail(o: {
 }): { html: string; text: string } {
   const lineHtml = (l: Line) => (l instanceof SafeHtml ? l.html : esc(l));
   const lineText = (l: Line) => (l instanceof SafeHtml ? l.text : l);
+  const preheader = esc(o.lines.length ? lineText(o.lines[0]).slice(0, 110) : o.heading);
   const body = o.lines
-    .map(l => `<p style="margin:0 0 12px;color:#334155;font-size:15px;line-height:1.5">${lineHtml(l)}</p>`)
+    .map(l => `<p class="vy-ink" style="margin:0 0 14px;font:400 16px/1.6 ${SANS};color:#2F3D3A;">${lineHtml(l)}</p>`)
     .join('');
   const cta = o.cta
-    ? `<a href="${esc(o.cta.url)}" style="display:inline-block;margin-top:8px;background:#f97316;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:600">${esc(o.cta.label)}</a>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;"><tr>` +
+      `<td class="vy-btn" bgcolor="#E26D5C" style="border-radius:12px;"><a href="${esc(o.cta.url)}" style="display:inline-block;padding:14px 26px;font:600 16px/1 ${SANS};color:#2A1712;text-decoration:none;border-radius:12px;">${esc(o.cta.label)}</a></td></tr></table>` +
+      `<p class="vy-muted" style="margin:14px 0 0;font:400 13px/1.55 ${SANS};color:#5E6E6A;">Button not working? Paste this link into your browser:<br>` +
+      `<a class="vy-link" href="${esc(o.cta.url)}" style="color:#9E3D32;word-break:break-all;">${esc(o.cta.url)}</a></p>`
     : '';
   const footer = o.footer
-    ? `<p style="margin:24px 0 0;color:#94a3b8;font-size:12px">${esc(o.footer)}</p>`
+    ? `<hr class="vy-rule" style="border:0;border-top:1px solid #E4EAE8;margin:24px 0 16px;"><p class="vy-muted" style="margin:0;font:400 13px/1.55 ${SANS};color:#5E6E6A;">${esc(o.footer)}</p>`
     : '';
-  const page = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px">
-    <h1 style="font-size:20px;color:#0f172a;margin:0 0 16px">${esc(o.heading)}</h1>
-    ${body}${cta}${footer}
-  </div>`;
+  const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
+<style>@media (prefers-color-scheme: dark){.vy-bg{background:#0F1918 !important}.vy-card{background:#16211F !important;border-color:#26332F !important}.vy-ink{color:#E6EFEC !important}.vy-muted{color:#A6BAB6 !important}.vy-btn{background:#EC8474 !important}.vy-link{color:#F2A193 !important}.vy-rule{border-color:#26332F !important}}@media (max-width:520px){.vy-pad{padding:26px 20px !important}}</style></head>
+<body class="vy-bg" style="margin:0;padding:0;background:#E7EDEC;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${preheader}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="vy-bg" style="background:#E7EDEC;"><tr><td align="center" style="padding:32px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+<tr><td style="padding:0 4px 18px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="vertical-align:middle;"><img src="https://vyact.app/icons/icon-192.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:9px;"></td>
+<td class="vy-ink" style="vertical-align:middle;padding-left:10px;font:600 20px/1 ${DISPLAY};color:#16211F;">Vyact</td></tr></table></td></tr>
+<tr><td class="vy-card vy-pad" style="background:#FFFFFF;border:1px solid #DCE4E2;border-radius:16px;padding:34px 36px 30px;">
+<h1 class="vy-ink" style="margin:0 0 14px;font:600 23px/1.25 ${DISPLAY};color:#16211F;">${esc(o.heading)}</h1>
+${body}${cta}${footer}
+</td></tr>
+<tr><td style="padding:18px 6px 0;"><p class="vy-muted" style="margin:0;font:400 12px/1.6 ${SANS};color:#5E6E6A;">
+<a class="vy-link" href="${SITE}" style="color:#9E3D32;text-decoration:none;font-weight:600;">Vyact</a> · the family budget app · Questions? Reply to this email or write to <a class="vy-link" href="mailto:support@vyact.app" style="color:#9E3D32;">support@vyact.app</a>.</p></td></tr>
+</table></td></tr></table></body></html>`;
   const text = `${o.heading}\n\n${o.lines.map(lineText).join('\n')}`
     + (o.cta ? `\n\n${o.cta.label}: ${o.cta.url}` : '')
-    + (o.footer ? `\n\n${o.footer}` : '');
+    + (o.footer ? `\n\n${o.footer}` : '')
+    + '\n\nVyact · the family budget app · support@vyact.app';
   return { html: page, text };
 }
 

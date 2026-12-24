@@ -250,7 +250,7 @@ export function readSignupSource(): SignupSource {
 
 /** After the source is saved on the account, the device copy is no longer needed. */
 export function clearFirstTouch(): void {
-  try { localStorage.removeItem(TOUCH_KEY); } catch { /* fault-ok */ }
+  try { localStorage.removeItem(TOUCH_KEY); } catch { /* fault-ok: device storage is optional (private mode, quota) */ }
 }
 
 /** How old an account can be and still count as "new" on its first session (v10.53.0). */

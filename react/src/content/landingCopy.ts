@@ -180,7 +180,7 @@ export const VARIANT_B = {
     {
       title: 'It keeps track for you.',
       tag: 'Coming soon on Android',
-      body: 'On Android, your bank’s text messages become entries you confirm in a tap. The message never leaves your phone. Or type it like a text: “640 groceries on HDFC”.',
+      body: 'On Android, your bank’s text messages become entries you confirm in a tap. The message never leaves your phone. Or type it like a text: “64.20 groceries on the joint card”.',
       moment: { label: 'From your bank’s texts', lines: ['Fuel · $48.00 · Confirm', 'Pharmacy · $12.40 · Confirm'] },
     },
     {

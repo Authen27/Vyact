@@ -6,7 +6,7 @@
 
 | App | Path | Current | Live URL | Per-app changelog |
 |---|---|---|---|---|
-| **Consumer (React)** | `react/` | **v10.156.8** | https://vyact.app | [`react/CHANGELOG.md`](react/CHANGELOG.md) |
+| **Consumer (React)** | `react/` | **v10.157.0** | https://vyact.app | [`react/CHANGELOG.md`](react/CHANGELOG.md) |
 | **Android** | [Vyact-Android](https://github.com/Authen27/Vyact-Android) | **0.5** *(internal testing; ships consumer v10.107.1)* | Play internal testing | [`docs/VERSIONING.md`](docs/VERSIONING.md) |
 | **Admin** | `admin/` | **v1.6.3** | https://admin.vyact.app | [`admin/CHANGELOG.md`](admin/CHANGELOG.md) |
 | **Database (Supabase)** | `supabase/migrations/` | **td-08-09-13-honest-residuals** | n/a — auto-applied by `deploy.yml` via `supabase db push` (TD-20 / PR #16) | [`db/MIGRATIONS.md`](db/MIGRATIONS.md) |
