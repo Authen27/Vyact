@@ -9,7 +9,11 @@ import { registerPwa, forceReloadForUpdate } from './lib/pwa';
 import { shouldReloadForChunk, sessionStore } from './lib/chunkRecovery';
 import { startErrorReporting } from './lib/errorReport';
 import { feedbackWidgetAllowed, isNativeApp } from './lib/feedbackWidget';
+import { rememberFirstTouch } from './lib/analytics';
 import './index.css';
+
+// Dec 2026 (CAC tracking) — keep the first utm tags / outside referrer this device arrived with, until sign-up.
+rememberFirstTouch(window.location.search, document.referrer, window.location.hostname);
 
 // v10.132.0 (Q4, D9): unexpected faults and uncaught errors reach Sentry, scrubbed, from vyact.app and the
 // Android app only (lib/errorReport.ts). First, so a crash while the app starts is reported too.
