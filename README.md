@@ -5,7 +5,7 @@ Three deliverables in one repo, each independently runnable, each on its own Sem
 | Path | What | Current | Live | Stack | Run |
 |---|---|---|---|---|---|
 | `react/` | **Consumer (React)** | **v10.158.1** | [vyact.app](https://vyact.app) | Vite · React 18 · TS · Tailwind · Recharts · Zustand · Supabase | `cd react && npm install && npm run dev` → `:5173` |
-| `admin/` | **Admin** | **v1.8.0** | [admin.vyact.app](https://admin.vyact.app) | Vite · React 18 · TS · Tailwind · Recharts · Supabase | `cd admin && npm install && npm run dev` → `:5174` |
+| `admin/` | **Admin** | **v1.8.1** | [admin.vyact.app](https://admin.vyact.app) | Vite · React 18 · TS · Tailwind · Recharts · Supabase | `cd admin && npm install && npm run dev` → `:5174` |
 | archived | Vanilla shell | **v5.0** *(final)* | git history only | removed from working tree | see `VERSIONS.md` |
 
 > **Version source of truth:** [`VERSIONS.md`](VERSIONS.md) + each app's `package.json` / `CHANGELOG.md`. The consumer/admin numbers above are CI-checked against `react/package.json` and `admin/package.json` (`scripts/version-drift-check.mjs`, TD-28) — don't hand-edit them out of sync.
@@ -78,7 +78,7 @@ See [`VERSIONS.md`](VERSIONS.md) for the full cross-app roadmap. Highlights:
 - **Admin v1.1.0** — Stripe webhook → `subscriptions`. Event-tracking pipeline unlocks the 8 cohort metrics on the Dashboard.
 - **Consumer v6.5 / Admin v1.2.0** — Stripe in consumer Settings, user suspend/reinstate from admin.
 - **Consumer v7.0** — LLM Chat backend (Claude Haiku via Edge Function). LLM-augmented Planner.
-- **Admin v1.3.0** — Google Workspace SSO, VPN/IP allowlist at edge.
+- **Admin v1.3.0** — VPN/IP allowlist at edge.
 - **Admin v2.0.0** — Multi-tenant per-org admin views.
 
 > **Platform expansion** — 8 verticals reusing the four-component architecture (Health · Care · Learning · Work · Legal · Consumer) per `FinFlow App/finflow-platform-expansion.html`.

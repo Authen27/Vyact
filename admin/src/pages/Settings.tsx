@@ -61,7 +61,7 @@ export default function Settings() {
         <Section title="Security">
           {/* Owner decision (2026-10-06, audit D23): no two-factor authentication for the
               consumer app or admin. Say so instead of promising it. */}
-          <Row label="Admin MFA" hint="Not used (owner decision, Oct 2026): staff sign in with Google or a password. Keep passwords unique and long."><Status state="pending" label="Not used" icon={<Shield size={12} />} /></Row>
+          <Row label="Admin MFA" hint="Not used (owner decision, Oct 2026): staff sign in with an email and password. Keep it unique and long."><Status state="pending" label="Not used" icon={<Shield size={12} />} /></Row>
           <Row label="Session timeout" hint="Target auto sign-out after inactivity. Not yet enforced by the server.">
             <code className="font-mono text-[0.78rem] text-warn bg-elev px-2 py-1 rounded">30 min (planned)</code>
           </Row>

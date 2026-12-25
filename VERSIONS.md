@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | **Consumer (React)** | `react/` | **v10.158.1** | https://vyact.app | [`react/CHANGELOG.md`](react/CHANGELOG.md) |
 | **Android** | [Vyact-Android](https://github.com/Authen27/Vyact-Android) | **0.5** *(internal testing; ships consumer v10.107.1)* | Play internal testing | [`docs/VERSIONING.md`](docs/VERSIONING.md) |
-| **Admin** | `admin/` | **v1.8.0** | https://admin.vyact.app | [`admin/CHANGELOG.md`](admin/CHANGELOG.md) |
+| **Admin** | `admin/` | **v1.8.1** | https://admin.vyact.app | [`admin/CHANGELOG.md`](admin/CHANGELOG.md) |
 | **Database (Supabase)** | `supabase/migrations/` | **td-08-09-13-honest-residuals** | n/a — auto-applied by `deploy.yml` via `supabase db push` (TD-20 / PR #16) | [`db/MIGRATIONS.md`](db/MIGRATIONS.md) |
 | **Vanilla shell (archived)** | removed in v7.0.1 | **v5.0** *(final)* | archived — see git history | [§ Vanilla shell history](#vanilla-shell-history-v10--v50) below |
 
@@ -194,7 +194,7 @@ Per-app detail in each `CHANGELOG.md` Roadmap section.
 | **next** | [Admin](admin/CHANGELOG.md#v110--next-planned) | v1.1.0 | Stripe billing wired to `subscriptions`. Event-tracking pipeline unlocks the 8 cohort metrics on the Dashboard. Audit-log JSON-diff viewer. |
 | later | [Consumer](react/CHANGELOG.md#v66-planned) | v6.6 | Stripe consumer Settings. Cohort-event tracking client-side hooks (matched to admin v1.1). |
 | later | [Admin](admin/CHANGELOG.md#v120-planned) | v1.2.0 | User suspend/reinstate. Invite admin tier from UI. SIEM audit export. |
-| later | [Admin](admin/CHANGELOG.md#v130-planned) | v1.3.0 | Google Workspace SSO. VPN / IP allowlist at Vercel edge. |
+| later | [Admin](admin/CHANGELOG.md#v130-planned) | v1.3.0 | VPN / IP allowlist at Vercel edge. |
 | **future major** | [Consumer](react/CHANGELOG.md#v70--future-major) | v7.0 | LLM Chat backend (Claude Haiku via Edge Function). LLM-augmented Planner. Multi-device push. |
 | **future major** | [Admin](admin/CHANGELOG.md#v200--future-major) | v2.0.0 | Multi-tenant admin (per-org metrics). Embedded Looker Studio. CS conversation linking. |
 

@@ -4,10 +4,17 @@
 >
 > The admin app is a **standalone product**, separate from the consumer app at `react/`. It shares no code with the v1.0–v5.0 vanilla shell at the repo root (which is the *consumer* legacy app). Admin's version line starts at **v1.0.0**.
 >
-> **Current production version: `v1.8.0`**
+> **Current production version: `v1.8.1`**
 > **Live URL:** https://admin.vyact.app
 
 ---
+
+## v1.8.1 — Sign in with email and password only *(2026-12-25)*
+
+- **Google sign-in is gone** from the admin (owner decision). The page asks for an email and password. The consumer app
+  keeps its Google button.
+- The console no longer reads a sign-in from the address bar, because only Google sent one back that way.
+- Help and Settings describe password sign-in, and the planned Google Workspace SSO is off the roadmap.
 
 ## v1.8.0 — Counts that rest on real use, and clearer lists *(2026-12-25)*
 
@@ -513,7 +520,6 @@ Both fed by the same Vercel project under `udaykr27-1375s-projects/admin`.
 - **SIEM audit export** — webhook + scheduled job pushing `activity_log` deltas to Datadog / Splunk.
 
 ### v1.3.0 (planned)
-- **Google Workspace SSO** — replace email/password sign-in with Workspace OAuth (per PRD §07 security posture).
 - **VPN / IP allowlist** at the Vercel edge — admin app only accessible from the office network.
 
 ### v2.0.0 — *future major*

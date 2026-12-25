@@ -25,12 +25,12 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1908 passing deterministic cases in 220 files. Zero failed, skipped or TODO cases at generation.**
+**1909 passing deterministic cases in 220 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
 | admin | contract-unit | conditional | 5 |
-| admin | unit | available | 34 |
+| admin | unit | available | 35 |
 | admin | unit | conditional | 15 |
 | react | contract-unit | available | 154 |
 | react | contract-unit | conditional | 156 |
@@ -56,7 +56,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [admin/src/lib/__tests__/q4HealthPage.test.ts](../admin/src/lib/__tests__/q4HealthPage.test.ts) | Admin Health page (Q4) | unit | available | 4 |
 | [admin/src/lib/__tests__/q7PipLimitsAudit.test.ts](../admin/src/lib/__tests__/q7PipLimitsAudit.test.ts) | Pip's limits in Staff actions (Q7) | unit | available | 1 |
 | [admin/src/lib/__tests__/roleGating.test.ts](../admin/src/lib/__tests__/roleGating.test.ts) | Admin content and permissions | unit | conditional | 4 |
-| [admin/src/lib/__tests__/v18Review.test.ts](../admin/src/lib/__tests__/v18Review.test.ts) | Admin review fixes (v1.8.0) | unit | available | 5 |
+| [admin/src/lib/__tests__/v18Review.test.ts](../admin/src/lib/__tests__/v18Review.test.ts) | Admin review fixes (v1.8.0) | unit | available | 6 |
 | [admin/src/lib/__tests__/w8cAdminFixes.test.ts](../admin/src/lib/__tests__/w8cAdminFixes.test.ts) | Admin fixes (W8c) | unit | available | 6 |
 | [react/src/components/ui/__tests__/estimatedTag.test.ts](../react/src/components/ui/__tests__/estimatedTag.test.ts) | Estimate provenance | unit | available | 5 |
 | [react/src/lib/__tests__/a1AuroraFoundations.test.ts](../react/src/lib/__tests__/a1AuroraFoundations.test.ts) | Aurora 4.0 foundations (A1) | contract-unit | available | 14 |
