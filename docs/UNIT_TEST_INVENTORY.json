@@ -134,6 +134,22 @@
     },
     {
       "app": "admin",
+      "file": "admin/src/lib/__tests__/v18Review.test.ts",
+      "feature": "Admin review fixes (v1.8.0)",
+      "availability": "available",
+      "layer": "unit",
+      "owner": "admin v1.8.0: search only where a list reads it; Personal counted; Health last result; You and the time zone in the Audit Log; the eye opens the public lesson",
+      "count": 5,
+      "tests": [
+        "admin v1.8.0 ADM18-001 · the top search box is shown only where a list reads it, and starts empty on each page",
+        "admin v1.8.0 ADM18-002 · the household types on the page add up: Personal has its card",
+        "admin v1.8.0 ADM18-003 · Health names the column for what it shows",
+        "admin v1.8.0 ADM18-004 · the Audit Log says \"You\" for your own entries, keeps a customer an id, and names its time zone",
+        "admin v1.8.0 ADM18-005 · the eye opens the public lesson, or the source of an external item, and nothing for a draft"
+      ]
+    },
+    {
+      "app": "admin",
       "file": "admin/src/lib/__tests__/w8cAdminFixes.test.ts",
       "feature": "Admin fixes (W8c)",
       "availability": "available",
@@ -435,6 +451,21 @@
         "admin activity feed (ADM-03 step 1) ADM03-003 · it pages back with p_before and keeps the limit between 1 and 1000",
         "admin activity feed (ADM-03 step 1) ADM03-004 · step 1 changes no access: members still read their own household's log",
         "admin activity feed (ADM-03 step 1) ADM03-005 · the function names its columns and never reads `changes`"
+      ]
+    },
+    {
+      "app": "react",
+      "file": "react/src/lib/__tests__/adminHonestCountsSql.test.ts",
+      "feature": "Staff console counts (admin v1.8.0)",
+      "availability": "available",
+      "layer": "sql-integration",
+      "owner": "v10.158.1: active is a person who did something; staff-only households left out; one byline on published lessons",
+      "count": 4,
+      "tests": [
+        "the staff console counts real use (admin v1.8.0) ADM18-SQL-001 · active is a person who did something, not a sign-in or a scheduled entry",
+        "the staff console counts real use (admin v1.8.0) ADM18-SQL-002 · each past week keeps its own activity",
+        "the staff console counts real use (admin v1.8.0) ADM18-SQL-003 · a staff-only household is out of the counts, and marked in the list; the types add up",
+        "the staff console counts real use (admin v1.8.0) ADM18-SQL-004 · the byline becomes \"Vyact\" on published lessons only, and their \"updated\" date stays"
       ]
     },
     {

@@ -66,6 +66,13 @@ export type EnrichedContent = Article & {
   infographicUpdatedAt: string | null;
 };
 
+/** Where a published item can be read: a card is a public lesson, an external item its source. A draft has no page. */
+export function publicUrl(a: Pick<EnrichedContent, 'status' | 'format' | 'slug' | 'sourceUrl'>): string | null {
+  if (a.status !== 'published') return null;
+  if (a.format === 'card') return `https://vyact.app/learn/${encodeURIComponent(a.slug)}`;
+  return a.format === 'external' ? a.sourceUrl ?? null : null;
+}
+
 // Exported for unit testing (ADM-UNIT-008..011); see docs/TEST_SCENARIOS.md.
 export function rowToArticle(r: ContentRow): EnrichedContent {
   return {

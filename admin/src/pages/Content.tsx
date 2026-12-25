@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Plus, Eye, FileText, Trash2, GraduationCap, Link2, SquarePlay, Image as ImageIcon, X } from 'lucide-react';
 import { useAdminStore } from '../store';
 import {
-  listAllContent, upsertContent, deleteContent, slugify, uploadInfographic, deleteInfographic, CONTENT_BYLINE,
+  listAllContent, upsertContent, deleteContent, slugify, uploadInfographic, deleteInfographic, CONTENT_BYLINE, publicUrl,
   type ContentInput, type EnrichedContent, type ContentFormat, type VisualKind, type CardTone, type SourceName,
 } from '../lib/contentApi';
 import {
@@ -194,9 +194,9 @@ export default function Content() {
                   className="p-3 md:p-1.5 text-ink-mid hover:text-accent-text" title="Edit">
                   <FileText size={13} />
                 </button>
-                {a.status === 'published' && (
-                  <a href={`/insights/${a.slug}`} target="_blank" rel="noreferrer"
-                    className="p-3 md:p-1.5 text-ink-mid hover:text-accent-text" title="Preview on consumer app">
+                {publicUrl(a) && (
+                  <a href={publicUrl(a)!} target="_blank" rel="noreferrer"
+                    className="p-3 md:p-1.5 text-ink-mid hover:text-accent-text" title={a.format === 'card' ? 'Open the lesson on vyact.app' : 'Open the source'}>
                     <Eye size={13} />
                   </a>
                 )}

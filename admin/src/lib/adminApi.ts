@@ -10,8 +10,12 @@ export interface DashboardKpis {
   totalUsers: number;
   totalHouseholds: number;
   multiMemberPct: number;
+  /** v1.8.0: people who changed something or asked Pip (it was the latest sign-in). */
   activeUsers7d: number;
+  /** v1.8.0: households where a person recorded a transaction (scheduled entries do not count). */
   activeHouseholds7d: number;
+  /** Households whose every member is staff: left out of the household and transaction counts. */
+  staffOnlyHouseholds: number;
   signups7d: number;
   signups30d: number;
   totalTransactions: number;
@@ -36,6 +40,7 @@ export interface WeeklyTrendRow {
   signups: number;
   active_users: number;
   new_txns: number;
+  active_households: number;
 }
 export async function fetchWeeklyTrend(weeks = 12): Promise<WeeklyTrendRow[]> {
   const { data, error } = await sb().rpc('admin_weekly_trend', { weeks });
@@ -133,7 +138,7 @@ export async function fetchUsersPage(offset = 0, query = '', limit = PAGE_SIZE):
 /** The Users and Households pages' headline counts, counted on the server (they were counted from the list). */
 export interface PeopleSummary {
   users: { total: number; confirmed: number; admins: number; multiHousehold: number };
-  households: { total: number; multiMember: number; byType: Partial<Record<string, number>> };
+  households: { total: number; staffOnly: number; multiMember: number; byType: Partial<Record<string, number>> };
 }
 export async function fetchPeopleSummary(): Promise<PeopleSummary> {
   const { data, error } = await sb().rpc('admin_people_summary');
@@ -161,6 +166,7 @@ export interface AdminHouseholdRow {
   created_by: string;
   created_at: string;
   member_count: number;
+  staff_only: boolean;     // v1.8.0: every member is staff, so the counts leave it out
 }
 
 /** One page of households with their member counts, counted on the server (INT-HH-14, v1.5.0). */

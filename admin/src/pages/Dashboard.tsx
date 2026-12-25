@@ -44,6 +44,7 @@ export default function Dashboard() {
     week: t.week_start.slice(5),       // MM-DD
     signups: t.signups,
     active:  t.active_users,
+    households: t.active_households,
     txns:    t.new_txns,
   }));
 
@@ -55,8 +56,8 @@ export default function Dashboard() {
           <div className="font-mono text-[0.6rem] tracking-[0.18em] uppercase text-accent-text mb-1.5">NorthStar Metric</div>
           <h1 className="display-title text-4xl text-ink mb-1">Active Households per Week</h1>
           <p className="text-ink-mid text-[0.92rem]">
-            A household with at least one transaction recorded in the past 7 days.
-            Live count from the production database — not seeded.
+            A household where someone recorded a transaction in the past 7 days. Entries posted by a recurring
+            schedule, and households with only staff in them, are not counted.
           </p>
         </div>
         <button onClick={() => setRefreshTick(t => t + 1)}
@@ -91,7 +92,7 @@ export default function Dashboard() {
             )}
           </div>
           <div>
-            <div className="mono-label mb-2">People signed in, by week</div>
+            <div className="mono-label mb-2">Active households, by week</div>
             <div className="h-32">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trendData}>
@@ -103,9 +104,9 @@ export default function Dashboard() {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={hsl('line')} />
                 <XAxis dataKey="week" tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
-                <YAxis tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
                 <Tooltip contentStyle={{ background: hsl('surface'), border: `1px solid ${hsl('line')}`, fontSize: 12 }} />
-                <Area type="monotone" dataKey="active" name="Signed in" stroke={hsl('accent')} fill="url(#g1)" strokeWidth={2} />
+                <Area type="monotone" dataKey="households" name="Active households" stroke={hsl('accent')} fill="url(#g1)" strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
             </div>
@@ -119,7 +120,7 @@ export default function Dashboard() {
         <Kpi  label="Total users"        value={kpis?.totalUsers}       loading={loading} icon={Users} />
         <Kpi  label="Total households"   value={kpis?.totalHouseholds}  loading={loading} icon={Users} />
         <Kpi  label="Multi-member %"     value={kpis?.multiMemberPct}   loading={loading} suffix="%" />
-        <Kpi  label="Signed in · 7d"  value={kpis?.activeUsers7d}    loading={loading} icon={Activity} />
+        <Kpi  label="Active people · 7d" value={kpis?.activeUsers7d}    loading={loading} icon={Activity} />
         <Kpi  label="Signups · 7d"       value={kpis?.signups7d}        loading={loading} />
         <Kpi  label="Signups · 30d"      value={kpis?.signups30d}       loading={loading} />
         <Kpi  label="Transactions · 7d"  value={kpis?.transactions7d}   loading={loading} />
@@ -151,14 +152,14 @@ export default function Dashboard() {
             <BarChart data={trendData}>
               <CartesianGrid strokeDasharray="3 3" stroke={hsl('line')} />
               <XAxis dataKey="week" tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
-              <YAxis tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
               <Tooltip contentStyle={{ background: hsl('surface'), border: `1px solid ${hsl('line')}`, fontSize: 12 }} />
               <Bar dataKey="signups" fill={hsl('accent')} radius={[2,2,0,0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="People signed in, by week">
+        <ChartCard title="Active people, by week">
           <ResponsiveContainer width="100%" height={140}>
             <AreaChart data={trendData}>
               <defs>
@@ -169,9 +170,9 @@ export default function Dashboard() {
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke={hsl('line')} />
               <XAxis dataKey="week" tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
-              <YAxis tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
               <Tooltip contentStyle={{ background: hsl('surface'), border: `1px solid ${hsl('line')}`, fontSize: 12 }} />
-              <Area type="monotone" dataKey="active" name="Signed in" stroke={hsl('positive')} fill="url(#g2)" strokeWidth={2} />
+              <Area type="monotone" dataKey="active" name="Active people" stroke={hsl('positive')} fill="url(#g2)" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -181,7 +182,7 @@ export default function Dashboard() {
             <BarChart data={trendData}>
               <CartesianGrid strokeDasharray="3 3" stroke={hsl('line')} />
               <XAxis dataKey="week" tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
-              <YAxis tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
               <Tooltip contentStyle={{ background: hsl('surface'), border: `1px solid ${hsl('line')}`, fontSize: 12 }} />
               <Bar dataKey="txns" fill={hsl('info')} radius={[2,2,0,0]} />
             </BarChart>
@@ -191,7 +192,8 @@ export default function Dashboard() {
 
       <p className="text-[0.7rem] text-ink-dim font-mono">
         Computed at: {kpis?.computedAt ? new Date(kpis.computedAt).toISOString() : '—'} ·
-        Source: <code className="ml-1">public.admin_dashboard_kpis()</code>
+        Source: <code className="ml-1">public.admin_dashboard_kpis()</code> ·
+        Active people changed something or asked Pip that week{kpis?.staffOnlyHouseholds ? ` · ${kpis.staffOnlyHouseholds} staff-only households are left out` : ''}
       </p>
     </div>
   );
