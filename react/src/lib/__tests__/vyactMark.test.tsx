@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import VyactMark, { strokeProgress } from '../../components/layout/VyactMark';
-import { BOOT_CSS, withBootMark } from '../../../scripts/bootMark.mjs';
+import { BOOT_CSS, HOLD_MS, withBootMark } from '../../../scripts/bootMark.mjs';
 import { FULL, SMALL } from '../vyactMarkPaths';
 import { vyactMark } from '../../../api/_mark.js';
 
@@ -67,6 +67,28 @@ describe('launch screen', () => {
     expect(html).toContain('<div id="root"></div>');
     expect(html).toContain(FULL.strokes[3].d);
     expect(BOOT_CSS).toMatch(/^#vyact-boot\{display:none\}@media \(display-mode:standalone\)/);
+  });
+  it('VMK-010 the colour ends within 1.3 s, and a ready app waits 0.7 s at most', () => {
+    const [, run, first, step] = /\.vb-beam\{animation:vb-grow ([.\d]+)s cubic-bezier\([^)]*\) calc\(([.\d]+)s \+ var\(--i\)\*([.\d]+)s\)/.exec(BOOT_CSS)!.map(Number);
+    const html = withBootMark(page);
+    expect(html.match(/class="vb-beam"/g)).toHaveLength(4);
+    expect(run + first + 3 * step).toBeLessThanOrEqual(1.3);
+    expect(HOLD_MS).toBe(700);
+    expect(html).toContain(`setTimeout(f,${HOLD_MS})`);
+    expect(html).toContain('setTimeout(drop,8000)');
+  });
+  it('VMK-012 all but the opening moves by transform or opacity alone, and an empty first render does not open it', () => {
+    const grow = /@keyframes vb-grow\{from\{transform:translateY\((\d+)%\)\}\}@keyframes vb-hold\{from\{transform:translateY\(-(\d+)%\)\}\}/.exec(BOOT_CSS)!;
+    expect(grow[1]).toBe(grow[2]);
+    expect(BOOT_CSS).not.toMatch(/clip-path|stroke-dash/);
+    const names = [...BOOT_CSS.matchAll(/@keyframes (vb-[a-z]+)\{((?:[^{}]*\{[^}]*\})+)\}/g)].filter(m => m[1] !== 'vb-open');
+    expect(names.length).toBeGreaterThanOrEqual(8);
+    for (const [, name, body] of names) expect(body.match(/[a-z-]+(?=:)/g)!.filter(p => p !== 'transform' && p !== 'opacity'), name).toEqual([]);
+    expect(withBootMark(page)).toContain("getElementsByTagName('*').length>20");
+  });
+  it('VMK-011 Android paints the installed app\'s splash in the launch screen\'s colour', () => {
+    const canvas = /background:(#[0-9A-F]{6})/.exec(BOOT_CSS)![1];
+    expect(readFileSync('vite.config.ts', 'utf8')).toContain(`background_color: '${canvas}'`);
   });
   it('VMK-007 leaves a page that already has one alone, and refuses a page without #root', () => {
     const android = '<div id="vyact-boot"></div><div id="root"></div>';

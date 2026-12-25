@@ -92,7 +92,8 @@ export default defineConfig({
         display: 'standalone',
         display_override: ['window-controls-overlay', 'standalone', 'minimal-ui'],
         orientation: 'portrait',
-        background_color: '#FAF7F2',
+        // Android paints an installed app's splash with this: the launch screen's own colour (scripts/bootMark.mjs).
+        background_color: '#0F181B',
         theme_color: '#E26D5C',
         lang: 'en',
         dir: 'ltr',
