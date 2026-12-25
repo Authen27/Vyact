@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.157.2`** (consumer)
+> **Current production version: `v10.158.0`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -22,6 +22,17 @@ The numbering history has some non-monotonic stretches that we keep documented h
 | v7.0 / v7.5 | Shipped before v6.2 (chronologically) | The v7.x line was a **major-feature track** (Onboarding, EMI, Recurring, Notifications, Planner, Chat) that ran in parallel with the v6.x **integration & polish track**. Going forward we abandon the parallel-track scheme — every release is on a single increasing number from v6.4 onward. |
 
 ---
+
+
+## v10.158 — The app opens in colour
+
+### v10.158.0 — The installed app opens with the Vyact mark growing into colour *(2026-12-25)*
+
+- **Launch screen (installed web app only).** The dot lands and the four strokes draw, each one grows on from its tip in coral, honey, teal and blue, "Vyact" rises, and the app opens out of the dot. A ready app waits 0.7 s at most. The full motion plays once per launch; a reload, or coming back from Google sign-in, shows the mark and goes at once. Reduced motion shows it still. A browser tab and the landing page are unchanged (`scripts/bootMark.mjs`).
+- **It keeps moving while the app starts.** Everything before the opening moves by transform or opacity alone. Recorded at 4× and 6× CPU slowdown, the earlier stroke-dash version froze half drawn under its own colour.
+- **It no longer opens onto an empty screen.** React's first element can be a blank canvas, so the launch screen waits for more than 20 elements, or 1.5 s after the first.
+- **No pale splash before it.** The manifest's `background_color` is now the launch screen's `#0F181B`; it was cream, which Android painted behind the icon. Phones that already have the app pick this up when Android refreshes it.
+- Tests: VMK-010, VMK-011, VMK-012.
 
 ## v10.157 — Pip's sparkle, and emails that look like Vyact
 
