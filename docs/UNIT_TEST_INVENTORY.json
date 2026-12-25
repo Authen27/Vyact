@@ -22,14 +22,15 @@
       "availability": "available",
       "layer": "unit",
       "owner": "admin v1.7.0: the mark, favicon and icons are the consumer's own; no old theme; 4.5:1 words in both themes; Settings and Help match the real Sentry key, email and sign-in; list rows stack on a phone",
-      "count": 6,
+      "count": 7,
       "tests": [
         "Admin v1.7.0 · brand and facts ADM-BRAND-001 · the mark and the tab icon are the consumer app's own",
         "Admin v1.7.0 · brand and facts ADM-BRAND-002 · nothing of the old theme or the old face is left",
         "Admin v1.7.0 · brand and facts ADM-BRAND-003 · words read at 4.5:1 or better in both themes, on cards, wells, the canvas and their own tints",
         "Admin v1.7.0 · brand and facts ADM-FACT-001 · Settings and Help say whether crashes are reported, as the live app is built",
         "Admin v1.7.0 · brand and facts ADM-FACT-002 · no retired claims: SES, password-only sign-in, statuses and pills that never existed",
-        "Admin v1.7.0 · brand and facts ADM-PHONE-001 · every list row stacks on a phone and names each value"
+        "Admin v1.7.0 · brand and facts ADM-PHONE-001 · every list row stacks on a phone and names each value",
+        "Admin v1.7.0 · brand and facts ADM-SHELL-001 · v1.7.1: the sidebar stays put, the role menu closes, and a tier change never ends on a 403"
       ]
     },
     {

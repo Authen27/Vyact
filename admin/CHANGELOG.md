@@ -4,10 +4,17 @@
 >
 > The admin app is a **standalone product**, separate from the consumer app at `react/`. It shares no code with the v1.0–v5.0 vanilla shell at the repo root (which is the *consumer* legacy app). Admin's version line starts at **v1.0.0**.
 >
-> **Current production version: `v1.7.0`**
+> **Current production version: `v1.7.1`**
 > **Live URL:** https://admin.vyact.app
 
 ---
+
+## v1.7.1 — The sidebar stays put *(2026-12-25)*
+
+- **Sign out, Dark mode and the admin type button** keep their place on every page. The sidebar grew with the page, so
+  on a long list they sat thousands of pixels down, and jumped whenever a page's data arrived. Now only the page scrolls.
+- **The admin type menu** closes on Escape or a click elsewhere; it stayed open until a type was picked.
+- **Changing admin type** on a page the new type cannot open goes to that type's first page, not to "403 Forbidden".
 
 ## v1.7.0 — The console looks like Vyact, and says what is true *(2026-12-25)*
 

@@ -1,9 +1,9 @@
 {
-  "_about": "Production's Supabase Auth settings that matter (T4c, v10.126.0; audit BE-FN-11). The Deploy workflow compares them with the live project (scripts/auth-config-check.mjs) and warns on any difference. Recorded 20 Oct 2026 (Q1) from the live project, with the owner's decisions: site_url and the allow-list are vyact.app (Q-AUTH-01), auth email goes through a real SMTP sender at 30 an hour (Q-AUTH-02; smtp_host is recorded once chosen). The password rules, TOTP and no captcha stay as they are (owner, 20 Oct). null = not recorded yet. Change a setting here and in the dashboard together.",
+  "_about": "Production's Supabase Auth settings that matter (T4c, v10.126.0; audit BE-FN-11). The Deploy workflow compares them with the live project (scripts/auth-config-check.mjs) and warns on any difference. Recorded 20 Oct 2026 (Q1) from the live project, with the owner's decisions: site_url and the allow-list are vyact.app (Q-AUTH-01), plus the admin console so its Google sign-in returns there (25 Dec 2026), auth email goes through a real SMTP sender at 30 an hour (Q-AUTH-02; smtp_host is recorded once chosen). The password rules, TOTP and no captcha stay as they are (owner, 20 Oct). null = not recorded yet. Change a setting here and in the dashboard together.",
   "project": "production (vyact, dmxqkvploojokffuhxnz)",
   "settings": {
     "site_url": "https://vyact.app",
-    "uri_allow_list": "https://vyact.app/**,https://www.vyact.app/**,vyact://auth-callback",
+    "uri_allow_list": "https://vyact.app/**,https://www.vyact.app/**,vyact://auth-callback,https://admin.vyact.app/",
     "disable_signup": false,
     "external_email_enabled": true,
     "mailer_autoconfirm": false,

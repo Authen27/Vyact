@@ -75,6 +75,18 @@ describe('Admin v1.7.0 · brand and facts', () => {
     expect(read('admin/src/pages/Dashboard.tsx').match(/People signed in, by week/g)).toHaveLength(2);
   });
 
+  it('ADM-SHELL-001 · v1.7.1: the sidebar stays put, the role menu closes, and a tier change never ends on a 403', () => {
+    const layout = read('admin/src/components/Layout.tsx');
+    // The shell is the window's height and only the page scrolls; min-h-screen let the sidebar grow with the page.
+    expect(layout).toMatch(/<div className="h-dvh flex overflow-hidden">/);
+    expect(layout).not.toMatch(/min-h-screen/);
+    expect(layout).toMatch(/ref=\{page\} className="flex-1 min-h-0 overflow-y-auto"/);
+    expect(layout).toMatch(/page\.current\?\.scrollTo\(0, 0\); \}, \[pathname\]/);
+    expect(layout).toMatch(/e\.key === 'Escape'\) setRoleMenuOpen\(false\)/);
+    expect(layout).toMatch(/!roleMenu\.current\?\.contains\(e\.target as Node\)\) setRoleMenuOpen\(false\)/);
+    expect(layout).toMatch(/!canAccessPage\(next, here\.page\)\) navigate\(homePath\(next\)\)/);
+  });
+
   it('ADM-PHONE-001 · every list row stacks on a phone and names each value', () => {
     for (const page of ['Users', 'Audit', 'Health', 'Content', 'Subscriptions']) {
       const src = read(`admin/src/pages/${page}.tsx`);
