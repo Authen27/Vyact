@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.157.1`** (consumer)
+> **Current production version: `v10.157.2`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -24,6 +24,13 @@ The numbering history has some non-monotonic stretches that we keep documented h
 ---
 
 ## v10.157 — Pip's sparkle, and emails that look like Vyact
+
+### v10.157.2 — The Google sign-in button keeps its size and stops flashing *(2026-12-25)*
+
+- **No white box.** On the dark theme the browser painted a white block behind Google's button; it no longer does.
+- **No blink or jump.** The button keeps one size and place while Google's loads, so nothing below it moves (it used to
+  jump by about 30px). Ours looks like Google's and works until Google's is ready to be clicked, then they swap.
+- Sign-in, sign-up and password reset all use it (`components/auth/GoogleButton.tsx`, `lib/googleIdToken.ts`).
 
 ### v10.157.1 — The Android app can ask for a Play rating at a good moment *(2026-12-24)*
 

@@ -42,6 +42,18 @@ export function googleButtonMode(o: { gisReady: boolean; failed: boolean; requir
   return 'gis';
 }
 
+/** Google draws its button in two passes: its own markup, then a frame that replaces it. Show it anyway after this long. */
+export const GIS_DRAW_LIMIT_MS = 4000;
+/** The browser drops clicks on another site's frame for a moment after it moves, and Google's moves as it finishes
+ *  drawing (0.6–0.9s, measured 24 Dec 2026). Ours stays, and works, until this has passed. */
+export const GIS_SETTLE_MS = 1200;
+
+/** True once Google's frame has its height and is all that is left in the slot (both passes together are 80px tall). */
+export function gisDrawn(slot: Pick<HTMLElement, 'querySelector' | 'scrollHeight'>): boolean {
+  const frame = slot.querySelector('iframe');
+  return !!frame && frame.offsetHeight > 0 && slot.scrollHeight <= 48;
+}
+
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 
 export async function sha256Hex(value: string): Promise<string> {
