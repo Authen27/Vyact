@@ -22,7 +22,8 @@ export const supabase: SupabaseClient | null = isCloudEnabled()
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true,
+        // v1.8.1: password only, so no sign-in ever comes back in the address bar.
+        detectSessionInUrl: false,
         flowType: 'pkce',
       },
       global: { headers: { 'X-Client-Info': `vyact-admin/v${APP_VERSION}` } },

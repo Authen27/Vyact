@@ -16,7 +16,7 @@ interface Section {
 const SECTIONS: Section[] = [
   // ─── Onboarding ──────────────────────────────────────────────
   { q: 'How do I get admin access?', audience: ['super','roles','content'],
-    a: 'Admin access is granted server-side via the public.admin_roles table. A Super Admin must add your user id with the appropriate role (super / roles / content). Sign in with Google or with your Vyact email and password, whichever you use in the app. Your role is loaded automatically on sign-in.' },
+    a: 'Admin access is granted server-side via the public.admin_roles table. A Super Admin must add your user id with the appropriate role (super / roles / content). Sign in with your Vyact email and password. If you use Google in the app, set a password first: press Forgot? on the vyact.app sign-in page. Your role is loaded automatically on sign-in.' },
   { q: 'What are the three role tiers?', audience: ['super','roles','content'],
     a: 'Super Admin sees everything and changes staff roles. Roles Admin opens the Dashboard, Users, Households and the household Audit Log. Content Admin opens Content and AI Intelligence and lands on Content. Each page is offered only to the tiers whose data it can read; opening another one returns 403.' },
   { q: 'Why is the role switcher disabled for me?', audience: ['roles','content'],
@@ -32,7 +32,7 @@ const SECTIONS: Section[] = [
 
   // ─── Roles admin ─────────────────────────────────────────────
   { q: 'How do I help a user who can\'t sign in?', audience: ['super','roles'],
-    a: 'Search them in Users. Status shows "verified" or "pending". Pending means they have not confirmed their email: ask them to look for the code from support@vyact.app, spam folder included, or to sign up again with the same address. Someone who joined with Google can use Continue with Google and needs no password. For a forgotten password, send them to vyact.app/auth/reset. Never collect or set a password yourself.' },
+    a: 'Search them in Users. Status shows "verified" or "pending". Pending means they have not confirmed their email: ask them to look for the code from support@vyact.app, spam folder included, or to sign up again with the same address. Someone who joined with Google can use Continue with Google on vyact.app and needs no password. For a forgotten password, send them to vyact.app/auth/reset. Never collect or set a password yourself.' },
   { q: 'Can I impersonate a user to debug their account?', audience: ['super','roles'],
     a: 'No, and this is intentional. The admin app does not store or transmit user passwords, and impersonation is disabled. Use their household composition and the household Audit Log to reproduce issues.' },
   { q: 'How do I suspend a problematic account?', audience: ['super','roles'],

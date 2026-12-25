@@ -20,7 +20,7 @@ The admin backend specified in v7 PRD §07 and shipped in v8.
 Per PRD §07 — different bundle, auth flow, deploy cadence, and security posture from the consumer app:
 
 - Different bundle — admin doesn't ship to consumer users
-- Different auth flow (Google Workspace SSO planned, vs email/password for consumer)
+- Different auth flow (email and password only; the consumer app also has Google sign-in)
 - Different deploy cadence — admin can ship daily without consumer release coordination
 - Different security posture — admin behind VPN/IP allowlist
 

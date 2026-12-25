@@ -138,14 +138,15 @@
       "feature": "Admin review fixes (v1.8.0)",
       "availability": "available",
       "layer": "unit",
-      "owner": "admin v1.8.0: search only where a list reads it; Personal counted; Health last result; You and the time zone in the Audit Log; the eye opens the public lesson",
-      "count": 5,
+      "owner": "admin v1.8.0: search only where a list reads it; Personal counted; Health last result; You and the time zone in the Audit Log; the eye opens the public lesson; v1.8.1: email and password sign-in only",
+      "count": 6,
       "tests": [
         "admin v1.8.0 ADM18-001 · the top search box is shown only where a list reads it, and starts empty on each page",
         "admin v1.8.0 ADM18-002 · the household types on the page add up: Personal has its card",
         "admin v1.8.0 ADM18-003 · Health names the column for what it shows",
         "admin v1.8.0 ADM18-004 · the Audit Log says \"You\" for your own entries, keeps a customer an id, and names its time zone",
-        "admin v1.8.0 ADM18-005 · the eye opens the public lesson, or the source of an external item, and nothing for a draft"
+        "admin v1.8.0 ADM18-005 · the eye opens the public lesson, or the source of an external item, and nothing for a draft",
+        "admin v1.8.0 ADM181-001 · no Google sign-in: not on the page, in the auth code, from the address bar, or in Help and Settings"
       ]
     },
     {

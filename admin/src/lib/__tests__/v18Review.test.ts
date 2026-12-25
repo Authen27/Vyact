@@ -50,4 +50,18 @@ describe('admin v1.8.0', () => {
     expect(publicUrl({ ...a, status: 'draft' })).toBeNull();
     expect(src('pages/Content.tsx')).not.toContain('/insights/${');
   });
+
+  // v1.8.1 (owner, 25 Dec 2026): the admin signs in with an email and password only.
+  it('ADM181-001 · no Google sign-in: not on the page, in the auth code, from the address bar, or in Help and Settings', () => {
+    const gate = src('components/AuthGate.tsx');
+    expect(gate).toMatch(/type="password"/);
+    for (const file of ['components/AuthGate.tsx', 'lib/auth.ts', 'pages/Settings.tsx']) {
+      expect(src(file), file).not.toMatch(/signInWithOAuth|signInWithGoogle|(continue|sign in) with google/i);
+    }
+    // Help still tells staff that a customer can use Google on vyact.app; staff access itself is by password.
+    const access = src('pages/Help.tsx').match(/How do I get admin access\?[\s\S]*?\},/)![0];
+    expect(access).toMatch(/Sign in with your Vyact email and password/);
+    expect(access).not.toMatch(/sign in with google/i);
+    expect(src('lib/supabase.ts')).toMatch(/detectSessionInUrl: false/);
+  });
 });
