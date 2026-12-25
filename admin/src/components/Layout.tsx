@@ -1,5 +1,5 @@
-import { type ReactNode, useState } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Home, CreditCard, FileText,
   ScrollText, Settings, Sun, Moon, Search, ChevronDown, LogOut,
@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useAdminStore } from '../store';
 import { signOut } from '../lib/auth';
-import { canAccessPage } from '../lib/permissions';
+import { canAccessPage, homePath } from '../lib/permissions';
 import Brand from './Brand';
 import type { AdminRole } from '../types';
 
@@ -37,6 +37,31 @@ export default function Layout({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const canSwitchRole = serverRole === 'super';
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const roleMenu = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+
+  // The page scrolls inside the shell (v1.7.1), so a new page starts at its top.
+  useEffect(() => { page.current?.scrollTo(0, 0); }, [pathname]);
+
+  // The role menu closes on Escape or a press anywhere else.
+  useEffect(() => {
+    if (!roleMenuOpen) return;
+    const onPress = (e: PointerEvent) => { if (!roleMenu.current?.contains(e.target as Node)) setRoleMenuOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setRoleMenuOpen(false); };
+    document.addEventListener('pointerdown', onPress);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onPress); document.removeEventListener('keydown', onKey); };
+  }, [roleMenuOpen]);
+
+  /** Preview another tier. If it cannot open this page, go to its first page instead of a 403. */
+  function previewRole(next: AdminRole) {
+    setRole(next);
+    setRoleMenuOpen(false);
+    const here = NAV.find(n => n.to === pathname);
+    if (here && !canAccessPage(next, here.page)) navigate(homePath(next));
+  }
 
   const navLinks = (onNavigate?: () => void) =>
     NAV.filter(n => canAccessPage(role, n.page)).map(n => (
@@ -59,24 +84,26 @@ export default function Layout({ children }: { children: ReactNode }) {
     ));
 
   return (
-    <div className="min-h-screen flex">
+    // Exactly the window's height: only the page scrolls, so the menu and the buttons under it never move.
+    <div className="h-dvh flex overflow-hidden">
       {/* Sidebar */}
-      <aside className="hidden lg:flex flex-col w-60 bg-surface border-r border-line">
+      <aside className="hidden lg:flex flex-col w-60 shrink-0 bg-surface border-r border-line">
         <div className="px-5 py-5 border-b border-line">
           <Link to="/" aria-label="Vyact Admin, home">
             <Brand sub={`Admin · v${__APP_VERSION__}`} />
           </Link>
         </div>
 
-        <nav className="flex-1 py-3 overflow-y-auto">
+        <nav className="flex-1 min-h-0 py-3 overflow-y-auto">
           {navLinks()}
         </nav>
 
         <div className="px-3 py-3 border-t border-line space-y-2">
-          <div className="relative">
+          <div className="relative" ref={roleMenu}>
             <button
               onClick={() => canSwitchRole && setRoleMenuOpen(o => !o)}
               disabled={!canSwitchRole}
+              aria-expanded={canSwitchRole ? roleMenuOpen : undefined}
               className={`w-full flex items-center justify-between px-3 py-2 bg-elev border border-line rounded-md transition ${
                 canSwitchRole ? 'hover:bg-sunken cursor-pointer' : 'cursor-not-allowed opacity-80'
               }`}
@@ -94,7 +121,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 {(['super','roles','content'] as AdminRole[]).map(r => (
                   <button
                     key={r}
-                    onClick={() => { setRole(r); setRoleMenuOpen(false); }}
+                    onClick={() => previewRole(r)}
                     className={`w-full text-left px-3 py-2 text-[0.84rem] capitalize hover:bg-sunken ${role === r ? 'text-accent-text font-semibold' : 'text-ink'}`}
                   >
                     {r} Admin
@@ -172,7 +199,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto">
+        <div ref={page} className="flex-1 min-h-0 overflow-y-auto">
           <div className="px-5 lg:px-8 py-6 max-w-[1400px]">
             {children}
           </div>
