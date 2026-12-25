@@ -10,6 +10,7 @@ import { Download, RefreshCw } from 'lucide-react';
 import { useAdminStore } from '../store';
 import { fetchActivityLog, fetchStaffAudit, type AdminActivityRow, type StaffAuditRow } from '../lib/adminApi';
 import { activityActorLabel, staffActorLabel, staffChangeSummary, STAFF_TABLE_LABEL } from '../lib/auditLabels';
+import { localTime, zoneLabel } from '../lib/when';
 
 export default function Audit() {
   const role = useAdminStore(s => s.role);
@@ -34,6 +35,7 @@ export default function Audit() {
 }
 
 function StaffActions() {
+  const query = useAdminStore(s => s.query);
   const [rows, setRows] = useState<StaffAuditRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -48,12 +50,14 @@ function StaffActions() {
     })();
     return () => { cancelled = true; };
   }, [tick]);
+  const q = query.trim().toLowerCase();
+  const shown = q ? rows.filter(r => `${STAFF_TABLE_LABEL[r.target_table]} ${r.action} ${staffChangeSummary(r)} ${staffActorLabel(r)}`.toLowerCase().includes(q)) : rows;
   return (
     <div>
       <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
         <div>
           <h1 className="display-title text-3xl text-ink mb-1">Staff actions</h1>
-          <p className="text-ink-mid text-[0.92rem]">{rows.length} entries · roles, Learn content, needs/wants and AI settings · cannot be edited</p>
+          <p className="text-ink-mid text-[0.92rem]">{rows.length} entries · roles, Learn content, needs/wants and AI settings · times in {zoneLabel()}</p>
         </div>
         <button onClick={() => setTick(t => t + 1)}
           className="font-mono text-[0.6rem] tracking-wider uppercase px-3 py-2 border border-line rounded-md hover:bg-elev transition flex items-center gap-1.5">
@@ -67,10 +71,10 @@ function StaffActions() {
         </div>
         <div className="divide-y divide-line">
           {loading && <div className="px-4 py-6 text-center text-ink-mid text-sm">Loading…</div>}
-          {!loading && rows.length === 0 && <div className="px-4 py-10 text-center text-ink-dim text-sm">No staff changes recorded yet.</div>}
-          {!loading && rows.map(r => (
+          {!loading && shown.length === 0 && <div className="px-4 py-10 text-center text-ink-dim text-sm">{q ? `No entries match "${query}"` : 'No staff changes recorded yet.'}</div>}
+          {!loading && shown.map(r => (
             <div key={r.id} className="grid grid-cols-2 md:grid-cols-[140px_1fr_2fr_1fr] gap-3 px-4 py-3 row-hover items-start">
-              <div className="cell font-mono text-[0.7rem] text-ink-mid" data-label="When">{new Date(r.at).toISOString().replace('T', ' ').slice(0, 19)}</div>
+              <div className="cell font-mono text-[0.7rem] text-ink-mid" data-label="When">{localTime(r.at)}</div>
               <div className="cell text-[0.84rem] font-semibold text-ink" data-label="What">{STAFF_TABLE_LABEL[r.target_table]} · {r.action}</div>
               <div className="cell col-span-2 md:col-span-1 text-[0.78rem] text-ink-mid wrap-break-word" data-label="Change">{staffChangeSummary(r)}</div>
               <div className="cell col-span-2 md:col-span-1 font-mono text-[0.7rem] text-ink-mid truncate" data-label="Who">{staffActorLabel(r)}</div>
@@ -87,6 +91,7 @@ function StaffActions() {
 
 function HouseholdActivity() {
   const query = useAdminStore(s => s.query);
+  const myId = useAdminStore(s => s.session?.user?.id);
   const [rows,    setRows]    = useState<AdminActivityRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState('');
@@ -111,8 +116,9 @@ function HouseholdActivity() {
     return rows.filter(r =>
       r.action.toLowerCase().includes(q) ||
       (r.entity_type ?? '').toLowerCase().includes(q) ||
-      (r.actor_id ?? '').toLowerCase().includes(q));
-  }, [rows, query]);
+      (r.actor_id ?? '').toLowerCase().includes(q) ||
+      activityActorLabel(r.actor_id, myId).toLowerCase().includes(q));
+  }, [rows, query, myId]);
 
   function exportCsv() {
     const headers = ['created_at', 'actor_id', 'household_id', 'action', 'entity_type', 'entity_id'];
@@ -137,7 +143,7 @@ function HouseholdActivity() {
         <div>
           <h1 className="display-title text-3xl text-ink mb-1">Audit Log</h1>
           <p className="text-ink-mid text-[0.92rem]">
-            {rows.length} entries · household activity · who, what and when, never the values
+            {rows.length} entries · household activity · who, what and when, never the values · times in {zoneLabel()}
           </p>
         </div>
         <div className="flex gap-2">
@@ -168,7 +174,7 @@ function HouseholdActivity() {
           {filtered.map(r => (
             <div key={r.id} className="grid grid-cols-2 md:grid-cols-[140px_1fr_1fr_1fr] gap-3 px-4 py-3 row-hover items-start">
               <div className="cell font-mono text-[0.7rem] text-ink-mid" data-label="When">
-                {new Date(r.created_at).toISOString().replace('T', ' ').slice(0, 19)}
+                {localTime(r.created_at)}
               </div>
               <div className="cell text-[0.84rem] font-semibold text-ink" data-label="Action">{r.action}</div>
               <div className="cell text-[0.78rem] text-ink-mid" data-label="Entity">
@@ -177,8 +183,8 @@ function HouseholdActivity() {
                   <span className="font-mono text-[0.62rem] text-ink-dim ml-1">{r.entity_id.slice(0, 8)}…</span>
                 )}
               </div>
-              <div className="cell font-mono text-[0.7rem] text-ink-mid truncate" data-label="Actor">
-                {activityActorLabel(r.actor_id)}
+              <div className="cell font-mono text-[0.7rem] text-ink-mid truncate" data-label="Actor" title={r.actor_id ?? undefined}>
+                {activityActorLabel(r.actor_id, myId)}
               </div>
             </div>
           ))}

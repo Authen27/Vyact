@@ -25,16 +25,17 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1899 passing deterministic cases in 218 files. Zero failed, skipped or TODO cases at generation.**
+**1908 passing deterministic cases in 220 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
 | admin | contract-unit | conditional | 5 |
-| admin | unit | available | 29 |
+| admin | unit | available | 34 |
 | admin | unit | conditional | 15 |
 | react | contract-unit | available | 154 |
 | react | contract-unit | conditional | 156 |
 | react | handler-integration | conditional | 118 |
+| react | sql-integration | available | 4 |
 | react | sql-integration | conditional | 213 |
 | react | storage-integration | available | 28 |
 | react | store-integration | available | 77 |
@@ -55,6 +56,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [admin/src/lib/__tests__/q4HealthPage.test.ts](../admin/src/lib/__tests__/q4HealthPage.test.ts) | Admin Health page (Q4) | unit | available | 4 |
 | [admin/src/lib/__tests__/q7PipLimitsAudit.test.ts](../admin/src/lib/__tests__/q7PipLimitsAudit.test.ts) | Pip's limits in Staff actions (Q7) | unit | available | 1 |
 | [admin/src/lib/__tests__/roleGating.test.ts](../admin/src/lib/__tests__/roleGating.test.ts) | Admin content and permissions | unit | conditional | 4 |
+| [admin/src/lib/__tests__/v18Review.test.ts](../admin/src/lib/__tests__/v18Review.test.ts) | Admin review fixes (v1.8.0) | unit | available | 5 |
 | [admin/src/lib/__tests__/w8cAdminFixes.test.ts](../admin/src/lib/__tests__/w8cAdminFixes.test.ts) | Admin fixes (W8c) | unit | available | 6 |
 | [react/src/components/ui/__tests__/estimatedTag.test.ts](../react/src/components/ui/__tests__/estimatedTag.test.ts) | Estimate provenance | unit | available | 5 |
 | [react/src/lib/__tests__/a1AuroraFoundations.test.ts](../react/src/lib/__tests__/a1AuroraFoundations.test.ts) | Aurora 4.0 foundations (A1) | contract-unit | available | 14 |
@@ -70,6 +72,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | [react/src/lib/__tests__/accountPurgeSql.test.ts](../react/src/lib/__tests__/accountPurgeSql.test.ts) | Account purge and retention SQL | sql-integration | conditional | 6 |
 | [react/src/lib/__tests__/accountsView.test.ts](../react/src/lib/__tests__/accountsView.test.ts) | Accounts | unit | available | 21 |
 | [react/src/lib/__tests__/adminActivityFeedSql.test.ts](../react/src/lib/__tests__/adminActivityFeedSql.test.ts) | Admin activity feed SQL | sql-integration | conditional | 7 |
+| [react/src/lib/__tests__/adminHonestCountsSql.test.ts](../react/src/lib/__tests__/adminHonestCountsSql.test.ts) | Staff console counts (admin v1.8.0) | sql-integration | available | 4 |
 | [react/src/lib/__tests__/affordabilityBudgetFirst.test.ts](../react/src/lib/__tests__/affordabilityBudgetFirst.test.ts) | Ask Vyact | unit | conditional | 9 |
 | [react/src/lib/__tests__/agentBedrock.test.ts](../react/src/lib/__tests__/agentBedrock.test.ts) | Ask Vyact | unit | conditional | 10 |
 | [react/src/lib/__tests__/agentRouter.test.ts](../react/src/lib/__tests__/agentRouter.test.ts) | Ask Vyact | unit | conditional | 16 |

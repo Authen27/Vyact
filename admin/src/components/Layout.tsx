@@ -24,6 +24,14 @@ const NAV = [
   { to: '/help',          page: 'help',          label: 'Help & Manual', icon: HelpCircle },
 ];
 
+/** The pages whose list the top box searches, and what it finds there. Elsewhere it did nothing, so it is not shown. */
+const SEARCH_HINT: Record<string, string> = {
+  users: 'Search people by name or email…',
+  households: 'Search households by name…',
+  content: 'Search lessons by title, topic or author…',
+  audit: 'Search the log…',
+};
+
 export default function Layout({ children }: { children: ReactNode }) {
   const role        = useAdminStore(s => s.role);
   const serverRole  = useAdminStore(s => s.serverRole);
@@ -44,6 +52,9 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   // The page scrolls inside the shell (v1.7.1), so a new page starts at its top.
   useEffect(() => { page.current?.scrollTo(0, 0); }, [pathname]);
+  // Each page's search is its own: words typed for one list must not hide rows in the next.
+  useEffect(() => { setQuery(''); }, [pathname, setQuery]);
+  const searchHint = SEARCH_HINT[NAV.find(n => n.to === pathname)?.page ?? ''];
 
   // The role menu closes on Escape or a press anywhere else.
   useEffect(() => {
@@ -183,16 +194,19 @@ export default function Layout({ children }: { children: ReactNode }) {
           >
             <Menu size={20} />
           </button>
-          <div className="relative flex-1 max-w-md">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-dim" />
-            <input
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search users, households, articles…"
-              className="w-full bg-elev border border-line rounded-md pl-8 pr-3 py-1.5 outline-hidden focus:border-accent text-[0.84rem]"
-            />
-          </div>
-            <div className="hidden sm:block font-mono text-[0.6rem] tracking-[0.14em] uppercase text-ink-dim">
+          {searchHint ? (
+            <div className="relative flex-1 max-w-md">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-dim" />
+              <input
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder={searchHint}
+                aria-label={searchHint.replace('…', '')}
+                className="w-full bg-elev border border-line rounded-md pl-8 pr-3 py-1.5 outline-hidden focus:border-accent text-[0.84rem]"
+              />
+            </div>
+          ) : <div className="flex-1" />}
+          <div className="hidden sm:block font-mono text-[0.6rem] tracking-[0.14em] uppercase text-ink-dim">
             {/* Audit 7.4 — environment identity comes from build config, never
                 a hardcoded label. VITE_ADMIN_ENV is set per deploy target. */}
             {import.meta.env.VITE_ADMIN_ENV ?? 'production'} · admin

@@ -138,7 +138,8 @@ describe('admin lists page on the server (ADM-08, INT-HH-14)', () => {
     const s = await as(ROLES, `select admin_people_summary() as s`);
     expect(s.ok && s.rows[0].s).toEqual({
       users: { total: 7, confirmed: 7, admins: 3, multiHousehold: 1 },
-      households: { total: 7, multiMember: 1, byType: { family: 1, personal: 6 } },
+      // v10.158.1 (admin v1.8.0): the three staff members own empty homes are counted apart.
+      households: { total: 4, staffOnly: 3, multiMember: 1, byType: { family: 1, personal: 3 } },
     });
   });
 });

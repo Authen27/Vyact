@@ -48,6 +48,7 @@ export default function Households() {
   const counts = {
     total:      hh?.total,
     multi:      hh?.multiMember,
+    personal:   hh ? hh.byType.personal ?? 0 : undefined,
     couple:     hh ? hh.byType.couple ?? 0 : undefined,
     family:     hh ? hh.byType.family ?? 0 : undefined,
     business:   hh ? hh.byType.business ?? 0 : undefined,
@@ -59,7 +60,7 @@ export default function Households() {
         <div>
           <h1 className="display-title text-3xl text-ink mb-1">Households</h1>
           <p className="text-ink-mid text-[0.92rem]">
-            {hh ? `${counts.total} households · ${counts.multi} multi-member · live from production` : 'Live from production'}
+            {hh ? `${counts.total} households · ${counts.multi} multi-member${hh.staffOnly ? ` · ${hh.staffOnly} staff-only, not counted` : ''} · live from production` : 'Live from production'}
           </p>
         </div>
         <button onClick={() => setTick(t => t + 1)}
@@ -70,9 +71,10 @@ export default function Households() {
 
       {error && <div className="panel p-4 mb-4 border-danger/30 text-danger text-sm">{error}</div>}
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
         <Metric label="Total"        value={counts.total} />
         <Metric label="Multi-member" value={counts.multi}    tone="positive" />
+        <Metric label="Personal"     value={counts.personal} />
         <Metric label="Couple"       value={counts.couple} />
         <Metric label="Family"       value={counts.family} />
         <Metric label="Business"     value={counts.business} />
@@ -93,9 +95,14 @@ export default function Households() {
                   <Home size={14} className="text-ink-dim shrink-0" />
                   <span className="text-[0.92rem] font-semibold text-ink truncate">{h.name}</span>
                 </div>
-                <span className={`inline-block px-2 py-0.5 rounded-pill font-mono text-[0.55rem] tracking-wider uppercase ${TYPE_COLOR[h.type] ?? 'bg-line2 text-ink-dim'}`}>
-                  {h.type}
-                </span>
+                <div className="flex gap-1 shrink-0">
+                  {h.staff_only && (
+                    <span title="Every member is Vyact staff, so the counts leave it out" className="inline-block px-2 py-0.5 rounded-pill font-mono text-[0.55rem] tracking-wider uppercase bg-line2 text-ink-mid">Staff only</span>
+                  )}
+                  <span className={`inline-block px-2 py-0.5 rounded-pill font-mono text-[0.55rem] tracking-wider uppercase ${TYPE_COLOR[h.type] ?? 'bg-line2 text-ink-dim'}`}>
+                    {h.type}
+                  </span>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2 mt-3">
                 <div>

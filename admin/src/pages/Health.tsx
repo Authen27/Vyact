@@ -9,6 +9,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { fetchJobHealth, fetchJobRuns, type JobHealthRow, type JobRunRow } from '../lib/adminApi';
 import { agoLabel, everyLabel, jobLabel, problemLabel, summaryText } from '../lib/jobHealth';
+import { localTime, zoneLabel } from '../lib/when';
 
 const STATUS_CLASS: Record<string, string> = {
   ok: 'text-positive border-positive/30',
@@ -57,7 +58,7 @@ export default function Health() {
       {error && <div className="panel p-4 mb-4 border-danger/30 text-danger text-sm">{error}</div>}
       <div className="panel overflow-hidden">
         <div className="hidden md:grid grid-cols-[2fr_1fr_1fr_90px_1.6fr] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
-          <div>Job</div><div>Runs</div><div>Last run</div><div>Result</div><div>Problem</div>
+          <div>Job</div><div>Runs</div><div>Last run</div><div>Status</div><div>Last result</div>
         </div>
         <div className="divide-y divide-line">
           {loading && <div className="px-4 py-6 text-center text-ink-mid text-sm">Loading…</div>}
@@ -74,8 +75,8 @@ export default function Health() {
                   <span className="font-mono text-[0.66rem] text-ink-dim">{r.runs_24h} in 24 h{r.failed_24h ? ` · ${r.failed_24h} failed` : ''}</span>
                 </div>
                 <div className="cell font-mono text-[0.7rem] text-ink-mid" data-label="Last run">{agoLabel(r.last_started_at)}</div>
-                <div className="cell" data-label="Result"><StatusPill status={r.last_status} /></div>
-                <div className="cell col-span-2 md:col-span-1 text-[0.78rem] wrap-break-word" data-label={r.problem ? 'Problem' : 'Last result'}>
+                <div className="cell" data-label="Status"><StatusPill status={r.last_status} /></div>
+                <div className="cell col-span-2 md:col-span-1 text-[0.78rem] wrap-break-word" data-label="Last result">
                   {r.problem
                     ? <span className="text-danger">{problemLabel(r.problem)}{r.last_error ? `: ${r.last_error}` : ''}</span>
                     : <span className="text-ink-dim">{summaryText(r.last_summary)}</span>}
@@ -87,7 +88,7 @@ export default function Health() {
         </div>
       </div>
       <p className="mt-3 text-[0.7rem] text-ink-dim font-mono">
-        Source: <code>admin_job_health()</code> · runs kept 30 days · the owner is emailed about a problem once a day while it lasts
+        Source: <code>admin_job_health()</code> · runs kept 30 days, times in {zoneLabel()} · the owner is emailed about a problem once a day while it lasts
       </p>
     </div>
   );
@@ -110,7 +111,7 @@ function RecentRuns({ job }: { job: string }) {
       {runs && runs.length === 0 && <div className="text-ink-dim text-sm">No runs recorded yet.</div>}
       {runs && runs.map(run => (
         <div key={run.id} className="grid grid-cols-[1fr_auto] md:grid-cols-[160px_90px_1fr] gap-x-3 gap-y-1 py-1.5 items-start">
-          <div className="font-mono text-[0.68rem] text-ink-mid">{run.started_at.replace('T', ' ').slice(0, 19)}</div>
+          <div className="font-mono text-[0.68rem] text-ink-mid">{localTime(run.started_at)}</div>
           <div><StatusPill status={run.status} /></div>
           <div className="col-span-2 md:col-span-1 text-[0.76rem] text-ink-mid wrap-break-word">{run.error ? `${run.error} · ` : ''}{summaryText(run.summary)}</div>
         </div>

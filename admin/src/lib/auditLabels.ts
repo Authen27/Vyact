@@ -1,8 +1,10 @@
 // Admin v1.5.0 — how the Audit Log names actors and staff changes (kept apart from the page so it can be tested).
 import type { StaffAuditRow } from './adminApi';
 
-/** The actor of a household entry; none means the server did it on a schedule. */
-export function activityActorLabel(actorId: string | null): string {
+/** The actor of a household entry; none means the server did it on a schedule. The reader's own entries say "You"
+ *  (v1.8.0). A customer stays an id: Privacy says staff see an action's time and kind, so a name needs a new policy. */
+export function activityActorLabel(actorId: string | null, myId?: string): string {
+  if (actorId && actorId === myId) return 'You';
   return actorId ? actorId.slice(0, 8) + '…' : 'Vyact (automatic)';
 }
 

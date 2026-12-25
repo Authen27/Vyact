@@ -4,10 +4,25 @@
 >
 > The admin app is a **standalone product**, separate from the consumer app at `react/`. It shares no code with the v1.0–v5.0 vanilla shell at the repo root (which is the *consumer* legacy app). Admin's version line starts at **v1.0.0**.
 >
-> **Current production version: `v1.7.1`**
+> **Current production version: `v1.8.0`**
 > **Live URL:** https://admin.vyact.app
 
 ---
+
+## v1.8.0 — Counts that rest on real use, and clearer lists *(2026-12-25)*
+
+Ships with consumer v10.158.1 and its two migrations; the Deploy applies them before it publishes either app.
+
+- **Active counts:** a person is active in a week when they changed something or asked Pip. It was the latest sign-in,
+  so past weeks read zero. An active household needs a transaction a person recorded, not one a schedule posted.
+- **Staff-only households** (test ones) are out of the household and transaction counts, and marked in the list.
+- **Households** has a Personal card, so the types add up to the total.
+- **The top search box** shows only on Users, Households, Content and Audit Log, says what it finds, and starts empty on
+  each page. It now searches Staff actions too.
+- **Health:** the "Problem" column is "Last result", which is what it shows.
+- **Audit Log:** your own entries say "You"; times are in your time zone, which is named. Customers stay an id, because
+  Privacy promises that staff see an action's time and kind.
+- **Content:** the eye opens the lesson on vyact.app. Published lessons all carry the byline "Vyact".
 
 ## v1.7.1 — The sidebar stays put *(2026-12-25)*
 

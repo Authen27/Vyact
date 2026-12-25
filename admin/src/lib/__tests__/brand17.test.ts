@@ -71,8 +71,12 @@ describe('Admin v1.7.0 · brand and facts', () => {
     expect(settings).toContain('support@vyact.app');
     expect(read('admin/src/pages/Help.tsx')).not.toMatch(/churned|Verification pending|same email\/password|deployment ID from the footer/);
     expect(read('admin/src/pages/Subscriptions.tsx')).toContain('`${r.currency} ${r.monthly_amount.toLocaleString()}`');
-    // The line on the dashboard is people, not the households its headline counts.
-    expect(read('admin/src/pages/Dashboard.tsx').match(/People signed in, by week/g)).toHaveLength(2);
+    // The lines on the dashboard are named for what they count (v1.8.0: real use, not the latest sign-in).
+    const dash = read('admin/src/pages/Dashboard.tsx');
+    expect(dash).toMatch(/Active households, by week/);
+    expect(dash).toMatch(/dataKey="households" name="Active households"/);
+    expect(dash).toMatch(/title="Active people, by week"/);
+    expect(dash).not.toMatch(/signed in/i);
   });
 
   it('ADM-SHELL-001 · v1.7.1: the sidebar stays put, the role menu closes, and a tier change never ends on a 403', () => {

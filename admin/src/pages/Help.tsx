@@ -26,9 +26,9 @@ const SECTIONS: Section[] = [
   { q: 'How do I grant another user admin access?', audience: ['super'],
     a: 'On Users, use the Staff role control on their row and confirm. Removing a role works the same way. Vyact always keeps one super admin: grant another before removing the last. Every change is recorded in Audit Log → Staff actions. Their next sign-in picks up the new role.' },
   { q: 'How do I monitor product health?', audience: ['super'],
-    a: 'The Dashboard shows live counts from the production database (people, households, activity, content) and the weekly trend. Revenue (MRR) is shown per currency, never added across currencies. Metrics that need event tracking show as not wired yet.' },
+    a: 'The Dashboard shows live counts from the production database (people, households, activity, content) and the weekly trend. An active household is one where someone recorded a transaction; an active person changed something or asked Pip. Households whose every member is Vyact staff, such as test ones, are left out and marked "Staff only" on Households. Revenue (MRR) is shown per currency, never added across currencies. Metrics that need event tracking show as not wired yet.' },
   { q: 'How do I read the Audit Log?', audience: ['super','roles'],
-    a: 'Household activity is newest first: who acted (a user id), when, what they did (created, updated, deleted, invited…) and the kind of record. It never shows amounts, names or descriptions. An entry Vyact wrote on a schedule shows "Vyact (automatic)"; one sent from WhatsApp names its sender. Search by action, record type or actor id, or export the list as CSV. Super admins also see Staff actions: what Vyact staff changed.' },
+    a: 'Household activity is newest first: who acted ("You", or a user id for a customer), when in your own time zone, what they did (created, updated, deleted, invited…) and the kind of record. It never shows amounts, names or descriptions. An entry Vyact wrote on a schedule shows "Vyact (automatic)"; one sent from WhatsApp names its sender. Search by action, record type or actor id, or export the list as CSV. Super admins also see Staff actions: what Vyact staff changed.' },
 
   // ─── Roles admin ─────────────────────────────────────────────
   { q: 'How do I help a user who can\'t sign in?', audience: ['super','roles'],
