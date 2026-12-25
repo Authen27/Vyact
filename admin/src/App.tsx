@@ -65,8 +65,8 @@ function AppShell() {
 function Forbidden() {
   return (
     <div className="text-center py-20">
-      <div className="display-serif text-6xl text-claude mb-3">403</div>
-      <div className="display-serif text-2xl text-ink mb-2">Forbidden</div>
+      <div className="display-title text-6xl text-accent-text mb-3">403</div>
+      <div className="display-title text-2xl text-ink mb-2">Forbidden</div>
       <p className="text-ink-mid">Your role doesn't have access to this page.</p>
       <p className="text-ink-dim font-mono text-[0.7rem] mt-3 tracking-wider uppercase">Switch role from the sidebar to test other tiers (Super only)</p>
     </div>

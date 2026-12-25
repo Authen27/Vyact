@@ -4,8 +4,25 @@
 >
 > The admin app is a **standalone product**, separate from the consumer app at `react/`. It shares no code with the v1.0–v5.0 vanilla shell at the repo root (which is the *consumer* legacy app). Admin's version line starts at **v1.0.0**.
 >
-> **Current production version: `v1.6.3`**
+> **Current production version: `v1.7.0`**
 > **Live URL:** https://admin.vyact.app
+
+---
+
+## v1.7.0 — The console looks like Vyact, and says what is true *(2026-12-25)*
+
+Admin only: no consumer version, database or permission change.
+
+- **The new mark** (the dot and its rising strokes) replaces the old face in the browser tab, sidebar, phone menu,
+  sign-in and session check, with the name in Outfit. The colours are the consumer app's Aurora ones, light and dark,
+  in place of a copy of claude.ai's theme.
+- **Settings:** sign-in emails go through Resend (it said SES, planned); staff sign in with Google or a password (it
+  said password only); Sentry is built but its key is not set, so the live app reports no crashes. The PostHog,
+  Intercom and webhook rows are gone: none is in use.
+- **Help:** sign-in help matches the real screens and covers Google; it no longer says errors reach Sentry.
+- **Dashboard:** the line beside active households is labelled as what it draws: people signed in, by week.
+- **Subscriptions:** a person's price shows its own currency (every row said "$").
+- **Phone:** Users, Audit, Health, Content and Subscriptions stack each row and name each value.
 
 ---
 

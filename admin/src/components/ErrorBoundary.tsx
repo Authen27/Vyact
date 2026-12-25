@@ -27,13 +27,13 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-screen flex items-center justify-center p-6">
           <div className="panel max-w-md w-full p-6 text-center">
-            <div className="display-serif text-2xl text-ink mb-2">Something broke in this view</div>
+            <div className="display-title text-2xl text-ink mb-2">Something broke in this view</div>
             <p className="text-ink-mid text-[0.9rem] mb-4">
               {this.state.error.message || 'An unexpected rendering error occurred.'}
             </p>
             <button
               onClick={() => { this.setState({ error: null }); window.location.assign('/'); }}
-              className="px-4 py-2 bg-claude text-white rounded-md text-[0.88rem] hover:opacity-90 transition"
+              className="px-4 py-2 bg-accent-fill text-accent-ink rounded-md text-[0.88rem] hover:opacity-90 transition"
             >
               Back to dashboard
             </button>

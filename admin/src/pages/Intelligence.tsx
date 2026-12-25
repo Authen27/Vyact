@@ -12,28 +12,21 @@ import {
   type AiUsageSummary, type AiUsageSegment, type AiFeedbackSummary,
 } from '../lib/adminApi';
 
-const INTENT_COLORS: Record<string, string> = {
-  spending: '#4A6FA5', savings: '#85A88A', budget: '#E8A87C', debt: '#C2543F',
-  networth: '#6E4555', goals: '#3a9d6b', status: '#E26D5C', pulse: '#E26D5C', planning: '#b0823f',
-  help: '#6B7C53', other: '#9a9088',
-};
-const SENTIMENT_COLORS: Record<string, string> = {
-  positive: '#3a9d6b', neutral: '#b08a4f', negative: '#c2543f',
-};
+const SENTIMENT_BG = { positive: 'bg-positive', neutral: 'bg-ink-dim', negative: 'bg-danger' } as const;
 
 function pct(n: number, total: number) { return total > 0 ? Math.round((n / total) * 100) : 0; }
 
 // Business segmentation from engagement + sentiment + focus.
-function segmentOf(s: AiUsageSegment): { label: string; color: string } {
+function segmentOf(s: AiUsageSegment): { label: string; cls: string } {
   const sent = s.avgSentiment ?? 0;
   if (s.interactions >= 10) {
     return sent < -0.15
-      ? { label: 'Power user · frustrated', color: '#c2543f' }
-      : { label: 'Power user · advocate', color: '#3a9d6b' };
+      ? { label: 'Power user · frustrated', cls: 'text-danger bg-danger/10' }
+      : { label: 'Power user · advocate', cls: 'text-positive bg-positive/10' };
   }
-  if (sent < -0.15) return { label: 'At-risk · negative tone', color: '#c2543f' };
-  if (s.interactions >= 3) return { label: 'Engaged', color: '#4A6FA5' };
-  return { label: 'Casual / new', color: '#9a9088' };
+  if (sent < -0.15) return { label: 'At-risk · negative tone', cls: 'text-danger bg-danger/10' };
+  if (s.interactions >= 3) return { label: 'Engaged', cls: 'text-info bg-info/10' };
+  return { label: 'Casual / new', cls: 'text-ink-dim bg-elev' };
 }
 
 export default function Intelligence() {
@@ -80,10 +73,10 @@ export default function Intelligence() {
     <div>
       <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <div className="font-mono text-[0.6rem] tracking-[0.18em] uppercase text-claude mb-1.5 flex items-center gap-1.5">
+          <div className="font-mono text-[0.6rem] tracking-[0.18em] uppercase text-accent-text mb-1.5 flex items-center gap-1.5">
             <Brain size={12} /> AI Assistant Intelligence
           </div>
-          <h1 className="display-serif text-4xl text-ink mb-1">How members talk to Vyact</h1>
+          <h1 className="display-title text-4xl text-ink mb-1">How members talk to Vyact</h1>
           <p className="text-ink-mid text-[0.92rem] max-w-2xl">
             Intent &amp; sentiment of Ask-Vyact conversations, used to segment user types.
             Privacy-safe — only intent, sentiment and message length are stored, never message content.
@@ -129,7 +122,7 @@ export default function Intelligence() {
                   <span className="text-ink-mid font-mono">{count} · {pct(count, intentTotal)}%</span>
                 </div>
                 <div className="h-2 rounded-full bg-elev overflow-hidden">
-                  <div className="h-full rounded-full" style={{ width: `${pct(count, intentTotal)}%`, background: INTENT_COLORS[intent] || INTENT_COLORS.other }} />
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${pct(count, intentTotal)}%` }} />
                 </div>
               </div>
             ))}
@@ -144,14 +137,14 @@ export default function Intelligence() {
             <>
               <div className="flex h-3 rounded-full overflow-hidden mb-4">
                 {sentiments.map(k => (
-                  <div key={k} style={{ width: `${pct(data!.bySentiment[k] || 0, sentTotal)}%`, background: SENTIMENT_COLORS[k] }} />
+                  <div key={k} className={SENTIMENT_BG[k]} style={{ width: `${pct(data!.bySentiment[k] || 0, sentTotal)}%` }} />
                 ))}
               </div>
               <div className="space-y-2">
                 {sentiments.map(k => (
                   <div key={k} className="flex items-center justify-between text-[0.82rem]">
                     <span className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full" style={{ background: SENTIMENT_COLORS[k] }} />
+                      <span className={`w-2.5 h-2.5 rounded-full ${SENTIMENT_BG[k]}`} />
                       <span className="text-ink capitalize">{k}</span>
                     </span>
                     <span className="text-ink-mid font-mono">{data!.bySentiment[k] || 0} · {pct(data!.bySentiment[k] || 0, sentTotal)}%</span>
@@ -167,7 +160,7 @@ export default function Intelligence() {
 
       {/* Segments table */}
       <h2 className="font-mono text-[0.62rem] tracking-[0.16em] uppercase text-ink-dim mb-2.5">User segments</h2>
-      <div className="panel overflow-hidden">
+      <div className="panel overflow-x-auto">
         <table className="w-full text-[0.82rem]">
           <thead>
             <tr className="text-left font-mono text-[0.58rem] tracking-wider uppercase text-ink-dim border-b border-line">
@@ -187,13 +180,13 @@ export default function Intelligence() {
                 <tr key={s.userId} className="border-b border-line/60 hover:bg-elev/50">
                   <td className="px-4 py-2.5 text-ink">{s.email || s.userId.slice(0, 8)}</td>
                   <td className="px-4 py-2.5">
-                    <span className="font-mono text-[0.62rem] tracking-wider uppercase px-2 py-0.5 rounded" style={{ color: seg.color, background: `${seg.color}1a` }}>
+                    <span className={`font-mono text-[0.62rem] tracking-wider uppercase px-2 py-0.5 rounded whitespace-nowrap ${seg.cls}`}>
                       {seg.label}
                     </span>
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono text-ink-mid">{s.interactions}</td>
                   <td className="px-4 py-2.5 text-ink-mid capitalize">{s.topIntent || '—'}</td>
-                  <td className="px-4 py-2.5 text-right font-mono" style={{ color: sent > 0.15 ? SENTIMENT_COLORS.positive : sent < -0.15 ? SENTIMENT_COLORS.negative : SENTIMENT_COLORS.neutral }}>
+                  <td className={`px-4 py-2.5 text-right font-mono ${sent > 0.15 ? 'text-positive' : sent < -0.15 ? 'text-danger' : 'text-ink-mid'}`}>
                     {s.avgSentiment === null ? '—' : sent.toFixed(2)}
                   </td>
                   <td className="px-4 py-2.5 text-ink-dim font-mono text-[0.74rem]">{s.lastSeen ? s.lastSeen.slice(0, 10) : '—'}</td>
@@ -209,9 +202,6 @@ export default function Intelligence() {
     </div>
   );
 }
-
-const UP = '#3a9d6b';
-const DOWN = '#c2543f';
 
 /** v1.4.2 — how members rate Pip's answers (👍 / 👎 under each answer). */
 function PipFeedback({ data, error }: { data: AiFeedbackSummary | null; error: string }) {
@@ -232,10 +222,10 @@ function PipFeedback({ data, error }: { data: AiFeedbackSummary | null; error: s
             <div className="flex items-end gap-6 mb-4">
               <div>
                 <div className="font-mono text-[0.58rem] tracking-wider uppercase text-ink-dim mb-1">Helpful</div>
-                <div className="display-serif text-3xl text-ink">{pct(data.up, rated)}%</div>
+                <div className="display-title text-3xl text-ink">{pct(data.up, rated)}%</div>
               </div>
-              <div className="flex items-center gap-1.5 text-[0.82rem] font-mono" style={{ color: UP }}><ThumbsUp size={13} /> {data.up}</div>
-              <div className="flex items-center gap-1.5 text-[0.82rem] font-mono" style={{ color: DOWN }}><ThumbsDown size={13} /> {data.down}</div>
+              <div className="flex items-center gap-1.5 text-[0.82rem] font-mono text-positive"><ThumbsUp size={13} /> {data.up}</div>
+              <div className="flex items-center gap-1.5 text-[0.82rem] font-mono text-danger"><ThumbsDown size={13} /> {data.down}</div>
               <div className="text-[0.78rem] text-ink-dim font-mono ml-auto">{data.last30} in 30 days</div>
             </div>
             <div className="space-y-2">
@@ -248,8 +238,8 @@ function PipFeedback({ data, error }: { data: AiFeedbackSummary | null; error: s
                       <span className="text-ink-mid font-mono">👍 {r.up} · 👎 {r.down}</span>
                     </div>
                     <div className="flex h-2 rounded-full bg-elev overflow-hidden">
-                      <div style={{ width: `${pct(r.up, n)}%`, background: UP }} />
-                      <div style={{ width: `${pct(r.down, n)}%`, background: DOWN }} />
+                      <div className="bg-positive" style={{ width: `${pct(r.up, n)}%` }} />
+                      <div className="bg-danger" style={{ width: `${pct(r.down, n)}%` }} />
                     </div>
                   </div>
                 );
@@ -271,7 +261,7 @@ function PipFeedback({ data, error }: { data: AiFeedbackSummary | null; error: s
                 {data.recent.slice(0, 12).map((r, i) => (
                   <tr key={`${r.at}-${i}`} className="border-b border-line/60">
                     <td className="px-4 py-2 text-ink-dim font-mono text-[0.72rem]">{r.at.slice(0, 16).replace('T', ' ')}</td>
-                    <td className="px-4 py-2" style={{ color: r.rating === 1 ? UP : DOWN }}>
+                    <td className={`px-4 py-2 ${r.rating === 1 ? 'text-positive' : 'text-danger'}`}>
                       {r.rating === 1 ? <ThumbsUp size={13} aria-label="Helpful" /> : <ThumbsDown size={13} aria-label="Not helpful" />}
                     </td>
                     <td className="px-4 py-2 text-ink-mid capitalize">{r.intent || '—'}</td>
@@ -297,7 +287,7 @@ function Kpi({ label, value, loading, suffix, icon: Icon }: {
       <div className="flex items-center gap-1.5 font-mono text-[0.58rem] tracking-wider uppercase text-ink-dim mb-1.5">
         {Icon && <Icon size={11} />} {label}
       </div>
-      <div className="display-serif text-3xl text-ink">
+      <div className="display-title text-3xl text-ink">
         {loading ? '…' : (value ?? '—')}{!loading && value !== undefined && suffix ? suffix : ''}
       </div>
     </div>

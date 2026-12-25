@@ -8,6 +8,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { useAdminStore } from '../store';
 import { isCloudEnabled, supabase } from '../lib/supabase';
+import Brand from './Brand';
 import { signIn, signInWithGoogle, signOut, fetchMyAdminRole } from '../lib/auth';
 
 export default function AuthGate({ children }: { children: ReactNode }) {
@@ -60,7 +61,7 @@ function Loading() {
   return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="text-center">
-        <div className="display-serif text-3xl text-claude mb-2">Vyact Admin</div>
+        <div className="mb-3"><Brand stacked sub="Admin console" /></div>
         <div className="font-mono text-[0.65rem] tracking-[0.18em] uppercase text-ink-dim">Checking session…</div>
       </div>
     </div>
@@ -71,7 +72,7 @@ function ConfigError() {
   return (
     <div className="min-h-screen flex items-center justify-center px-6">
       <div className="max-w-md panel p-6 text-center">
-        <div className="display-serif text-2xl text-danger mb-2">Cloud not configured</div>
+        <div className="display-title text-2xl text-danger mb-2">Cloud not configured</div>
         <p className="text-ink-mid text-sm">
           Set <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
           <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in <code className="font-mono">admin/.env.local</code> and rebuild.
@@ -98,10 +99,7 @@ function SignInPage() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
-        <div className="text-center mb-7">
-          <div className="display-serif text-3xl text-claude leading-none">Vyact</div>
-          <div className="font-mono text-[0.6rem] tracking-[0.2em] uppercase text-ink-dim mt-1.5">Vyact Admin Console · v{__APP_VERSION__}</div>
-        </div>
+        <div className="mb-7"><Brand stacked sub={`Admin console · v${__APP_VERSION__}`} /></div>
         <div className="panel p-6 mb-3">
           <button type="button" disabled={submitting}
             onClick={async () => {
@@ -123,16 +121,16 @@ function SignInPage() {
           <div>
             <label className="font-mono text-[0.58rem] tracking-[0.14em] uppercase text-ink-mid mb-1.5 block">Email</label>
             <input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoFocus
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-accent" />
           </div>
           <div>
             <label className="font-mono text-[0.58rem] tracking-[0.14em] uppercase text-ink-mid mb-1.5 block">Password</label>
             <input type="password" value={password} onChange={e => setPassword(e.target.value)} required
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-accent" />
           </div>
           {error && <div className="text-danger text-[0.78rem]">{error}</div>}
           <button type="submit" disabled={submitting}
-            className="w-full bg-claude text-white font-mono uppercase tracking-wider text-[0.7rem] py-2.5 rounded-md hover:bg-claude-2 transition disabled:opacity-50">
+            className="w-full bg-accent-fill text-accent-ink font-semibold text-[0.86rem] py-2.5 rounded-md hover:brightness-105 transition disabled:opacity-50">
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
@@ -149,7 +147,7 @@ function NotAuthorized({ email }: { email: string }) {
   return (
     <div className="min-h-screen flex items-center justify-center px-6">
       <div className="max-w-md panel p-6 text-center">
-        <div className="display-serif text-2xl text-warn mb-2">Not an admin</div>
+        <div className="display-title text-2xl text-warn mb-2">Not an admin</div>
         <p className="text-ink-mid text-sm mb-3">
           You are signed in as <strong className="text-ink">{email}</strong> but no admin role is granted.
         </p>

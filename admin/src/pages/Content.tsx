@@ -18,7 +18,7 @@ import type { Article, ContentStatus } from '../types';
 
 const FORMAT_COLOR: Record<ContentFormat, string> = {
   article:  'bg-info/10 text-info',
-  card:     'bg-claude/10 text-claude',
+  card:     'bg-accent/10 text-accent-text',
   external: 'bg-warn/10 text-warn',
 };
 
@@ -33,9 +33,9 @@ const TOPIC_COLOR: Record<Article['topic'], string> = {
   debt:       'bg-danger/10 text-danger',
   tax:        'bg-info/10 text-info',
   investment: 'bg-warn/10 text-warn',
-  budgeting:  'bg-claude/10 text-claude',
+  budgeting:  'bg-accent/10 text-accent-text',
   savings:    'bg-positive/10 text-positive',
-  retirement: 'bg-tan/30 text-ink',
+  retirement: 'bg-fore/10 text-fore',
 };
 
 const TOPICS: Article['topic'][] = ['debt','tax','investment','budgeting','savings','retirement'];
@@ -99,7 +99,7 @@ export default function Content() {
     <div>
       <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
         <div>
-          <h1 className="display-serif text-3xl text-ink mb-1">Content</h1>
+          <h1 className="display-title text-3xl text-ink mb-1">Content</h1>
           <p className="text-ink-mid text-[0.92rem]">
             {counts.total} items · {counts.cards} cards · {counts.published} published · live in the consumer Insights hub
           </p>
@@ -114,7 +114,7 @@ export default function Content() {
             <Link2 size={14} /> External
           </button>
           <button onClick={() => openNew('card')}
-            className="bg-claude text-white px-4 py-2 rounded-md font-medium text-[0.86rem] hover:bg-claude-2 transition flex items-center gap-1.5">
+            className="bg-accent-fill text-accent-ink px-4 py-2 rounded-md font-medium text-[0.86rem] hover:brightness-105 transition flex items-center gap-1.5">
             <Plus size={14} /> New Card
           </button>
         </div>
@@ -133,20 +133,20 @@ export default function Content() {
         <Metric label="Drafts"     value={counts.draft} />
       </div>
 
-      <div className="flex gap-2 mb-3">
+      <div className="flex flex-wrap gap-2 mb-3">
         {(['all','draft','review','published','archived'] as const).map(s => (
           <button key={s}
             onClick={() => setStatusFilter(s)}
             className={`font-mono text-[0.6rem] tracking-[0.12em] uppercase px-3 py-1.5 rounded-md border transition ${
               statusFilter === s
-                ? 'bg-claude text-white border-claude'
+                ? 'bg-accent-fill text-accent-ink border-accent'
                 : 'bg-surface border-line text-ink-mid hover:border-line2 hover:text-ink'
             }`}>{s}</button>
         ))}
       </div>
 
       <div className="panel overflow-hidden">
-        <div className="grid grid-cols-[3fr_1fr_1fr_1fr_120px] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
+        <div className="hidden md:grid grid-cols-[3fr_1fr_1fr_1fr_120px] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
           <div>Title</div><div>Topic</div><div>Status</div><div>Author</div><div className="text-right">Actions</div>
         </div>
         <div className="divide-y divide-line">
@@ -157,8 +157,8 @@ export default function Content() {
             </div>
           )}
           {filtered.map(a => (
-            <div key={a.id} className="grid grid-cols-[3fr_1fr_1fr_1fr_120px] gap-3 px-4 py-3 row-hover items-center">
-              <div className="min-w-0">
+            <div key={a.id} className="grid grid-cols-2 md:grid-cols-[3fr_1fr_1fr_1fr_120px] gap-3 px-4 py-3 row-hover items-start md:items-center">
+              <div className="min-w-0 col-span-2 md:col-span-1">
                 <div className="flex items-center gap-2 mb-0.5">
                   <span className="text-base shrink-0">{a.coverEmoji}</span>
                   <span className="text-[0.86rem] font-semibold text-ink truncate">{a.title}</span>
@@ -169,13 +169,13 @@ export default function Content() {
                   )}
                   {a.infographicUrl && (
                     <span title={`Infographic uploaded${a.infographicUpdatedAt ? ` · ${new Date(a.infographicUpdatedAt).toLocaleDateString()}` : ''}`}>
-                      <ImageIcon size={14} className="text-claude shrink-0" />
+                      <ImageIcon size={14} className="text-accent-text shrink-0" />
                     </span>
                   )}
                 </div>
                 <div className="font-mono text-[0.6rem] text-ink-dim truncate">{a.slug}</div>
               </div>
-              <div className="flex flex-col gap-1 items-start">
+              <div className="cell flex flex-col gap-1 items-start" data-label="Topic">
                 <span className={`inline-block px-2 py-0.5 rounded-pill font-mono text-[0.55rem] tracking-wider uppercase ${FORMAT_COLOR[a.format]}`}>
                   {a.format}
                 </span>
@@ -183,25 +183,25 @@ export default function Content() {
                   {a.format === 'card' && a.category ? a.category : a.topic}
                 </span>
               </div>
-              <div>
+              <div className="cell" data-label="Status">
                 <span className={`inline-block px-2 py-0.5 rounded-pill font-mono text-[0.55rem] tracking-wider uppercase ${STATUS_COLOR[a.status]}`}>
                   {a.status}
                 </span>
               </div>
-              <div className="font-mono text-[0.78rem] text-ink-mid truncate">{a.author}</div>
+              <div className="cell font-mono text-[0.78rem] text-ink-mid truncate" data-label="Author">{a.author}</div>
               <div className="flex items-center gap-1 justify-end">
                 <button onClick={() => openEdit(a)}
-                  className="p-1.5 text-ink-mid hover:text-claude" title="Edit">
+                  className="p-3 md:p-1.5 text-ink-mid hover:text-accent-text" title="Edit">
                   <FileText size={13} />
                 </button>
                 {a.status === 'published' && (
                   <a href={`/insights/${a.slug}`} target="_blank" rel="noreferrer"
-                    className="p-1.5 text-ink-mid hover:text-claude" title="Preview on consumer app">
+                    className="p-3 md:p-1.5 text-ink-mid hover:text-accent-text" title="Preview on consumer app">
                     <Eye size={13} />
                   </a>
                 )}
                 <button onClick={() => handleDelete(a)}
-                  className="p-1.5 text-ink-mid hover:text-danger" title="Delete">
+                  className="p-3 md:p-1.5 text-ink-mid hover:text-danger" title="Delete">
                   <Trash2 size={13} />
                 </button>
               </div>
@@ -248,7 +248,7 @@ function Metric({ label, value, tone }: { label: string; value: number; tone?: '
   return (
     <div className="panel p-4">
       <div className="mono-label mb-1.5">{label}</div>
-      <div className={`display-serif text-[1.6rem] leading-none ${cls}`}>{value}</div>
+      <div className={`display-title text-[1.6rem] leading-none ${cls}`}>{value}</div>
     </div>
   );
 }
@@ -311,47 +311,47 @@ function ArticleFormModal({ initial, authorName, onClose, onSaved }: FormProps) 
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="bg-surface border border-line2 rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2">
         <div className="flex justify-between items-center px-5 py-4 border-b border-line">
-          <h3 className="display-serif text-xl text-ink">{initial ? 'Edit article' : 'New article'}</h3>
+          <h3 className="display-title text-xl text-ink">{initial ? 'Edit article' : 'New article'}</h3>
           <button onClick={onClose} className="text-ink-dim hover:text-ink p-1">✕</button>
         </div>
         <div className="p-5 space-y-3">
           <FormField label="Title">
             <input value={title}
               onChange={e => { setTitle(e.target.value); if (!initial) setSlug(slugify(e.target.value)); }}
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-accent" />
           </FormField>
           <FormField label="Slug" hint="auto-generated from title; you can edit">
             <input value={slug} onChange={e => setSlug(slugify(e.target.value))}
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] font-mono outline-hidden focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] font-mono outline-hidden focus:border-accent" />
           </FormField>
           <FormField label="Summary" hint="1 sentence shown on the consumer card">
             <textarea value={summary} onChange={e => setSummary(e.target.value)} rows={2}
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-accent" />
           </FormField>
           <FormField label="Body">
             <textarea value={body} onChange={e => setBody(e.target.value)} rows={8}
-              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] leading-relaxed outline-hidden focus:border-claude" />
+              className="w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] leading-relaxed outline-hidden focus:border-accent" />
           </FormField>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <FormField label="Topic">
               <select value={topic} onChange={e => setTopic(e.target.value as Article['topic'])}
-                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-hidden focus:border-claude">
+                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-hidden focus:border-accent">
                 {TOPICS.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </FormField>
             <FormField label="Status">
               <select value={status} onChange={e => setStatus(e.target.value as ContentStatus)}
-                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-hidden focus:border-claude">
+                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-hidden focus:border-accent">
                 {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </FormField>
             <FormField label="Read mins">
               <input type="number" min="1" max="60" value={readMin} onChange={e => setReadMin(e.target.value)}
-                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-hidden focus:border-claude" />
+                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.84rem] outline-hidden focus:border-accent" />
             </FormField>
             <FormField label="Cover emoji">
               <input value={emoji} onChange={e => setEmoji(e.target.value.slice(0, 4))} maxLength={4}
-                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.86rem] text-center outline-hidden focus:border-claude" />
+                className="w-full bg-elev border border-line rounded-md px-2 py-2 text-[0.86rem] text-center outline-hidden focus:border-accent" />
             </FormField>
           </div>
           <VideoUrlField value={videoUrl} onChange={setVideoUrl} updatedAt={initial?.videoUpdatedAt ?? null} />
@@ -365,7 +365,7 @@ function ArticleFormModal({ initial, authorName, onClose, onSaved }: FormProps) 
             Cancel
           </button>
           <button onClick={save} disabled={saving}
-            className="bg-claude text-white px-4 py-2 rounded-md font-medium text-[0.86rem] hover:bg-claude-2 disabled:opacity-50 transition">
+            className="bg-accent-fill text-accent-ink px-4 py-2 rounded-md font-medium text-[0.86rem] hover:brightness-105 disabled:opacity-50 transition">
             {saving ? 'Saving…' : initial ? 'Update' : 'Create'}
           </button>
         </div>
@@ -638,8 +638,8 @@ function ExternalFormModal({ initial, authorName, onClose, onSaved }: FormProps)
 }
 
 // ── Shared modal chrome ──────────────────────────────────────────────────────
-const inp = 'w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-claude';
-const inpSm = 'w-full bg-elev border border-line rounded-md px-2 py-1.5 text-[0.8rem] outline-hidden focus:border-claude';
+const inp = 'w-full bg-elev border border-line rounded-md px-3 py-2 text-[0.86rem] outline-hidden focus:border-accent';
+const inpSm = 'w-full bg-elev border border-line rounded-md px-2 py-1.5 text-[0.8rem] outline-hidden focus:border-accent';
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
@@ -648,7 +648,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="bg-surface border border-line2 rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2">
         <div className="flex justify-between items-center px-5 py-4 border-b border-line">
-          <h3 className="display-serif text-xl text-ink">{title}</h3>
+          <h3 className="display-title text-xl text-ink">{title}</h3>
           <button onClick={onClose} className="text-ink-dim hover:text-ink p-1">✕</button>
         </div>
         <div className="p-5">{children}</div>
@@ -661,7 +661,7 @@ function ModalActions({ saving, onClose, onSave, editing }: { saving: boolean; o
   return (
     <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-line">
       <button onClick={onClose} className="font-mono text-[0.62rem] tracking-wider uppercase px-3 py-2 border border-line rounded-md hover:bg-elev transition">Cancel</button>
-      <button onClick={onSave} disabled={saving} className="bg-claude text-white px-4 py-2 rounded-md font-medium text-[0.86rem] hover:bg-claude-2 disabled:opacity-50 transition">
+      <button onClick={onSave} disabled={saving} className="bg-accent-fill text-accent-ink px-4 py-2 rounded-md font-medium text-[0.86rem] hover:brightness-105 disabled:opacity-50 transition">
         {saving ? 'Saving…' : editing ? 'Update' : 'Create'}
       </button>
     </div>

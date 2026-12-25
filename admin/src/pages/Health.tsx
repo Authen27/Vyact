@@ -44,7 +44,7 @@ export default function Health() {
     <div>
       <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
         <div>
-          <h1 className="display-serif text-3xl text-ink mb-1">Health</h1>
+          <h1 className="display-title text-3xl text-ink mb-1">Health</h1>
           <p className="text-ink-mid text-[0.92rem]">
             {loading ? 'Checking the scheduled jobs…' : problems ? `${problems} of ${rows.length} scheduled jobs need a look` : `All ${rows.length} scheduled jobs are running`}
           </p>
@@ -56,7 +56,7 @@ export default function Health() {
       </div>
       {error && <div className="panel p-4 mb-4 border-danger/30 text-danger text-sm">{error}</div>}
       <div className="panel overflow-hidden">
-        <div className="grid grid-cols-[2fr_1fr_1fr_90px_1.6fr] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
+        <div className="hidden md:grid grid-cols-[2fr_1fr_1fr_90px_1.6fr] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
           <div>Job</div><div>Runs</div><div>Last run</div><div>Result</div><div>Problem</div>
         </div>
         <div className="divide-y divide-line">
@@ -64,18 +64,18 @@ export default function Health() {
           {!loading && rows.map(r => (
             <Fragment key={r.job}>
               <button type="button" onClick={() => setOpen(open === r.job ? null : r.job)} aria-expanded={open === r.job}
-                className="w-full text-left grid grid-cols-[2fr_1fr_1fr_90px_1.6fr] gap-3 px-4 py-3 row-hover items-start">
-                <div>
+                className="w-full text-left grid grid-cols-2 md:grid-cols-[2fr_1fr_1fr_90px_1.6fr] gap-3 px-4 py-3 row-hover items-start">
+                <div className="col-span-2 md:col-span-1">
                   <div className="text-[0.84rem] font-semibold text-ink">{jobLabel(r.job)}</div>
                   <div className="font-mono text-[0.66rem] text-ink-dim">{r.job}</div>
                 </div>
-                <div className="text-[0.78rem] text-ink-mid">
+                <div className="cell text-[0.78rem] text-ink-mid" data-label="Runs">
                   {everyLabel(r.every_minutes)}<br />
                   <span className="font-mono text-[0.66rem] text-ink-dim">{r.runs_24h} in 24 h{r.failed_24h ? ` · ${r.failed_24h} failed` : ''}</span>
                 </div>
-                <div className="font-mono text-[0.7rem] text-ink-mid">{agoLabel(r.last_started_at)}</div>
-                <div><StatusPill status={r.last_status} /></div>
-                <div className="text-[0.78rem] wrap-break-word">
+                <div className="cell font-mono text-[0.7rem] text-ink-mid" data-label="Last run">{agoLabel(r.last_started_at)}</div>
+                <div className="cell" data-label="Result"><StatusPill status={r.last_status} /></div>
+                <div className="cell col-span-2 md:col-span-1 text-[0.78rem] wrap-break-word" data-label={r.problem ? 'Problem' : 'Last result'}>
                   {r.problem
                     ? <span className="text-danger">{problemLabel(r.problem)}{r.last_error ? `: ${r.last_error}` : ''}</span>
                     : <span className="text-ink-dim">{summaryText(r.last_summary)}</span>}
@@ -109,10 +109,10 @@ function RecentRuns({ job }: { job: string }) {
       {!error && !runs && <div className="text-ink-mid text-sm">Loading runs…</div>}
       {runs && runs.length === 0 && <div className="text-ink-dim text-sm">No runs recorded yet.</div>}
       {runs && runs.map(run => (
-        <div key={run.id} className="grid grid-cols-[160px_90px_1fr] gap-3 py-1.5 items-start">
+        <div key={run.id} className="grid grid-cols-[1fr_auto] md:grid-cols-[160px_90px_1fr] gap-x-3 gap-y-1 py-1.5 items-start">
           <div className="font-mono text-[0.68rem] text-ink-mid">{run.started_at.replace('T', ' ').slice(0, 19)}</div>
           <div><StatusPill status={run.status} /></div>
-          <div className="text-[0.76rem] text-ink-mid wrap-break-word">{run.error ? `${run.error} · ` : ''}{summaryText(run.summary)}</div>
+          <div className="col-span-2 md:col-span-1 text-[0.76rem] text-ink-mid wrap-break-word">{run.error ? `${run.error} · ` : ''}{summaryText(run.summary)}</div>
         </div>
       ))}
     </div>

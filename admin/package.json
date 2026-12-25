@@ -1,12 +1,12 @@
 {
   "name": "vyact-admin",
   "private": true,
-  "version": "1.6.3",
+  "version": "1.7.0",
   "type": "module",
   "engines": {
     "node": "22.x"
   },
-  "description": "Vyact Admin Backend — Claude native theme · Super/Roles/Content + NorthStar Analytics",
+  "description": "Vyact Admin: the staff console for people, households, content and operations",
   "scripts": {
     "dev": "vite --port 5174",
     "build": "tsc -b && vite build && node scripts/assert-no-sourcemaps.mjs",

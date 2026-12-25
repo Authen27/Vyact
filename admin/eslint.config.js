@@ -1,4 +1,4 @@
-// FinFlow admin — ESLint flat config.
+// Vyact admin — ESLint flat config.
 // First real linter for the privileged admin app (the old `lint` script was only
 // `tsc --noEmit`, preserved as `npm run typecheck`). Mirrors the consumer config.
 // Genuine-bug rules are errors; pre-existing stylistic/debt findings are warnings

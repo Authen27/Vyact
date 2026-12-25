@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Sun, Moon, Database, Mail, Webhook, Shield, KeyRound } from 'lucide-react';
+import { Sun, Moon, Database, Mail, Shield, KeyRound } from 'lucide-react';
 import { useAdminStore } from '../store';
 import { supabase, SUPABASE_URL } from '../lib/supabase';
 import { pingDatabase, projectRefOf, type DbStatus } from '../lib/dbStatus';
@@ -15,14 +15,14 @@ export default function Settings() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="display-serif text-3xl text-ink mb-1">Settings</h1>
+        <h1 className="display-title text-3xl text-ink mb-1">Settings</h1>
         <p className="text-ink-mid text-[0.92rem]">System configuration · Integrations · Admin preferences</p>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-3">
         {/* Appearance */}
         <Section title="Appearance">
-          <Row label="Theme" hint="Light Claude · default. Dark for low-light power users.">
+          <Row label="Theme" hint="Light is the default. Dark is easier on the eyes in low light.">
             <button onClick={toggleDark} className="px-3 py-2 bg-elev border border-line rounded-md text-[0.84rem] text-ink hover:bg-sunken transition flex items-center gap-2">
               {dark ? <><Sun size={14} /> Switch to Light</> : <><Moon size={14} /> Switch to Dark</>}
             </button>
@@ -45,15 +45,14 @@ export default function Settings() {
         <Section title="Integrations">
           {/* W8c (ADM-12): nothing here is checked, so nothing claims "connected" (GA4's row did). */}
           <Row label="Stripe" hint="Subscription, refunds, dunning."><Status state="pending" label="Not connected" icon={<KeyRound size={12} />} /></Row>
-          <Row label="PostHog" hint="Product analytics, cohort retention."><Status state="pending" label="Not connected" icon={<KeyRound size={12} />} /></Row>
-          <Row label="Intercom" hint="Customer support inbox + NPS."><Status state="pending" label="Not connected" icon={<KeyRound size={12} />} /></Row>
-          <Row label="Sentry" hint="Error monitoring."><Status state="pending" label="Not connected" icon={<KeyRound size={12} />} /></Row>
+          {/* Error reports are built but inert until VITE_SENTRY_DSN has a value (react/.env.production). A test
+              compares this row with that file. */}
+          <Row label="Sentry" hint="Error reports from the live app. Built, but its key is not set yet, so crashes are not reported."><Status state="pending" label="Not set up" icon={<KeyRound size={12} />} /></Row>
         </Section>
 
         {/* Email */}
-        <Section title="Email & Notifications">
-          <Row label="Transactional" hint="Resend · Postmark · SES (configurable)."><Status state="pending" label="SES (planned)" icon={<Mail size={12} />} /></Row>
-          <Row label="Webhooks" hint="Outbound webhooks for partner systems."><Status state="pending" label="0 endpoints" icon={<Webhook size={12} />} /></Row>
+        <Section title="Email">
+          <Row label="Sign-in emails" hint="Codes and links go through Resend from support@vyact.app. Delivery is not checked here: look in Resend."><Status state="info" label="Resend" icon={<Mail size={12} />} /></Row>
         </Section>
 
         {/* Security — audit 7.4: these show CONFIGURED INTENT, not verified
@@ -62,12 +61,12 @@ export default function Settings() {
         <Section title="Security">
           {/* Owner decision (2026-10-06, audit D23): no two-factor authentication for the
               consumer app or admin. Say so instead of promising it. */}
-          <Row label="Admin MFA" hint="Not used (owner decision, Oct 2026): admin sign-in is password-only. Keep admin passwords unique and long."><Status state="pending" label="Not used" icon={<Shield size={12} />} /></Row>
+          <Row label="Admin MFA" hint="Not used (owner decision, Oct 2026): staff sign in with Google or a password. Keep passwords unique and long."><Status state="pending" label="Not used" icon={<Shield size={12} />} /></Row>
           <Row label="Session timeout" hint="Target auto sign-out after inactivity. Not yet enforced by the server.">
-            <code className="font-mono text-[0.78rem] text-amber-600 bg-elev px-2 py-1 rounded">30 min (planned)</code>
+            <code className="font-mono text-[0.78rem] text-warn bg-elev px-2 py-1 rounded">30 min (planned)</code>
           </Row>
           <Row label="Audit retention" hint="Target retention for audit log entries. Not yet enforced by a lifecycle rule.">
-            <code className="font-mono text-[0.78rem] text-amber-600 bg-elev px-2 py-1 rounded">7 years (planned)</code>
+            <code className="font-mono text-[0.78rem] text-warn bg-elev px-2 py-1 rounded">7 years (planned)</code>
           </Row>
         </Section>
       </div>
@@ -83,7 +82,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <div className="panel">
       <div className="px-4 py-3 border-b border-line">
-        <h2 className="display-serif text-lg text-ink">{title}</h2>
+        <h2 className="display-title text-lg text-ink">{title}</h2>
       </div>
       <div className="divide-y divide-line">
         {children}
@@ -104,9 +103,10 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   );
 }
 
-function Status({ state, label, icon }: { state: 'connected' | 'pending' | 'error'; label: string; icon: React.ReactNode }) {
+function Status({ state, label, icon }: { state: 'connected' | 'pending' | 'error' | 'info'; label: string; icon: React.ReactNode }) {
   const cls = state === 'connected' ? 'bg-positive/15 text-positive border-positive/30'
-    : state === 'error' ? 'bg-danger/10 text-danger border-danger/30' : 'bg-warn/10 text-warn border-warn/30';
+    : state === 'error' ? 'bg-danger/10 text-danger border-danger/30'
+    : state === 'info' ? 'bg-info/10 text-info border-info/30' : 'bg-warn/10 text-warn border-warn/30';
   return (
     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill font-mono text-[0.62rem] tracking-wider border ${cls}`}>
       {icon} {label}

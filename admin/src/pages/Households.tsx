@@ -12,7 +12,7 @@ import Pager from '../components/Pager';
 
 // W8c (audit INT-CON-06): today's four types (couple added; retired multi_biz/shared are normalised).
 const TYPE_COLOR: Record<AdminHouseholdRow['type'], string> = {
-  personal:  'bg-claude/10 text-claude',
+  personal:  'bg-accent/10 text-accent-text',
   couple:    'bg-info/15 text-info',
   family:    'bg-positive/15 text-positive',
   business:  'bg-warn/15 text-warn',
@@ -57,7 +57,7 @@ export default function Households() {
     <div>
       <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
         <div>
-          <h1 className="display-serif text-3xl text-ink mb-1">Households</h1>
+          <h1 className="display-title text-3xl text-ink mb-1">Households</h1>
           <p className="text-ink-mid text-[0.92rem]">
             {hh ? `${counts.total} households · ${counts.multi} multi-member · live from production` : 'Live from production'}
           </p>
@@ -100,11 +100,11 @@ export default function Households() {
               <div className="grid grid-cols-2 gap-2 mt-3">
                 <div>
                   <div className="mono-label mb-0.5">Members</div>
-                  <div className="display-serif text-[1.3rem] leading-none text-ink">{h.member_count}</div>
+                  <div className="display-title text-[1.3rem] leading-none text-ink">{h.member_count}</div>
                 </div>
                 <div>
                   <div className="mono-label mb-0.5">Currency</div>
-                  <div className="display-serif text-[1.3rem] leading-none text-ink">{h.base_currency}</div>
+                  <div className="display-title text-[1.3rem] leading-none text-ink">{h.base_currency}</div>
                 </div>
               </div>
               <div className="mt-3 pt-3 border-t border-line font-mono text-[0.62rem] text-ink-dim">
@@ -129,7 +129,7 @@ function Metric({ label, value, tone }: { label: string; value: number | undefin
   return (
     <div className="panel p-4">
       <div className="mono-label mb-1.5">{label}</div>
-      <div className={`display-serif text-[1.6rem] leading-none ${cls}`}>{value ?? '—'}</div>
+      <div className={`display-title text-[1.6rem] leading-none ${cls}`}>{value ?? '—'}</div>
     </div>
   );
 }

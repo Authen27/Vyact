@@ -8,6 +8,7 @@ import {
 import { useAdminStore } from '../store';
 import { signOut } from '../lib/auth';
 import { canAccessPage } from '../lib/permissions';
+import Brand from './Brand';
 import type { AdminRole } from '../types';
 
 const NAV = [
@@ -47,7 +48,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         className={({ isActive }) =>
           `flex items-center gap-3 px-5 py-2.5 text-[0.86rem] font-medium border-l-2 transition ${
             isActive
-              ? 'text-claude bg-claude/10 border-l-claude'
+              ? 'text-accent-text bg-accent/10 border-l-accent'
               : 'text-ink-mid border-l-transparent hover:text-ink hover:bg-sunken'
           }`
         }
@@ -62,28 +63,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       {/* Sidebar */}
       <aside className="hidden lg:flex flex-col w-60 bg-surface border-r border-line">
         <div className="px-5 py-5 border-b border-line">
-          <Link to="/" className="flex items-center gap-2.5">
-            <svg viewBox="0 0 36 36" width={32} height={32} className="shrink-0">
-              <defs>
-                <radialGradient id="ff-logo-grad" cx="50%" cy="40%" r="60%">
-                  <stop offset="0%" stopColor="#F4B6A8" />
-                  <stop offset="100%" stopColor="#E26D5C" />
-                </radialGradient>
-              </defs>
-              <path d="M18 3 C 27 3, 33 9, 33 18 C 33 27, 27 33, 18 33 C 9 33, 3 27, 3 18 C 3 9, 9 3, 18 3 Z" fill="url(#ff-logo-grad)" stroke="#2A2522" strokeWidth="1.2" />
-              <ellipse cx="13" cy="16" rx="1.4" ry="1.8" fill="#2A2522" />
-              <ellipse cx="23" cy="16" rx="1.4" ry="1.8" fill="#2A2522" />
-              <circle cx="9.5" cy="20" r="1.6" fill="#F4B6A8" opacity="0.8" />
-              <circle cx="26.5" cy="20" r="1.6" fill="#F4B6A8" opacity="0.8" />
-              <path d="M14 22 Q 18 25, 22 22" stroke="#2A2522" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-              <path d="M18 3 Q 16 -1, 14 1 Q 17 3, 18 3 Z" fill="#85A88A" stroke="#2A2522" strokeWidth="0.8" />
-            </svg>
-            <div>
-              <div className="text-lg leading-none" style={{ fontFamily: 'var(--ff-serif, Georgia)', fontWeight: 500, letterSpacing: '-0.015em' }}>
-                Vy<span style={{ fontStyle: 'italic', color: '#E26D5C' }}>act</span>
-              </div>
-                <div className="font-mono text-[0.55rem] tracking-[0.18em] uppercase text-ink-dim mt-0.5">Admin · v{__APP_VERSION__}</div>
-            </div>
+          <Link to="/" aria-label="Vyact Admin, home">
+            <Brand sub={`Admin · v${__APP_VERSION__}`} />
           </Link>
         </div>
 
@@ -114,7 +95,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                   <button
                     key={r}
                     onClick={() => { setRole(r); setRoleMenuOpen(false); }}
-                    className={`w-full text-left px-3 py-2 text-[0.84rem] capitalize hover:bg-sunken ${role === r ? 'text-claude font-semibold' : 'text-ink'}`}
+                    className={`w-full text-left px-3 py-2 text-[0.84rem] capitalize hover:bg-sunken ${role === r ? 'text-accent-text font-semibold' : 'text-ink'}`}
                   >
                     {r} Admin
                   </button>
@@ -143,10 +124,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileNavOpen(false)} />
           <aside className="absolute left-0 top-0 bottom-0 w-64 bg-surface border-r border-line flex flex-col shadow-2">
             <div className="px-5 py-4 border-b border-line flex items-center justify-between">
-              <div className="text-lg leading-none" style={{ fontFamily: 'var(--ff-serif, Georgia)', fontWeight: 500, letterSpacing: '-0.015em' }}>
-                Vy<span style={{ fontStyle: 'italic', color: '#E26D5C' }}>act</span>
-                <span className="font-mono text-[0.5rem] tracking-[0.16em] uppercase text-ink-dim ml-2">Admin</span>
-              </div>
+              <Brand sub={`Admin · v${__APP_VERSION__}`} />
               <button onClick={() => setMobileNavOpen(false)} aria-label="Close menu" className="text-ink-mid hover:text-ink">
                 <X size={18} />
               </button>
@@ -184,7 +162,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search users, households, articles…"
-              className="w-full bg-elev border border-line rounded-md pl-8 pr-3 py-1.5 outline-hidden focus:border-claude text-[0.84rem]"
+              className="w-full bg-elev border border-line rounded-md pl-8 pr-3 py-1.5 outline-hidden focus:border-accent text-[0.84rem]"
             />
           </div>
             <div className="hidden sm:block font-mono text-[0.6rem] tracking-[0.14em] uppercase text-ink-dim">

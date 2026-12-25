@@ -23,8 +23,8 @@ const ICONS: Record<string, LucideIcon> = {
   Tag, Tags, Target, TrendingDown, Umbrella, UserCheck, Users, Wallet, Wind, Zap,
 };
 
-const SEG_BG = ['bg-claude', 'bg-positive', 'bg-warn', 'bg-info', 'bg-danger'];
-const SEG_TEXT = ['text-claude', 'text-positive', 'text-warn', 'text-info', 'text-danger'];
+const SEG_BG = ['bg-accent', 'bg-positive', 'bg-warn', 'bg-info', 'bg-danger'];
+const SEG_TEXT = ['text-accent-text', 'text-positive', 'text-warn', 'text-info', 'text-danger'];
 
 export default function CardVisualPreview({ kind, ref_, className = '' }: {
   kind: VisualKind | null; ref_: unknown; className?: string;
@@ -53,8 +53,8 @@ function render(kind: VisualKind | null, ref_: any) {
 function IconHero({ name }: { name?: string }) {
   const Icon = (name && ICONS[name]) || Sparkles;
   return (
-    <span className="flex items-center justify-center w-14 h-14 rounded-full bg-claude/10">
-      <Icon size={26} strokeWidth={1.6} className="text-claude" />
+    <span className="flex items-center justify-center w-14 h-14 rounded-full bg-accent/10">
+      <Icon size={26} strokeWidth={1.6} className="text-accent-text" />
     </span>
   );
 }
@@ -72,7 +72,7 @@ function Arc({ pct, label }: { pct: number; label?: string }) {
   const p = Math.max(0, Math.min(100, Number(pct) || 0));
   const r = 28, c = 2 * Math.PI * r;
   return (
-    <div className="flex flex-col items-center justify-center text-claude">
+    <div className="flex flex-col items-center justify-center text-accent-text">
       <svg width="74" height="74" viewBox="0 0 74 74">
         <circle cx="37" cy="37" r={r} fill="none" className="text-line" stroke="currentColor" strokeWidth="7" opacity="0.3" />
         <circle cx="37" cy="37" r={r} fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round"
