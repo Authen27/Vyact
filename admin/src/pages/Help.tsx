@@ -16,7 +16,7 @@ interface Section {
 const SECTIONS: Section[] = [
   // ─── Onboarding ──────────────────────────────────────────────
   { q: 'How do I get admin access?', audience: ['super','roles','content'],
-    a: 'Admin access is granted server-side via the public.admin_roles table. A Super Admin must add your user id with the appropriate role (super / roles / content). Sign in with the same email/password as the consumer app — your role is loaded automatically on sign-in.' },
+    a: 'Admin access is granted server-side via the public.admin_roles table. A Super Admin must add your user id with the appropriate role (super / roles / content). Sign in with Google or with your Vyact email and password, whichever you use in the app. Your role is loaded automatically on sign-in.' },
   { q: 'What are the three role tiers?', audience: ['super','roles','content'],
     a: 'Super Admin sees everything and changes staff roles. Roles Admin opens the Dashboard, Users, Households and the household Audit Log. Content Admin opens Content and AI Intelligence and lands on Content. Each page is offered only to the tiers whose data it can read; opening another one returns 403.' },
   { q: 'Why is the role switcher disabled for me?', audience: ['roles','content'],
@@ -32,7 +32,7 @@ const SECTIONS: Section[] = [
 
   // ─── Roles admin ─────────────────────────────────────────────
   { q: 'How do I help a user who can\'t sign in?', audience: ['super','roles'],
-    a: 'Search them in Users. Check status (active/invited/suspended/churned). Confirm email is verified — Settings shows a "Verification pending" pill if not. For password issues, direct them to /auth/reset on the consumer app; never collect or set their password yourself.' },
+    a: 'Search them in Users. Status shows "verified" or "pending". Pending means they have not confirmed their email: ask them to look for the code from support@vyact.app, spam folder included, or to sign up again with the same address. Someone who joined with Google can use Continue with Google and needs no password. For a forgotten password, send them to vyact.app/auth/reset. Never collect or set a password yourself.' },
   { q: 'Can I impersonate a user to debug their account?', audience: ['super','roles'],
     a: 'No, and this is intentional. The admin app does not store or transmit user passwords, and impersonation is disabled. Use their household composition and the household Audit Log to reproduce issues.' },
   { q: 'How do I suspend a problematic account?', audience: ['super','roles'],
@@ -58,7 +58,7 @@ const SECTIONS: Section[] = [
   { q: 'Are the scheduled jobs running?', audience: ['super','roles'],
     a: 'Health lists every scheduled job (bills that post themselves, loan EMIs, push notifications, the WhatsApp messages and retries, retention): when it last ran, how that run ended and how many runs failed in 24 hours. A job that failed on its last run, partly failed twice in a row, or has not run for two of its intervals is marked, and the owner gets one email about it a day while it lasts. Open a row for its last 20 runs: counts and the error only, never a household\'s data.' },
   { q: 'What if I see an error or unexpected behavior?', audience: ['super','roles','content'],
-    a: 'Errors in the consumer app and the server reach Sentry with emails, ids and numbers taken out; engineering reads them there. For something you can see, open the browser console (F12) and capture the error, check Health for a failing job, and report to engineering with the deployment ID from the footer and a screenshot.' },
+    a: 'Do not assume engineering already knows: error reports to Sentry are built, but not set up for the live app yet. Open the browser console (F12) and capture the error, check Health for a failing job, and report to engineering with the version shown under the Vyact logo and a screenshot.' },
 ];
 
 const TIER_LABEL: Record<AdminRole, { label: string; desc: string; emoji: string }> = {
@@ -91,7 +91,7 @@ export default function Help() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="display-serif text-3xl text-ink mb-1">Help &amp; User Manual</h1>
+        <h1 className="display-title text-3xl text-ink mb-1">Help &amp; User Manual</h1>
         <p className="text-ink-mid text-[0.92rem]">
           Guides and references for each admin tier. {SECTIONS.length} topics · searchable
         </p>
@@ -101,11 +101,11 @@ export default function Help() {
       <div className="grid sm:grid-cols-3 gap-3 mb-6">
         {(Object.keys(TIER_LABEL) as AdminRole[]).map(r => (
           <div key={r}
-            className={`panel p-4 ${role === r ? 'border-claude' : ''}`}>
+            className={`panel p-4 ${role === r ? 'border-accent' : ''}`}>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-xl">{TIER_LABEL[r].emoji}</span>
-              <span className="display-serif text-lg text-ink">{TIER_LABEL[r].label}</span>
-              {role === r && <span className="ml-auto font-mono text-[0.55rem] tracking-widest uppercase text-claude">You</span>}
+              <span className="display-title text-lg text-ink">{TIER_LABEL[r].label}</span>
+              {role === r && <span className="ml-auto font-mono text-[0.55rem] tracking-widest uppercase text-accent-text">You</span>}
             </div>
             <p className="text-[0.78rem] text-ink-mid leading-snug">{TIER_LABEL[r].desc}</p>
           </div>
@@ -120,7 +120,7 @@ export default function Help() {
             value={query}
             onChange={e => { setQuery(e.target.value); setOpenIdx(null); }}
             placeholder="Search topics…"
-            className="w-full bg-elev border border-line rounded-md pl-8 pr-3 py-2 text-[0.84rem] outline-hidden focus:border-claude"
+            className="w-full bg-elev border border-line rounded-md pl-8 pr-3 py-2 text-[0.84rem] outline-hidden focus:border-accent"
           />
         </div>
         <div className="flex gap-1.5">
@@ -129,7 +129,7 @@ export default function Help() {
               key={t}
               onClick={() => setFilterTier(t)}
               className={`font-mono text-[0.58rem] tracking-[0.12em] uppercase px-2.5 py-1.5 rounded-md border transition ${
-                filterTier === t ? 'bg-claude text-white border-claude' : 'bg-surface border-line text-ink-mid hover:border-line2 hover:text-ink'
+                filterTier === t ? 'bg-accent-fill text-accent-ink border-accent' : 'bg-surface border-line text-ink-mid hover:border-line2 hover:text-ink'
               }`}
             >{t}</button>
           ))}
@@ -154,7 +154,7 @@ export default function Help() {
                   <div className="flex gap-1">
                     {s.audience.map(a => (
                       <span key={a}
-                        className="font-mono text-[0.52rem] tracking-widest uppercase px-1.5 py-0.5 rounded bg-claude/10 text-claude">
+                        className="font-mono text-[0.52rem] tracking-widest uppercase px-1.5 py-0.5 rounded bg-accent/10 text-accent-text">
                         {a}
                       </span>
                     ))}

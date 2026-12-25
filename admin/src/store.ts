@@ -30,6 +30,12 @@ interface Store {
   setQuery: (q: string) => void;
 }
 
+/** The theme class, and the browser bar's colour to match it (the canvas of each theme). */
+function paintTheme(dark: boolean): void {
+  document.documentElement.classList.toggle('dark', dark);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0F181B' : '#E7EDEC');
+}
+
 const previewRole = (localStorage.getItem('admin_role') as AdminRole) || 'super';
 
 export const useAdminStore = create<Store>((set, get) => ({
@@ -55,7 +61,7 @@ export const useAdminStore = create<Store>((set, get) => ({
   toggleDark: () => set(s => {
     const next = !s.darkMode;
     localStorage.setItem('admin_dark', next ? '1' : '0');
-    document.documentElement.classList.toggle('dark', next);
+    paintTheme(next);
     return { darkMode: next };
   }),
 
@@ -63,7 +69,5 @@ export const useAdminStore = create<Store>((set, get) => ({
   setQuery: (query) => set({ query }),
 }));
 
-// Initialize dark mode on load
-if (localStorage.getItem('admin_dark') === '1') {
-  document.documentElement.classList.add('dark');
-}
+// Paint the saved theme on load.
+paintTheme(localStorage.getItem('admin_dark') === '1');

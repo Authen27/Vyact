@@ -52,8 +52,8 @@ export default function Dashboard() {
       {/* Header */}
       <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <div className="font-mono text-[0.6rem] tracking-[0.18em] uppercase text-claude mb-1.5">NorthStar Metric</div>
-          <h1 className="display-serif text-4xl text-ink mb-1">Active Households per Week</h1>
+          <div className="font-mono text-[0.6rem] tracking-[0.18em] uppercase text-accent-text mb-1.5">NorthStar Metric</div>
+          <h1 className="display-title text-4xl text-ink mb-1">Active Households per Week</h1>
           <p className="text-ink-mid text-[0.92rem]">
             A household with at least one transaction recorded in the past 7 days.
             Live count from the production database — not seeded.
@@ -75,7 +75,7 @@ export default function Dashboard() {
       <div className="panel p-7 mb-5">
         <div className="grid lg:grid-cols-[280px_1fr] gap-7 items-center">
           <div>
-            <div className="display-serif text-[5rem] leading-none text-claude mb-1">
+            <div className="display-title text-[5rem] leading-none text-accent-text mb-1">
               {loading ? '…' : (kpis?.activeHouseholds7d ?? '—')}
             </div>
             <div className="font-mono text-[0.65rem] tracking-[0.18em] uppercase text-ink-dim">
@@ -90,22 +90,25 @@ export default function Dashboard() {
               </div>
             )}
           </div>
-          <div className="h-32">
+          <div>
+            <div className="mono-label mb-2">People signed in, by week</div>
+            <div className="h-32">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trendData}>
                 <defs>
                   <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor={hsl('claude')} stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor={hsl('claude')} stopOpacity={0}/>
+                    <stop offset="5%"  stopColor={hsl('accent')} stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor={hsl('accent')} stopOpacity={0}/>
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={hsl('line')} />
                 <XAxis dataKey="week" tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
                 <YAxis tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
                 <Tooltip contentStyle={{ background: hsl('surface'), border: `1px solid ${hsl('line')}`, fontSize: 12 }} />
-                <Area type="monotone" dataKey="active" stroke={hsl('claude')} fill="url(#g1)" strokeWidth={2} />
+                <Area type="monotone" dataKey="active" name="Signed in" stroke={hsl('accent')} fill="url(#g1)" strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
+            </div>
           </div>
         </div>
       </div>
@@ -116,7 +119,7 @@ export default function Dashboard() {
         <Kpi  label="Total users"        value={kpis?.totalUsers}       loading={loading} icon={Users} />
         <Kpi  label="Total households"   value={kpis?.totalHouseholds}  loading={loading} icon={Users} />
         <Kpi  label="Multi-member %"     value={kpis?.multiMemberPct}   loading={loading} suffix="%" />
-        <Kpi  label="Active 7d (users)"  value={kpis?.activeUsers7d}    loading={loading} icon={Activity} />
+        <Kpi  label="Signed in · 7d"  value={kpis?.activeUsers7d}    loading={loading} icon={Activity} />
         <Kpi  label="Signups · 7d"       value={kpis?.signups7d}        loading={loading} />
         <Kpi  label="Signups · 30d"      value={kpis?.signups30d}       loading={loading} />
         <Kpi  label="Transactions · 7d"  value={kpis?.transactions7d}   loading={loading} />
@@ -150,12 +153,12 @@ export default function Dashboard() {
               <XAxis dataKey="week" tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
               <YAxis tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
               <Tooltip contentStyle={{ background: hsl('surface'), border: `1px solid ${hsl('line')}`, fontSize: 12 }} />
-              <Bar dataKey="signups" fill={hsl('claude')} radius={[2,2,0,0]} />
+              <Bar dataKey="signups" fill={hsl('accent')} radius={[2,2,0,0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Weekly active users">
+        <ChartCard title="People signed in, by week">
           <ResponsiveContainer width="100%" height={140}>
             <AreaChart data={trendData}>
               <defs>
@@ -168,7 +171,7 @@ export default function Dashboard() {
               <XAxis dataKey="week" tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
               <YAxis tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
               <Tooltip contentStyle={{ background: hsl('surface'), border: `1px solid ${hsl('line')}`, fontSize: 12 }} />
-              <Area type="monotone" dataKey="active" stroke={hsl('positive')} fill="url(#g2)" strokeWidth={2} />
+              <Area type="monotone" dataKey="active" name="Signed in" stroke={hsl('positive')} fill="url(#g2)" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -180,7 +183,7 @@ export default function Dashboard() {
               <XAxis dataKey="week" tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
               <YAxis tick={{ fontSize: 10, fill: hsl('ink-dim') }} />
               <Tooltip contentStyle={{ background: hsl('surface'), border: `1px solid ${hsl('line')}`, fontSize: 12 }} />
-              <Bar dataKey="txns" fill={hsl('warn')} radius={[2,2,0,0]} />
+              <Bar dataKey="txns" fill={hsl('info')} radius={[2,2,0,0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -211,7 +214,7 @@ function Kpi({ label, value, loading, prefix, suffix, icon: Icon }: KpiProps) {
         <div className="mono-label">{label}</div>
         {Icon && <Icon size={12} className="text-ink-dim" />}
       </div>
-      <div className="display-serif text-[1.6rem] leading-none text-ink">
+      <div className="display-title text-[1.6rem] leading-none text-ink">
         {loading ? <span className="text-ink-dim">…</span>
           : value === null || value === undefined ? '—'
           : `${prefix ?? ''}${typeof value === 'number' ? value.toLocaleString() : value}${suffix ?? ''}`}
@@ -224,7 +227,7 @@ function KpiUnavailable({ label, hint }: { label: string; hint: string }) {
   return (
     <div className="panel p-4 opacity-70" title={hint}>
       <div className="mono-label mb-1">{label}</div>
-      <div className="display-serif text-[1.6rem] leading-none text-ink-dim">—</div>
+      <div className="display-title text-[1.6rem] leading-none text-ink-dim">—</div>
       <div className="text-[0.62rem] text-ink-dim mt-1 leading-snug">{hint}</div>
     </div>
   );

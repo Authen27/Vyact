@@ -49,7 +49,7 @@ export default function Users() {
     <div>
       <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
         <div>
-          <h1 className="display-serif text-3xl text-ink mb-1">Users</h1>
+          <h1 className="display-title text-3xl text-ink mb-1">Users</h1>
           <p className="text-ink-mid text-[0.92rem]">
             {counts ? `${counts.total} users · ${counts.confirmed} email-confirmed · ${counts.admins} admins · live from production` : 'Live from production'}
           </p>
@@ -70,7 +70,7 @@ export default function Users() {
       </div>
 
       <div className="panel overflow-hidden">
-        <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
+        <div className="hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
           <div>User</div>
           <div>Status</div>
           <div>Households</div>
@@ -85,35 +85,35 @@ export default function Users() {
             </div>
           )}
           {!loading && users.map(u => (
-            <div key={u.id} className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-3 px-4 py-3 row-hover items-center">
-              <div className="min-w-0">
+            <div key={u.id} className="grid grid-cols-2 md:grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-3 px-4 py-3 row-hover items-start md:items-center">
+              <div className="min-w-0 col-span-2 md:col-span-1">
                 <div className="flex items-center gap-2 mb-0.5">
                   <span className="text-[0.86rem] font-semibold text-ink truncate">
                     {u.display_name || u.email.split('@')[0]}
                   </span>
                   {u.is_admin && (
-                    <span className="font-mono text-[0.52rem] tracking-widest uppercase px-1.5 py-0.5 rounded bg-claude/15 text-claude flex items-center gap-1">
+                    <span className="font-mono text-[0.52rem] tracking-widest uppercase px-1.5 py-0.5 rounded bg-accent/15 text-accent-text flex items-center gap-1">
                       <Shield size={9} />{u.admin_role}
                     </span>
                   )}
                 </div>
-                <div className="font-mono text-[0.62rem] text-ink-dim flex items-center gap-1">
-                  <Mail size={10} /> {u.email}
+                <div className="font-mono text-[0.62rem] text-ink-dim flex items-center gap-1 break-all">
+                  <Mail size={10} className="shrink-0" /> {u.email}
                 </div>
                 {canChangeRoles && <RoleControl user={u} onChanged={() => setTick(t => t + 1)} onError={setError} />}
               </div>
-              <div>
+              <div className="cell" data-label="Status">
                 <span className={`inline-block px-2 py-0.5 rounded-pill font-mono text-[0.55rem] tracking-wider uppercase ${
                   u.email_confirmed ? 'bg-positive/15 text-positive' : 'bg-warn/15 text-warn'
                 }`}>
                   {u.email_confirmed ? 'verified' : 'pending'}
                 </span>
               </div>
-              <div className="font-mono text-[0.78rem] text-ink-mid">{u.household_count}</div>
-              <div className="font-mono text-[0.74rem] text-ink-mid">
+              <div className="cell font-mono text-[0.78rem] text-ink-mid" data-label="Households">{u.household_count}</div>
+              <div className="cell font-mono text-[0.74rem] text-ink-mid" data-label="Joined">
                 {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}
               </div>
-              <div className="font-mono text-[0.74rem] text-ink-mid">
+              <div className="cell font-mono text-[0.74rem] text-ink-mid" data-label="Last seen">
                 {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : 'never'}
               </div>
             </div>
@@ -165,7 +165,7 @@ function RoleControl({ user, onChanged, onError }: { user: AdminUserRow; onChang
       {pending !== null && (
         <>
           <button type="button" onClick={confirm} disabled={busy}
-            className="font-mono text-[0.6rem] tracking-wider uppercase px-2 py-0.5 rounded bg-claude text-white disabled:opacity-50">
+            className="font-mono text-[0.6rem] tracking-wider uppercase px-2 py-0.5 rounded bg-accent-fill text-accent-ink disabled:opacity-50">
             {pending === 'none' ? 'Remove role' : `Make ${pending}`}
           </button>
           <button type="button" onClick={() => setPending(null)} disabled={busy}
@@ -183,7 +183,7 @@ function Metric({ label, value, tone }: { label: string; value: number | undefin
   return (
     <div className="panel p-4">
       <div className="mono-label mb-1.5">{label}</div>
-      <div className={`display-serif text-[1.6rem] leading-none ${cls}`}>{value ?? '—'}</div>
+      <div className={`display-title text-[1.6rem] leading-none ${cls}`}>{value ?? '—'}</div>
     </div>
   );
 }

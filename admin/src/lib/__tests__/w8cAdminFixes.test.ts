@@ -59,7 +59,7 @@ describe('W8c · admin fixes', () => {
     expect(settings).not.toMatch(/state="connected"/);           // nothing hard-coded as connected
     expect(settings).not.toMatch(/G-E3XKWZP850|eu-west-2|dmxqkvploojokffuhxnz|Wires in v1|Admin v1\.0\.0/);
     expect(settings).toMatch(/pingDatabase\(supabase\)/);
-    expect(src('components/Layout.tsx')).toMatch(/Admin · v\{__APP_VERSION__\}/);
+    expect(src('components/Layout.tsx')).toMatch(/Admin · v\$?\{__APP_VERSION__\}/);
     expect(src('lib/supabase.ts')).toMatch(/'X-Client-Info': `vyact-admin\/v\$\{APP_VERSION\}`/);
   });
 

@@ -51,6 +51,6 @@ describe('admin v1.6.0 Health (Q4)', () => {
     const help = src('pages/Help.tsx');
     expect(help).toContain("q: 'Are the scheduled jobs running?'");
     expect(help).toMatch(/never a household\\'s data/);
-    expect(help).toContain('reach Sentry with emails, ids and numbers taken out');
+    expect(help).toContain('error reports to Sentry are built, but not set up for the live app yet');   // v1.7.0: it claimed they arrive
   });
 });

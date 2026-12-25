@@ -25,12 +25,12 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 
 ## 3. Coverage Summary
 
-**1892 passing deterministic cases in 217 files. Zero failed, skipped or TODO cases at generation.**
+**1898 passing deterministic cases in 218 files. Zero failed, skipped or TODO cases at generation.**
 
 | App | Layer | Availability | Cases |
 |---|---|---|---:|
 | admin | contract-unit | conditional | 5 |
-| admin | unit | available | 22 |
+| admin | unit | available | 28 |
 | admin | unit | conditional | 15 |
 | react | contract-unit | available | 154 |
 | react | contract-unit | conditional | 156 |
@@ -48,6 +48,7 @@ Browser and real-cloud execution are separate lanes and are NOT included in Vite
 | File | Feature | Layer | Availability | Cases |
 |---|---|---|---|---:|
 | [admin/src/lib/__tests__/adm03AuditFeed.test.ts](../admin/src/lib/__tests__/adm03AuditFeed.test.ts) | Admin audit without values | unit | available | 3 |
+| [admin/src/lib/__tests__/brand17.test.ts](../admin/src/lib/__tests__/brand17.test.ts) | Admin brand and facts (v1.7.0) | unit | available | 6 |
 | [admin/src/lib/__tests__/contentApi.test.ts](../admin/src/lib/__tests__/contentApi.test.ts) | Admin content and permissions | unit | conditional | 11 |
 | [admin/src/lib/__tests__/contentWorkflow.test.ts](../admin/src/lib/__tests__/contentWorkflow.test.ts) | Admin publication | contract-unit | conditional | 5 |
 | [admin/src/lib/__tests__/q3bAdminPages.test.ts](../admin/src/lib/__tests__/q3bAdminPages.test.ts) | Admin pages on the server tiers (Q3b) | unit | available | 8 |

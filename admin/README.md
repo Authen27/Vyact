@@ -1,7 +1,7 @@
-# FinFlow Admin · v8.0
+# Vyact Admin
 
-> Separate React app for product administration. **Native Claude theme** — warm
-> off-white paper, terracotta primary, Source Serif 4 + Inter typography.
+> Separate React app for product administration, in Vyact's Aurora colours. Versions and what changed:
+> [CHANGELOG.md](CHANGELOG.md).
 
 ## What this is
 
@@ -23,7 +23,6 @@ Per PRD §07 — different bundle, auth flow, deploy cadence, and security postu
 - Different auth flow (Google Workspace SSO planned, vs email/password for consumer)
 - Different deploy cadence — admin can ship daily without consumer release coordination
 - Different security posture — admin behind VPN/IP allowlist
-- Different visual language — Claude native theme, not the FinFlow paper-warm of the consumer app
 
 ## Tech stack
 
@@ -50,7 +49,7 @@ admin/
 └── src/
     ├── main.tsx                    — entry
     ├── App.tsx                     — routes + role-based gating
-    ├── index.css                   — Claude theme HSL vars + Recharts overrides
+    ├── index.css                   — Aurora theme HSL vars + Recharts overrides
     ├── types.ts                    — User, Household, Subscription, Article, AuditEntry, KpiSnapshot
     ├── store.ts                    — Zustand: role, dark-mode, query
     ├── lib/
@@ -108,16 +107,12 @@ const can = (page: string): boolean => {
 
 ## Theme
 
-**Claude native** — designed to feel like claude.ai's interface:
-- Background: `#FAF9F5` (cream paper)
-- Surface: `#FFFFFF` (cards)
-- Primary: `#D97757` (Anthropic terracotta)
-- Text: `#251F1A` (warm dark)
-- Display: **Source Serif 4** (open-source equivalent of Tiempos)
-- UI: **Inter**
-- Mono: **JetBrains Mono**
-
-Dark mode uses warm dark browns instead of pure black.
+The consumer app's Aurora colours (`react/src/index.css`), light (Mist) and dark (Nocturne), as HSL tokens in
+`src/index.css`. Titles are **Outfit**, words **Inter**, labels **JetBrains Mono**.
+- `accent` is for borders, tints and charts; `accent-text` for coral words; `accent-fill` with `accent-ink` for buttons.
+- The mark is `src/components/Brand.tsx`. Its shapes, the favicon and the icons are copies of the consumer's files;
+  `brand17.test.ts` keeps them the same.
+- A list row is a grid that stacks below `md`: give each value `cell` and a `data-label`.
 
 ## Roadmap
 

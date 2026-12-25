@@ -22,7 +22,7 @@ export default function Audit() {
         <div role="tablist" aria-label="Audit log" className="flex gap-1 mb-5 font-mono text-[0.62rem] tracking-wider uppercase">
           {(['household', 'staff'] as const).map(t => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-              className={`px-3 py-1.5 rounded-md border ${tab === t ? 'border-claude text-claude bg-claude/10' : 'border-line text-ink-mid'}`}>
+              className={`px-3 py-1.5 rounded-md border ${tab === t ? 'border-accent text-accent-text bg-accent/10' : 'border-line text-ink-mid'}`}>
               {t === 'household' ? 'Household activity' : 'Staff actions'}
             </button>
           ))}
@@ -52,7 +52,7 @@ function StaffActions() {
     <div>
       <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
         <div>
-          <h1 className="display-serif text-3xl text-ink mb-1">Staff actions</h1>
+          <h1 className="display-title text-3xl text-ink mb-1">Staff actions</h1>
           <p className="text-ink-mid text-[0.92rem]">{rows.length} entries · roles, Learn content, needs/wants and AI settings · cannot be edited</p>
         </div>
         <button onClick={() => setTick(t => t + 1)}
@@ -62,18 +62,18 @@ function StaffActions() {
       </div>
       {error && <div className="panel p-4 mb-4 border-danger/30 text-danger text-sm">{error}</div>}
       <div className="panel overflow-hidden">
-        <div className="grid grid-cols-[140px_1fr_2fr_1fr] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
+        <div className="hidden md:grid grid-cols-[140px_1fr_2fr_1fr] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
           <div>When</div><div>What</div><div>Change</div><div>Who</div>
         </div>
         <div className="divide-y divide-line">
           {loading && <div className="px-4 py-6 text-center text-ink-mid text-sm">Loading…</div>}
           {!loading && rows.length === 0 && <div className="px-4 py-10 text-center text-ink-dim text-sm">No staff changes recorded yet.</div>}
           {!loading && rows.map(r => (
-            <div key={r.id} className="grid grid-cols-[140px_1fr_2fr_1fr] gap-3 px-4 py-3 row-hover items-start">
-              <div className="font-mono text-[0.7rem] text-ink-mid">{new Date(r.at).toISOString().replace('T', ' ').slice(0, 19)}</div>
-              <div className="text-[0.84rem] font-semibold text-ink">{STAFF_TABLE_LABEL[r.target_table]} · {r.action}</div>
-              <div className="text-[0.78rem] text-ink-mid wrap-break-word">{staffChangeSummary(r)}</div>
-              <div className="font-mono text-[0.7rem] text-ink-mid truncate">{staffActorLabel(r)}</div>
+            <div key={r.id} className="grid grid-cols-2 md:grid-cols-[140px_1fr_2fr_1fr] gap-3 px-4 py-3 row-hover items-start">
+              <div className="cell font-mono text-[0.7rem] text-ink-mid" data-label="When">{new Date(r.at).toISOString().replace('T', ' ').slice(0, 19)}</div>
+              <div className="cell text-[0.84rem] font-semibold text-ink" data-label="What">{STAFF_TABLE_LABEL[r.target_table]} · {r.action}</div>
+              <div className="cell col-span-2 md:col-span-1 text-[0.78rem] text-ink-mid wrap-break-word" data-label="Change">{staffChangeSummary(r)}</div>
+              <div className="cell col-span-2 md:col-span-1 font-mono text-[0.7rem] text-ink-mid truncate" data-label="Who">{staffActorLabel(r)}</div>
             </div>
           ))}
         </div>
@@ -135,7 +135,7 @@ function HouseholdActivity() {
     <div>
       <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
         <div>
-          <h1 className="display-serif text-3xl text-ink mb-1">Audit Log</h1>
+          <h1 className="display-title text-3xl text-ink mb-1">Audit Log</h1>
           <p className="text-ink-mid text-[0.92rem]">
             {rows.length} entries · household activity · who, what and when, never the values
           </p>
@@ -155,7 +155,7 @@ function HouseholdActivity() {
       {error && <div className="panel p-4 mb-4 border-danger/30 text-danger text-sm">{error}</div>}
 
       <div className="panel overflow-hidden">
-        <div className="grid grid-cols-[140px_1fr_1fr_1fr] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
+        <div className="hidden md:grid grid-cols-[140px_1fr_1fr_1fr] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
           <div>When</div><div>Action</div><div>Entity</div><div>Actor</div>
         </div>
         <div className="divide-y divide-line">
@@ -166,18 +166,18 @@ function HouseholdActivity() {
             </div>
           )}
           {filtered.map(r => (
-            <div key={r.id} className="grid grid-cols-[140px_1fr_1fr_1fr] gap-3 px-4 py-3 row-hover items-start">
-              <div className="font-mono text-[0.7rem] text-ink-mid">
+            <div key={r.id} className="grid grid-cols-2 md:grid-cols-[140px_1fr_1fr_1fr] gap-3 px-4 py-3 row-hover items-start">
+              <div className="cell font-mono text-[0.7rem] text-ink-mid" data-label="When">
                 {new Date(r.created_at).toISOString().replace('T', ' ').slice(0, 19)}
               </div>
-              <div className="text-[0.84rem] font-semibold text-ink">{r.action}</div>
-              <div className="text-[0.78rem] text-ink-mid">
+              <div className="cell text-[0.84rem] font-semibold text-ink" data-label="Action">{r.action}</div>
+              <div className="cell text-[0.78rem] text-ink-mid" data-label="Entity">
                 {r.entity_type ?? '—'}
                 {r.entity_id && (
                   <span className="font-mono text-[0.62rem] text-ink-dim ml-1">{r.entity_id.slice(0, 8)}…</span>
                 )}
               </div>
-              <div className="font-mono text-[0.7rem] text-ink-mid truncate">
+              <div className="cell font-mono text-[0.7rem] text-ink-mid truncate" data-label="Actor">
                 {activityActorLabel(r.actor_id)}
               </div>
             </div>

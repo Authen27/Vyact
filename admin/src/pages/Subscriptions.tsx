@@ -10,10 +10,10 @@ import { fetchAllSubscriptions, type AdminSubscriptionRow } from '../lib/adminAp
 import { revenueByCurrency, revenueLabel } from '../lib/revenue';
 
 const TIER_COLOR = {
-  free:       '#9CA3AF',
-  family:     '#85A88A',
-  premium:    '#E26D5C',
-  enterprise: '#6E4555',
+  free:       'hsl(var(--ink-dim))',
+  family:     'hsl(var(--positive))',
+  premium:    'hsl(var(--accent))',
+  enterprise: 'hsl(var(--fore))',
 } as const;
 
 const STATUS_COLOR: Record<AdminSubscriptionRow['status'], string> = {
@@ -60,7 +60,7 @@ export default function Subscriptions() {
     <div>
       <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
         <div>
-          <h1 className="display-serif text-3xl text-ink mb-1">Subscriptions</h1>
+          <h1 className="display-title text-3xl text-ink mb-1">Subscriptions</h1>
           <p className="text-ink-mid text-[0.92rem]">
             {rows.length} subscription{rows.length === 1 ? '' : 's'} · {stats.active} active · live from <code className="font-mono">public.subscriptions</code>
           </p>
@@ -137,7 +137,7 @@ export default function Subscriptions() {
         </div>
 
         <div className="panel overflow-hidden">
-          <div className="grid grid-cols-[1fr_1fr_1fr_1fr_1fr] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
+          <div className="hidden md:grid grid-cols-[1fr_1fr_1fr_1fr_1fr] gap-3 px-4 py-2.5 bg-elev border-b border-line2 mono-label">
             <div>User id</div><div>Tier</div><div>Status</div><div className="text-right">MRR</div><div>Renews</div>
           </div>
           <div className="divide-y divide-line">
@@ -149,18 +149,18 @@ export default function Subscriptions() {
               </div>
             )}
             {rows.map(r => (
-              <div key={r.id} className="grid grid-cols-[1fr_1fr_1fr_1fr_1fr] gap-3 px-4 py-3 row-hover items-center">
-                <div className="font-mono text-[0.7rem] text-ink-mid truncate">{r.user_id.slice(0, 8)}…</div>
-                <div className="font-mono text-[0.78rem] text-ink capitalize">{r.tier}</div>
-                <div>
+              <div key={r.id} className="grid grid-cols-2 md:grid-cols-[1fr_1fr_1fr_1fr_1fr] gap-3 px-4 py-3 row-hover items-start md:items-center">
+                <div className="cell font-mono text-[0.7rem] text-ink-mid truncate" data-label="User id">{r.user_id.slice(0, 8)}…</div>
+                <div className="cell font-mono text-[0.78rem] text-ink capitalize" data-label="Tier">{r.tier}</div>
+                <div className="cell" data-label="Status">
                   <span className={`inline-block px-2 py-0.5 rounded-pill font-mono text-[0.55rem] tracking-wider uppercase ${STATUS_COLOR[r.status]}`}>
                     {r.status}
                   </span>
                 </div>
-                <div className="text-right font-mono text-[0.84rem] text-ink">
-                  {r.monthly_amount > 0 ? `$${r.monthly_amount}` : '—'}
+                <div className="cell md:text-right font-mono text-[0.84rem] text-ink" data-label="MRR">
+                  {r.monthly_amount > 0 ? `${r.currency} ${r.monthly_amount.toLocaleString()}` : '—'}
                 </div>
-                <div className="font-mono text-[0.74rem] text-ink-mid">
+                <div className="cell font-mono text-[0.74rem] text-ink-mid" data-label="Renews">
                   {r.renews_at ? new Date(r.renews_at).toLocaleDateString() : '—'}
                 </div>
               </div>
@@ -181,7 +181,7 @@ function Metric({ label, value, tone }: { label: string; value: string; tone?: '
   return (
     <div className="panel p-4">
       <div className="mono-label mb-1.5">{label}</div>
-      <div className={`display-serif text-[1.6rem] leading-none ${cls}`}>{value}</div>
+      <div className={`display-title text-[1.6rem] leading-none ${cls}`}>{value}</div>
     </div>
   );
 }
