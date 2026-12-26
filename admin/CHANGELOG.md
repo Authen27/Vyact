@@ -4,10 +4,23 @@
 >
 > The admin app is a **standalone product**, separate from the consumer app at `react/`. It shares no code with the v1.0–v5.0 vanilla shell at the repo root (which is the *consumer* legacy app). Admin's version line starts at **v1.0.0**.
 >
-> **Current production version: `v1.8.1`**
+> **Current production version: `v1.8.2`**
 > **Live URL:** https://admin.vyact.app
 
 ---
+
+## v1.8.2 — Customers' activity only, and dates you can read *(2026-12-26)*
+
+Ships with consumer v10.158.2 and its migration.
+
+- **Activity:** what staff do is left out of active people, active households and transactions, also in a household they
+  share with a customer. v1.8.0 left out only households with nobody but staff.
+- **Dashboard:** weekly charts are bars with every label in full, and say so when a period is empty. The seven cards with
+  no data behind them are gone.
+- **AI Intelligence:** "People who used Pip" counts everyone; "Distinct users" missed people whose question needed no
+  model. The page says that staff can keep a 30-day transcript of their own chats.
+- **Users:** "Last seen" is "Last sign-in", which is what it shows. Dates on every page read "4 Aug 2026".
+- **Audit Log** says "Latest 200 entries" when there are more. **Subscriptions** no longer names an old version.
 
 ## v1.8.1 — Sign in with email and password only *(2026-12-25)*
 

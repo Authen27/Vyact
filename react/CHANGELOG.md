@@ -4,7 +4,7 @@
 >
 > The consumer React app at `react/` continues the version line that began with the v1.0–v5.0 vanilla-shell releases at the repo root. The vanilla shell is **frozen at v5.0** and superseded by **v6.0** (the React port). All v6+ versions are React-only.
 >
-> **Current production version: `v10.158.1`** (consumer)
+> **Current production version: `v10.158.2`** (consumer)
 > **How releases are numbered:** [`docs/VERSIONING.md`](../docs/VERSIONING.md) (from v10.144: one `##` per minor, each release a `###` under it).
 > **Live URL:** https://vyact.app
 > **Money Map mode:** retired in v10.121.0. Every build's account pickers read the household's accounts.
@@ -25,6 +25,12 @@ The numbering history has some non-monotonic stretches that we keep documented h
 
 
 ## v10.158 — The app opens in colour
+
+### v10.158.2 — The staff console counts customers only *(2026-12-26)*
+
+- Nothing changes in the app. One migration for admin v1.8.2: `20261226120000_admin_customers_only` (staff activity left
+  out in shared households too; `admin_ai_usage_summary()` gains `people`).
+- Tests: ADM182-SQL-001 and 002.
 
 ### v10.158.1 — The staff console counts real use *(2026-12-25)*
 

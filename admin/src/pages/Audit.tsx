@@ -10,7 +10,10 @@ import { Download, RefreshCw } from 'lucide-react';
 import { useAdminStore } from '../store';
 import { fetchActivityLog, fetchStaffAudit, type AdminActivityRow, type StaffAuditRow } from '../lib/adminApi';
 import { activityActorLabel, staffActorLabel, staffChangeSummary, STAFF_TABLE_LABEL } from '../lib/auditLabels';
-import { localTime, zoneLabel } from '../lib/when';
+import { count, localTime, zoneLabel } from '../lib/when';
+
+/** Both lists read the newest 200, so a full page is not the total. */
+const listed = (n: number) => (n >= 200 ? 'Latest 200 entries' : count(n, 'entry', 'entries'));
 
 export default function Audit() {
   const role = useAdminStore(s => s.role);
@@ -57,7 +60,7 @@ function StaffActions() {
       <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
         <div>
           <h1 className="display-title text-3xl text-ink mb-1">Staff actions</h1>
-          <p className="text-ink-mid text-[0.92rem]">{rows.length} entries · roles, Learn content, needs/wants and AI settings · times in {zoneLabel()}</p>
+          <p className="text-ink-mid text-[0.92rem]">{listed(rows.length)} · roles, Learn content, needs/wants and AI settings · times in {zoneLabel()}</p>
         </div>
         <button onClick={() => setTick(t => t + 1)}
           className="font-mono text-[0.6rem] tracking-wider uppercase px-3 py-2 border border-line rounded-md hover:bg-elev transition flex items-center gap-1.5">
@@ -143,7 +146,7 @@ function HouseholdActivity() {
         <div>
           <h1 className="display-title text-3xl text-ink mb-1">Audit Log</h1>
           <p className="text-ink-mid text-[0.92rem]">
-            {rows.length} entries · household activity · who, what and when, never the values · times in {zoneLabel()}
+            {listed(rows.length)} · household activity · who, what and when, never the values · times in {zoneLabel()}
           </p>
         </div>
         <div className="flex gap-2">
@@ -192,7 +195,7 @@ function HouseholdActivity() {
       </div>
 
       <p className="mt-3 text-[0.7rem] text-ink-dim font-mono">
-        Source: <code>admin_activity_feed()</code> · last 200 entries · amounts, names and descriptions are never shown
+        Source: <code>admin_activity_feed()</code> · amounts, names and descriptions are never shown
       </p>
     </div>
   );

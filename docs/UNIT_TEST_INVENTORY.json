@@ -134,6 +134,22 @@
     },
     {
       "app": "admin",
+      "file": "admin/src/lib/__tests__/v182Review.test.ts",
+      "feature": "Admin review fixes (v1.8.2)",
+      "availability": "available",
+      "layer": "unit",
+      "owner": "admin v1.8.2: dates name the month; plurals; bars that say when a period is empty; everyone who used Pip; the staff transcript named",
+      "count": 5,
+      "tests": [
+        "admin v1.8.2 ADM182-001 · a date names its month, and no page writes one in the browser's own order",
+        "admin v1.8.2 ADM182-002 · one of something is not \"1 admins\"",
+        "admin v1.8.2 ADM182-003 · the Dashboard draws whole numbers as bars, says when there are none, and has no empty cards",
+        "admin v1.8.2 ADM182-004 · AI Intelligence counts everyone who used Pip and is straight about the staff transcript",
+        "admin v1.8.2 ADM182-005 · Users names the date it shows, and Subscriptions names no old version"
+      ]
+    },
+    {
+      "app": "admin",
       "file": "admin/src/lib/__tests__/v18Review.test.ts",
       "feature": "Admin review fixes (v1.8.0)",
       "availability": "available",
@@ -460,13 +476,15 @@
       "feature": "Staff console counts (admin v1.8.0)",
       "availability": "available",
       "layer": "sql-integration",
-      "owner": "v10.158.1: active is a person who did something; staff-only households left out; one byline on published lessons",
-      "count": 4,
+      "owner": "v10.158.1: active is a person who did something; staff-only households left out; one byline on published lessons; v10.158.2: staff in a shared household left out, Pip usage counts everyone",
+      "count": 6,
       "tests": [
         "the staff console counts real use (admin v1.8.0) ADM18-SQL-001 · active is a person who did something, not a sign-in or a scheduled entry",
         "the staff console counts real use (admin v1.8.0) ADM18-SQL-002 · each past week keeps its own activity",
         "the staff console counts real use (admin v1.8.0) ADM18-SQL-003 · a staff-only household is out of the counts, and marked in the list; the types add up",
-        "the staff console counts real use (admin v1.8.0) ADM18-SQL-004 · the byline becomes \"Vyact\" on published lessons only, and their \"updated\" date stays"
+        "the staff console counts real use (admin v1.8.0) ADM18-SQL-004 · the byline becomes \"Vyact\" on published lessons only, and their \"updated\" date stays",
+        "the staff console counts real use (admin v1.8.0) ADM182-SQL-001 · what staff do in a home they share with a customer is not customer activity",
+        "the staff console counts real use (admin v1.8.0) ADM182-SQL-002 · Pip usage counts everyone who asked, not only the people whose question reached a model"
       ]
     },
     {

@@ -10,6 +10,7 @@ import {
   fetchUsersPage, fetchPeopleSummary, grantAdminRole, revokeAdminRole, PAGE_SIZE,
   type AdminUserRow, type PeopleSummary,
 } from '../lib/adminApi';
+import { count, day } from '../lib/when';
 import { useDebounced } from '../lib/useDebounced';
 import Pager from '../components/Pager';
 import type { AdminRole } from '../types';
@@ -51,7 +52,7 @@ export default function Users() {
         <div>
           <h1 className="display-title text-3xl text-ink mb-1">Users</h1>
           <p className="text-ink-mid text-[0.92rem]">
-            {counts ? `${counts.total} users · ${counts.confirmed} email-confirmed · ${counts.admins} admins · live from production` : 'Live from production'}
+            {counts ? `${count(counts.total, 'user')} · ${counts.confirmed} email-confirmed · ${count(counts.admins, 'admin')} · live from production` : 'Live from production'}
           </p>
         </div>
         <button onClick={() => setTick(t => t + 1)}
@@ -75,7 +76,7 @@ export default function Users() {
           <div>Status</div>
           <div>Households</div>
           <div>Joined</div>
-          <div>Last seen</div>
+          <div>Last sign-in</div>
         </div>
         <div className="divide-y divide-line">
           {loading && <div className="px-4 py-6 text-center text-ink-mid text-sm">Loading…</div>}
@@ -111,10 +112,10 @@ export default function Users() {
               </div>
               <div className="cell font-mono text-[0.78rem] text-ink-mid" data-label="Households">{u.household_count}</div>
               <div className="cell font-mono text-[0.74rem] text-ink-mid" data-label="Joined">
-                {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}
+                {u.created_at ? day(u.created_at) : '—'}
               </div>
-              <div className="cell font-mono text-[0.74rem] text-ink-mid" data-label="Last seen">
-                {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : 'never'}
+              <div className="cell font-mono text-[0.74rem] text-ink-mid" data-label="Last sign-in">
+                {u.last_sign_in_at ? day(u.last_sign_in_at) : 'never'}
               </div>
             </div>
           ))}

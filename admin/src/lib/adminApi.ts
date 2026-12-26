@@ -59,6 +59,8 @@ export interface AiUsageSegment {
 }
 export interface AiUsageSummary {
   total: number;
+  /** v1.8.2: everyone who used Pip; `users` counts model calls only. */
+  people: number;
   users: number;
   last7: number;
   last30: number;
@@ -72,6 +74,7 @@ export async function fetchAiUsageSummary(): Promise<AiUsageSummary> {
   const d = (data || {}) as Partial<AiUsageSummary>;
   return {
     total: d.total ?? 0,
+    people: d.people ?? d.users ?? 0,   // the page can go live moments before the database has `people`
     users: d.users ?? 0,
     last7: d.last7 ?? 0,
     last30: d.last30 ?? 0,
