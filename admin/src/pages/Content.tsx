@@ -9,6 +9,7 @@ import {
   listAllContent, upsertContent, deleteContent, slugify, uploadInfographic, deleteInfographic, CONTENT_BYLINE, publicUrl,
   type ContentInput, type EnrichedContent, type ContentFormat, type VisualKind, type CardTone, type SourceName,
 } from '../lib/contentApi';
+import { count, day } from '../lib/when';
 import {
   ICON_ALLOWLIST, DIAGRAM_PRIMITIVES, VISUAL_KINDS, CARD_TONES, SOURCE_NAMES,
   CARD_CATEGORIES, topicForCategory, defaultVisualRef, type DiagramPrimitive,
@@ -101,7 +102,7 @@ export default function Content() {
         <div>
           <h1 className="display-title text-3xl text-ink mb-1">Content</h1>
           <p className="text-ink-mid text-[0.92rem]">
-            {counts.total} items · {counts.cards} cards · {counts.published} published · live in the consumer Insights hub
+            {count(counts.total, 'item')} · {count(counts.cards, 'card')} · {counts.published} published · live in the consumer Insights hub
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -163,12 +164,12 @@ export default function Content() {
                   <span className="text-base shrink-0">{a.coverEmoji}</span>
                   <span className="text-[0.86rem] font-semibold text-ink truncate">{a.title}</span>
                   {a.videoUrl && (
-                    <span title={`Video linked${a.videoUpdatedAt ? ` · ${new Date(a.videoUpdatedAt).toLocaleDateString()}` : ''}`}>
+                    <span title={`Video linked${a.videoUpdatedAt ? ` · ${day(a.videoUpdatedAt)}` : ''}`}>
                       <SquarePlay size={14} className="text-danger shrink-0" />
                     </span>
                   )}
                   {a.infographicUrl && (
-                    <span title={`Infographic uploaded${a.infographicUpdatedAt ? ` · ${new Date(a.infographicUpdatedAt).toLocaleDateString()}` : ''}`}>
+                    <span title={`Infographic uploaded${a.infographicUpdatedAt ? ` · ${day(a.infographicUpdatedAt)}` : ''}`}>
                       <ImageIcon size={14} className="text-accent-text shrink-0" />
                     </span>
                   )}
@@ -680,7 +681,7 @@ function VideoUrlField({ value, onChange, updatedAt }: { value: string; onChange
           placeholder="https://youtube.com/shorts/…" className={`${inp} font-mono`} />
       </div>
       {value && updatedAt && (
-        <div className="font-mono text-[0.6rem] text-ink-dim mt-1">Video last updated {new Date(updatedAt).toLocaleDateString()}</div>
+        <div className="font-mono text-[0.6rem] text-ink-dim mt-1">Video last updated {day(updatedAt)}</div>
       )}
     </FormField>
   );
@@ -723,7 +724,7 @@ function InfographicField({ value, onChange, updatedAt }: { value: string; onCha
               className="font-mono text-[0.62rem] tracking-wider uppercase px-2.5 py-1.5 border border-line rounded-md hover:bg-elev transition text-danger flex items-center gap-1 justify-center">
               <X size={11} /> Remove
             </button>
-            {updatedAt && <div className="font-mono text-[0.6rem] text-ink-dim">Updated {new Date(updatedAt).toLocaleDateString()}</div>}
+            {updatedAt && <div className="font-mono text-[0.6rem] text-ink-dim">Updated {day(updatedAt)}</div>}
           </div>
         </div>
       ) : (

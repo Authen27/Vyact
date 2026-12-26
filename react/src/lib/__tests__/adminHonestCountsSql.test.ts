@@ -5,6 +5,7 @@ import { MIGRATIONS_DIR, replayMigrations } from './helpers/replayMigrations';
 
 // ADM18-SQL-001..004 — v10.158.1 / admin v1.8.0 (admin review, 25 Dec 2026). The staff console counts real use, leaves
 // staff-only households out, and published lessons carry one byline. On the schema every migration builds.
+// ADM182-SQL-001..002 — v10.158.2 / admin v1.8.2: activity is customers' only; Pip usage counts everyone who asked.
 
 let db: PGlite;
 const ANA = '20000000-0000-4000-8000-0000000000a1';
@@ -65,6 +66,40 @@ describe('the staff console counts real use (admin v1.8.0)', () => {
     expect(trend[2]).toMatchObject({ active_users: 0, active_households: 0 });
   });
 
+  it('ADM182-SQL-001 · what staff do in a home they share with a customer is not customer activity', async () => {
+    const kpis = async () => (await asRoles<{ k: Row }>('select admin_dashboard_kpis() as k'))[0].k;
+    const week = async () => (await asRoles<Row>('select * from admin_weekly_trend(1)'))[0];
+    await db.exec('delete from activity_log; delete from ai_usage; delete from transactions;');
+    const [{ id: account }] = await rows<{ id: string }>(`insert into accounts (household_id, kind, name, currency) values ($1, 'bank', 'Joint', 'USD') returning id`, [home]);
+    const spend = (hh: string, who: string | null) => db.query(`insert into transactions (household_id, created_by, account_id, type, amount, currency, date, description, category)
+      values ($1, $2, $3, 'expense', 5, 'USD', current_date, 'x', 'groceries') returning id`, [hh, who, account]);
+    await spend(home, SUPER);
+    // The app leaves created_by empty: only the log says staff made this one.
+    const [{ id: unsigned }] = (await spend(home, null)).rows as { id: string }[];
+    await db.exec('delete from activity_log');
+    await db.query("insert into activity_log (household_id, actor_id, action, entity_type, entity_id) values ($1, $2, 'created', 'transactions', $3)", [home, SUPER, unsigned]);
+    await logged(home, SUPER, 0);
+    await db.query(`insert into ai_usage (household_id, user_id, source, intent) values ($1, $2, 'client', 'spend.total')`, [home, SUPER]);
+    expect(await kpis()).toMatchObject({ activeUsers7d: 0, activeHouseholds7d: 0, transactions7d: 0, totalTransactions: 0 });
+    expect(await week()).toMatchObject({ active_users: 0, active_households: 0, new_txns: 0 });
+    await spend(home, ANA);                                                    // the customer in the same home counts
+    await db.query('delete from activity_log where entity_id is distinct from $1', [unsigned]);
+    await logged(home, ANA, 0);
+    expect(await kpis()).toMatchObject({ activeUsers7d: 1, activeHouseholds7d: 1, transactions7d: 1, totalTransactions: 1 });
+    expect(await week()).toMatchObject({ active_users: 1, active_households: 1, new_txns: 1 });
+  });
+
+  it('ADM182-SQL-002 · Pip usage counts everyone who asked, not only the people whose question reached a model', async () => {
+    await db.exec('delete from ai_usage');
+    for (const [who, source] of [[ANA, 'client'], [ANA, 'gateway'], [BEN, 'client']]) {
+      await db.query('insert into ai_usage (household_id, user_id, source) values ($1, $2, $3)', [who === ANA ? home : benHome, who, source]);
+    }
+    await db.query("insert into admin_roles (user_id, role) values ($1, 'super') on conflict (user_id) do update set role = 'super'", [ROLES]);
+    try {
+      expect((await asRoles<{ s: Row }>('select admin_ai_usage_summary() as s'))[0].s).toMatchObject({ people: 2, users: 1, total: 1 });
+    } finally { await db.query("update admin_roles set role = 'roles' where user_id = $1", [ROLES]); }
+  });
+
   it('ADM18-SQL-003 · a staff-only household is out of the counts, and marked in the list; the types add up', async () => {
     const s = (await asRoles<{ s: { households: { total: number; staffOnly: number; multiMember: number; byType: Record<string, number> } } }>(
       'select admin_people_summary() as s'))[0].s.households;
@@ -75,7 +110,7 @@ describe('the staff console counts real use (admin v1.8.0)', () => {
     expect(list.filter(h => h.staff_only).map(h => h.id)).toContain(staffHome);
     expect(list.find(h => h.id === home)?.staff_only).toBe(false);
     // The helpers answer only inside the staff functions.
-    for (const call of ['staff_only_households()', `people_active_between(now(), now())`, `households_active_between(now(), now())`]) {
+    for (const call of ['staff_only_households()', 'customer_transaction_times()', `people_active_between(now(), now())`, `households_active_between(now(), now())`]) {
       await expect(asRoles(`select ${call}`)).rejects.toThrow(/permission denied/);
     }
   });

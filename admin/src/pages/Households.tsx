@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Home, RefreshCw } from 'lucide-react';
 import { useAdminStore } from '../store';
 import { fetchHouseholdsPage, fetchPeopleSummary, PAGE_SIZE, type AdminHouseholdRow, type PeopleSummary } from '../lib/adminApi';
+import { count, day } from '../lib/when';
 import { useDebounced } from '../lib/useDebounced';
 import Pager from '../components/Pager';
 
@@ -60,7 +61,7 @@ export default function Households() {
         <div>
           <h1 className="display-title text-3xl text-ink mb-1">Households</h1>
           <p className="text-ink-mid text-[0.92rem]">
-            {hh ? `${counts.total} households · ${counts.multi} multi-member${hh.staffOnly ? ` · ${hh.staffOnly} staff-only, not counted` : ''} · live from production` : 'Live from production'}
+            {hh ? `${count(hh.total, 'household')} · ${counts.multi} multi-member${hh.staffOnly ? ` · ${hh.staffOnly} staff-only, not counted` : ''} · live from production` : 'Live from production'}
           </p>
         </div>
         <button onClick={() => setTick(t => t + 1)}
@@ -115,7 +116,7 @@ export default function Households() {
                 </div>
               </div>
               <div className="mt-3 pt-3 border-t border-line font-mono text-[0.62rem] text-ink-dim">
-                Created {new Date(h.created_at).toLocaleDateString()}
+                Created {day(h.created_at)}
               </div>
             </div>
           ))}

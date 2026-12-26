@@ -1,7 +1,7 @@
 // Vyact Admin — AI Assistant Intelligence
 // Reads admin_ai_usage_summary() (SECURITY DEFINER, admin-gated). Every figure is
-// derived from the privacy-safe ai_usage table: intent + sentiment + length only,
-// never any message content. Used to segment user types for the business.
+// derived from the ai_usage table: intent + sentiment + length only, never any
+// message content. Used to segment user types for the business.
 // v1.4.7 (consumer v10.122.0, T5c; audit FE-PIP-09): the KPI counts are MODEL CALLS, from the server's own
 // rows (a Pip turn makes one or two); intent, sentiment and segments are TURNS, from the app's rows.
 
@@ -11,6 +11,7 @@ import {
   fetchAiUsageSummary, fetchAiFeedbackSummary,
   type AiUsageSummary, type AiUsageSegment, type AiFeedbackSummary,
 } from '../lib/adminApi';
+import { count as counted, day, localTime } from '../lib/when';
 
 const SENTIMENT_BG = { positive: 'bg-positive', neutral: 'bg-ink-dim', negative: 'bg-danger' } as const;
 
@@ -78,8 +79,8 @@ export default function Intelligence() {
           </div>
           <h1 className="display-title text-4xl text-ink mb-1">How members talk to Vyact</h1>
           <p className="text-ink-mid text-[0.92rem] max-w-2xl">
-            Intent &amp; sentiment of Ask-Vyact conversations, used to segment user types.
-            Privacy-safe — only intent, sentiment and message length are stored, never message content.
+            What people ask Pip about, and how it feels to them. Vyact keeps each question&apos;s topic, tone and
+            length, never its words. The one exception: staff can turn on a 30-day transcript of their own chats in the app.
           </p>
         </div>
         <button onClick={() => setTick(t => t + 1)}
@@ -104,7 +105,7 @@ export default function Intelligence() {
       {/* KPI row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <Kpi label="Model calls"          value={data?.total} loading={loading} icon={MessageSquare} />
-        <Kpi label="Distinct users"       value={data?.users} loading={loading} icon={Users} />
+        <Kpi label="People who used Pip"  value={data?.people} loading={loading} icon={Users} />
         <Kpi label="Calls, last 7 days"   value={data?.last7} loading={loading} icon={TrendingUp} />
         <Kpi label="Calls, last 30 days"  value={data?.last30} loading={loading} />
       </div>
@@ -112,7 +113,7 @@ export default function Intelligence() {
       <div className="grid lg:grid-cols-2 gap-4 mb-6">
         {/* Intent distribution */}
         <div className="panel p-5">
-          <h2 className="font-mono text-[0.62rem] tracking-[0.16em] uppercase text-ink-dim mb-3">Intent distribution</h2>
+          <h2 className="font-mono text-[0.62rem] tracking-[0.16em] uppercase text-ink-dim mb-3">What people asked{intentTotal > 0 && ` · ${counted(intentTotal, 'question')}`}</h2>
           {intents.length === 0 && <div className="text-ink-mid text-sm">No data.</div>}
           <div className="space-y-2">
             {intents.map(([intent, count]) => (
@@ -169,7 +170,7 @@ export default function Intelligence() {
               <th className="px-4 py-2.5 text-right">Interactions</th>
               <th className="px-4 py-2.5">Top intent</th>
               <th className="px-4 py-2.5 text-right">Avg sentiment</th>
-              <th className="px-4 py-2.5">Last seen</th>
+              <th className="px-4 py-2.5">Last asked</th>
             </tr>
           </thead>
           <tbody>
@@ -189,7 +190,7 @@ export default function Intelligence() {
                   <td className={`px-4 py-2.5 text-right font-mono ${sent > 0.15 ? 'text-positive' : sent < -0.15 ? 'text-danger' : 'text-ink-mid'}`}>
                     {s.avgSentiment === null ? '—' : sent.toFixed(2)}
                   </td>
-                  <td className="px-4 py-2.5 text-ink-dim font-mono text-[0.74rem]">{s.lastSeen ? s.lastSeen.slice(0, 10) : '—'}</td>
+                  <td className="px-4 py-2.5 text-ink-dim font-mono text-[0.74rem]">{s.lastSeen ? day(s.lastSeen) : '—'}</td>
                 </tr>
               );
             })}
@@ -260,7 +261,7 @@ function PipFeedback({ data, error }: { data: AiFeedbackSummary | null; error: s
               <tbody>
                 {data.recent.slice(0, 12).map((r, i) => (
                   <tr key={`${r.at}-${i}`} className="border-b border-line/60">
-                    <td className="px-4 py-2 text-ink-dim font-mono text-[0.72rem]">{r.at.slice(0, 16).replace('T', ' ')}</td>
+                    <td className="px-4 py-2 text-ink-dim font-mono text-[0.72rem]">{localTime(r.at).slice(0, 16)}</td>
                     <td className={`px-4 py-2 ${r.rating === 1 ? 'text-positive' : 'text-danger'}`}>
                       {r.rating === 1 ? <ThumbsUp size={13} aria-label="Helpful" /> : <ThumbsDown size={13} aria-label="Not helpful" />}
                     </td>
